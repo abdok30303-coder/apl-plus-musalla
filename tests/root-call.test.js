@@ -46,29 +46,49 @@ var m0 = make([{ ms: 5 }]);
 check("a full root command waits 90 s", function () { assert.strictEqual(m0.state().full, 90000); });
 check("the light periodic question waits 60 s", function () { assert.strictEqual(m0.state().light, 60000); });
 
-/* 2. total silence: one retry, then an answer to the caller - never a third call */
+/* 2. total silence on a FULL command: one call only, no repeat (a full command may have run) */
 var got2 = null, m2 = make([{ silent: true }]);
 m2.rootExec("echo hi", 90000, function (err, status, text, meta) { got2 = { err: err, status: status, meta: meta }; });
 check("a root call returns before the answer arrives", function () { assert.strictEqual(got2, null); });
 
 setTimeout(function () {
-    check("silence is retried exactly once (two calls, no chain)", function () { assert.strictEqual(m2.calls.length, 2); });
-    check("both calls use the full 90 s wait", function () {
-        assert.strictEqual(m2.calls[0].timeout, 90000);
-        assert.strictEqual(m2.calls[1].timeout, 90000);
-    });
+    check("a full command is not repeated (one call)", function () { assert.strictEqual(m2.calls.length, 1); });
+    check("it waits the full 90 s", function () { assert.strictEqual(m2.calls[0].timeout, 90000); });
     check("the caller is told this was no answer at all", function () {
         assert.ok(got2 && got2.meta && got2.meta.noAnswer === true, "noAnswer flag");
-        assert.strictEqual(got2.meta.tries, 2);
     });
     check("silence is counted, not hidden", function () {
         var st = m2.state();
         assert.strictEqual(st.rootNoAnswer, 1);
-        assert.strictEqual(st.rootRetries, 1);
         assert.strictEqual(st.rootUp, false);
     });
-    part3();
+    part2b();
 }, 80);
+
+/* 2b. the harmless light probe IS repeated once - that is the only place a repeat is allowed */
+function part2b() {
+    var m = make([{ silent: true }]);
+    m.rootExec("true", 60000, function () {}, true);
+    setTimeout(function () {
+        check("the light probe is retried exactly once", function () { assert.strictEqual(m.calls.length, 2); });
+        check("and it keeps the light 60 s wait", function () { assert.strictEqual(m.calls[0].timeout, 60000); });
+        part2c();
+    }, 80);
+}
+
+/* 2c. one root command at a time: a second call while one is in flight waits, it does not go out beside it */
+function part2c() {
+    var m = make([{ ms: 120, text: '{"output":"ok"}' }]);
+    var done1 = 0, done2 = 0;
+    m.rootExec("echo one", 90000, function () { done1++; });
+    m.rootExec("echo two", 90000, function () { done2++; });
+    check("the second command did not go out while the first was in flight", function () { assert.strictEqual(m.calls.length, 1); });
+    setTimeout(function () {
+        check("both commands were answered", function () { assert.strictEqual(done1, 1); assert.strictEqual(done2, 1); });
+        check("and they went out one after the other, never together", function () { assert.strictEqual(m.calls.length, 2); });
+        part3();
+    }, 400);
+}
 
 /* 3. a slow but real answer: one call only, counted as slow, and the root is stored as up */
 function part3() {

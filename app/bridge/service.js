@@ -45,35 +45,53 @@ var lastExecOkAt = 0, lastExecMs = 0, heartbeatSlow = 0, heartbeatSlowAt = 0;
    - a slow answer is not a failure: it is counted as slow and the command is never sent twice;
    - everything is asynchronous, so a waiting root call never blocks the ports, the relay or the UI.
    cb(err, status, text, meta) with meta = { ms, noAnswer, slow, tries, light }. */
+var rootInFlight = false, rootQueue = [];
+/* v8.9.345: his root test went from 25 s to 90 s (the cap) because the bridge had started sending
+   overlapping root commands: a heartbeat still waiting held the one channel Vetro has, so every new
+   call queued behind it and timed out. Now there is exactly one root command in flight; a second
+   waits in a short queue (two at most) instead of hitting Vetro alongside it, and a command is
+   repeated ONLY when it was the harmless light probe - a full command that timed out may already
+   have run, and sending it twice is what kept the channel busy. */
 function rootExec(cmd, timeout, cb, light) {
-    var tries = 0;
-    function attempt() {
-        tries++;
-        var t0 = Date.now();
-        forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), timeout, function (err, status, text) {
-            var ms = Date.now() - t0;
-            /* No status and no body means nothing came back at all. A timeout that still carried an answer is slow. */
-            var noAnswer = !!err && !status && !text;
-            if (noAnswer && tries === 1) { rootRetries++; attempt(); return; }
-            /* slow is about how long the answer took, not about whether it was good: a refusal after 40 s
-               and a success after 40 s are both slow, and neither is "no answer". */
-            var slow = !noAnswer && ms > SLOW_ANSWER_MS;
-            if (slow) { heartbeatSlow++; heartbeatSlowAt = Date.now(); }
-            if (!err && status && status < 500) {
-                rootUp = true;
-                if (!rootUpAt) rootUpAt = Date.now();
-                lastRootAnswerAt = Date.now();
-                lastRootAnswerMs = ms;
-                lastExecOkAt = Date.now();
-                lastExecMs = ms;
-            } else if (noAnswer) {
-                rootNoAnswer++;
-            }
-            if (cb) cb(err, status, text, { ms: ms, noAnswer: noAnswer, slow: slow, tries: tries, light: !!light });
-        });
+    var job = { cmd: cmd, timeout: timeout, cb: cb, light: !!light, tries: 0 };
+    if (rootInFlight) {
+        if (rootQueue.length >= 2) {
+            if (cb) cb(new Error("busy"), 0, "", { busy: true, ms: 0, noAnswer: false, slow: false, tries: 0, light: !!light });
+            return;
+        }
+        rootQueue.push(job);
+        return;
     }
-    attempt();
+    rootStart(job);
 }
+
+function rootStart(job) {
+    rootInFlight = true;
+    job.tries++;
+    var t0 = Date.now();
+    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: job.cmd }), job.timeout, function (err, status, text) {
+        var ms = Date.now() - t0;
+        var noAnswer = !!err && !status && !text;
+        if (noAnswer && job.light && job.tries < 2) { rootRetries++; rootStart(job); return; }
+        var slow = !noAnswer && ms > SLOW_ANSWER_MS;
+        if (slow) { heartbeatSlow++; heartbeatSlowAt = Date.now(); }
+        if (!err && status && status < 500) {
+            rootUp = true;
+            if (!rootUpAt) rootUpAt = Date.now();
+            lastRootAnswerAt = Date.now();
+            lastRootAnswerMs = ms;
+            lastExecOkAt = Date.now();
+            lastExecMs = ms;
+        } else if (noAnswer) {
+            rootNoAnswer++;
+        }
+        rootInFlight = false;
+        if (job.cb) job.cb(err, status, text, { ms: ms, noAnswer: noAnswer, slow: slow, tries: job.tries, light: job.light });
+        var next = rootQueue.shift();
+        if (next) rootStart(next);
+    });
+}
+function rootExecQueued() { return { inFlight: rootInFlight, queued: rootQueue.length }; }
 /* #root-call-end */
 
 /* A stray error inside a callback must never take the relay (and the alert supervisor) down. */
@@ -663,6 +681,7 @@ function handleMessage(data, reply, preferPlain) {
             lastExecOkAt: lastExecOkAt, lastExecMs: lastExecMs,
             rootUp: rootUp, rootUpAt: rootUpAt, lastRootAnswerAt: lastRootAnswerAt, lastRootAnswerMs: lastRootAnswerMs,
             rootRetries: rootRetries, rootNoAnswer: rootNoAnswer,
+            rootCall: rootExecQueued(),
             lastRemoteReq: lastRemoteReq, remoteReqCount: remoteReqCount,
             rootTimeouts: { full: ROOT_TIMEOUT_MS, light: LIGHT_PROBE_MS },
             lastDaemonOkAt: lastDaemonOkAt,
@@ -863,7 +882,7 @@ function backgroundTick() {
     /* v8.9.337: once root has answered, the bridge does not keep asking heavy questions to find out
        whether it is still there. It stored rootUp on the first success and asks a light one ("true")
        every 5 minutes; the number is refreshed by every real root command too. */
-    if (!rootUp || Date.now() - lastRootAnswerAt > 5 * 60 * 1000) {
+    if (!rootInFlight && (!rootUp || Date.now() - lastRootAnswerAt > 5 * 60 * 1000)) {
         rootExec("true", LIGHT_PROBE_MS, function () {}, true);
     }
     /* A heartbeat that never came back must not block every later one. */

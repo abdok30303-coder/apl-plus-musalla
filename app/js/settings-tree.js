@@ -1446,15 +1446,30 @@
                 }, APL.t("Clears the launcher's remembered Vetro state and checks the link again. Changes nothing on the screen."), "info"),
 
                 vetro(action(APL.t("Root Access Test"), function () {
+                    /* v8.9.345: this is the explicit "test now" button. It runs the live command once and
+                       reports the three outcomes apart: root answered, root answered as a normal user, and
+                       no answer inside the wait. A timeout is never shown as "root works". */
                     APL.toast(APL.t("Testing root access…"), true);
+                    var t0 = Date.now();
                     sys.rootTest().then(function (d) {
                         var root = String(d.uid) === "0";
                         var msg = (root ? APL.t("✓ Root access confirmed (uid 0)") : APL.t("✗ Commands do not run as root (uid {u})", { u: d.uid || "?" })) + "\n" +
                                   APL.t("Kernel:") + " " + (d.kernel || "?") + "\n" +
                                   APL.t("Answer time:") + " " + (d.ms || 0) + " ms";
                         APL.alert({ title: APL.t("Root Access Test"), message: msg, buttons: [{ label: APL.t("OK") }] });
-                    }, function (e) { APL.toast((e && e.message) || APL.t("Vetro is not responding")); });
-                }, APL.t("Runs one harmless read-only command through Vetro to confirm it really has root."), "shield")),
+                    }, function (e) {
+                        var why = (e && e.message) || "";
+                        var timedOut = /timeout|no answer/i.test(why);
+                        var secs = Math.round((Date.now() - t0) / 1000);
+                        APL.alert({
+                            title: APL.t("Root Access Test"),
+                            message: timedOut
+                                ? APL.t("No answer in {s} seconds. This does not mean root works - it means the command did not come back.", { s: secs })
+                                : APL.t("The test did not run: {e}", { e: why || "?" }),
+                            buttons: [{ label: APL.t("OK") }]
+                        });
+                    });
+                }, APL.t("Runs one harmless read-only command through Vetro to confirm it really has root. It is the only place that runs a live test; the status line shows the last recorded answer."), "shield")),
 
                 vetro(action(APL.t("Vetro Apps Overview"), function () {
                     APL.toast(APL.t("Reading Vetro's app list…"), true);
