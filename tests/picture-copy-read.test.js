@@ -51,6 +51,12 @@ check("a copy that could not be made says so, and names the source", /^picture c
 var l2c = line("path", "", null, stat);
 check("no picture at all is its own reason", /^picture copy read: unknown \(this card has no picture\)/.test(l2c), l2c);
 
+/* 2d. inline mode with a copy that failed: the card has no picture, so it is NOT n/a */
+var l2d = line("inline", "", null, stat, "/tmp/src/cam.jpg");
+check("inline with a lost copy says unknown, not n/a", /^picture copy read: unknown \(the card's picture was not copied/.test(l2d), l2d);
+var l2e = line("inline", "/tmp/apl-ez-icon.jpg", base, stat);
+check("inline with a copy in hand still says n/a", /^picture copy read: n\/a/.test(l2e), l2e);
+
 /* 3. the copy the card named is not there */
 stat.table = {};
 var l3 = line("path", copy, base, stat);

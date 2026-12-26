@@ -1307,10 +1307,13 @@ function ezJpegSize(buf) {
    - yes only when both times are readable and the access time is clearly later than the write.
    - everything else: "not yet" - the copy is there and unchanged, and nothing has read it. */
 function pictureCopyLine(imode, copyPath, base, statOf, iconMissing) {
-    if (imode === "inline") return "picture copy read: n/a (inline - the picture goes as base64, no copy)";
-    /* v8.9.350: "no copy" has two very different causes. EZ_ICON_MISSING is the script saying the card
-       HAD a picture and the copy could not be made; saying "this card has no picture" there was a lie. */
+    /* v8.9.352: a lost copy is checked FIRST. In inline mode the script still copies the picture, and if
+       that copy failed it prints EZ_ICON_MISSING and drops the icon - so the card carries no picture at
+       all. Answering "n/a, it goes as base64" there was a claim about a picture that was not sent. */
     if (!copyPath && iconMissing) return "picture copy read: unknown (the card's picture was not copied: " + iconMissing + ")";
+    if (imode === "inline") return "picture copy read: n/a (inline - the picture goes as base64, no copy)";
+    /* "no copy" has two different causes: a card that never had a picture, and one whose copy was lost
+       (handled above, with the source named). */
     if (!copyPath) return "picture copy read: unknown (this card has no picture)";
     var st = null;
     try { st = statOf(copyPath); } catch (e) { st = null; }
