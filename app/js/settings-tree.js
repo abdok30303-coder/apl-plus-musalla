@@ -1205,7 +1205,12 @@
                     var r = null;
                     try { r = JSON.parse(global.localStorage.getItem("apl.samsungHome") || "null"); } catch (eR) { r = null; }
                     if (!r) return APL.t("none yet");
+                    /* v8.9.344: an attempt that is still running says so; a failure names how many
+                       routes were tried, and a route that answered late turns the record to success. */
+                    if (r.pending && Date.now() - (r.at || 0) < 45000) return APL.t("opening…");
                     if (r.ok) return APL.t("opened via {route}", { route: String(r.route || "") });
+                    var n = (r.tries || []).length;
+                    if (n) return APL.t("did not open after {n} routes: {why}", { n: n, why: String(r.why || "").slice(0, 120) });
                     return APL.t("did not open: {why}", { why: String(r.why || "").slice(0, 120) });
                 }, APL.t("Which route opened Samsung's own screen, and why none did when it failed.")),
                 info(APL.t("Last Game Mode error"), function () {

@@ -3991,4 +3991,9 @@ window.APL_LANG_FR = {
     "Alert: {k}": "Alerte : {k}",
     "(unknown)": "(inconnu)",
     "read from:": "lu depuis :",
+    "Opening Samsung's screen…": "Ouverture de l'écran Samsung…",
+    "If the screen did not open, press again · {why}": "Si l'écran ne s'est pas ouvert, appuyez encore · {why}",
+    "Samsung's screen opened.": "L'écran Samsung s'est ouvert.",
+    "opening…": "ouverture…",
+    "did not open after {n} routes: {why}": "pas ouvert après {n} routes : {why}",
 };

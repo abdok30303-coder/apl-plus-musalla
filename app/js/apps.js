@@ -25,32 +25,69 @@
     var SAMSUNG_TILE = "apl.samsunghome";
     var SAMSUNG_HOME = "org.tizen.samsungmenu";       /* Samsung's own main screen on Tizen TVs */
     var SAMSUNG_HOME_ALT = "org.tizen.samsung.applauncher";
-    var samsungStatus = { ok: null, route: "", why: "", at: 0 };
-    function lastSamsungStatus() { return { ok: samsungStatus.ok, route: samsungStatus.route, why: samsungStatus.why, at: samsungStatus.at }; }
-    function samsungNote(ok, route, why) {
-        samsungStatus = { ok: !!ok, route: String(route || ""), why: String(why || ""), at: Date.now() };
+    var samsungStatus = { ok: null, route: "", why: "", at: 0, pending: false, tries: [] };
+    function lastSamsungStatus() { return { ok: samsungStatus.ok, route: samsungStatus.route, why: samsungStatus.why, at: samsungStatus.at, pending: !!samsungStatus.pending, tries: samsungStatus.tries || [] }; }
+    function samsungSave() {
         try { global.localStorage.setItem("apl.samsungHome", JSON.stringify(samsungStatus)); } catch (eS) {}
+    }
+    /* v8.9.344: the wait is 30 s and it runs in the background, so the screen has to say that something
+       is happening - otherwise a slow root route looks like a press that did nothing. A small line at the
+       bottom, and a class on the tile itself, for as long as any route is working. */
+    function samsungWorking(on) {
+        try {
+            var doc = global.document;
+            if (!doc || !doc.body) return;
+            var el = doc.getElementById("apl-samsung-opening");
+            if (on) {
+                if (!el) {
+                    el = doc.createElement("div");
+                    el.id = "apl-samsung-opening";
+                    el.setAttribute("style", "position:fixed;left:50%;transform:translateX(-50%);bottom:56px;z-index:99999;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:600 15px/1.2 system-ui,sans-serif;pointer-events:none;");
+                    doc.body.appendChild(el);
+                }
+                el.textContent = global.APL.t("Opening Samsung's screen…");
+            } else if (el && el.parentNode) {
+                el.parentNode.removeChild(el);
+            }
+            var tile = doc.querySelector('[data-app-id="' + SAMSUNG_TILE + '"]');
+            if (tile && tile.classList) tile.classList[on ? "add" : "remove"]("is-opening");
+        } catch (eW) {}
+    }
+    function samsungNote(ok, route, why) {
+        samsungStatus = {
+            ok: !!ok, route: String(route || ""), why: String(why || ""), at: Date.now(),
+            pending: false, tries: samsungStatus.tries || []
+        };
+        samsungSave();
+        samsungWorking(false);
     }
     /* Three routes, tried in order, each only when the one before it failed:
          1. the app itself, through the Tizen application manager (works whether or not this launcher
             is the default - it launches a different app);
          2. the same app through the root app_launcher, for a firmware where the manager refuses it;
          3. the alternative Samsung menu id, for a firmware that names it differently.
-       Whichever answers first wins, and the outcome is written down for Settings either way. */
+       Whichever answers first wins, and the attempt and the outcome are written down for Settings. */
     function openSamsungHome() {
+        /* a new press starts a new attempt: what is kept is the list of routes tried this time, and the
+           record says "pending" until a route answers or the chain ends */
+        samsungStatus = { ok: null, route: "", why: "", at: Date.now(), pending: true, tries: [] };
+        samsungSave();
+        samsungWorking(true);
+        var lateRun = null;   /* the root command keeps running after its route is cut; see below */
         var routes = [
             { name: "tizen-launch", run: function () { return launchApp(SAMSUNG_HOME); } },
             { name: "root-app_launcher", run: function () {
-                /* v8.9.343: this route does not hold the chain for the bridge's full 90 s. Twelve seconds
-                   is longer than a launch needs on this screen; if it has not answered by then the next
-                   route is tried, and the command itself is left running - it may still open the screen. */
+                /* v8.9.344: the bridge's own root command was measured at ~25 s on his screen, so the
+                   wait here is 30 s - a shorter one cut a route that was still working. The wait is in
+                   the background: the press has already returned and the screen is usable meanwhile. */
                 var run = global.APL.sys.exec("app_launcher -s " + SAMSUNG_HOME + " 2>&1").then(function (r) {
                     var out = String((r && r.output) || "");
                     if (!/launch|already/i.test(out)) throw new Error(out.slice(0, 120) || "no answer from app_launcher");
                 });
+                lateRun = run;
                 return new Promise(function (ok, no) {
                     var done = false;
-                    var t = setTimeout(function () { if (done) return; done = true; no(new Error("no answer in 12 s")); }, 12000);
+                    var t = setTimeout(function () { if (done) return; done = true; no(new Error("no answer in 30 s")); }, 30000);
                     run.then(function () { if (done) return; done = true; clearTimeout(t); ok(); },
                              function (e) { if (done) return; done = true; clearTimeout(t); no(e); });
                 });
@@ -62,12 +99,34 @@
             if (i >= routes.length) {
                 var reason = why.join(" · ").slice(0, 200);
                 samsungNote(false, "", reason);
-                return Promise.reject(new Error(global.APL.t("Samsung's main screen did not open: {why}", { why: reason })));
+                /* soft wording: the root command may still be running, and the screen may still open */
+                return Promise.reject(new Error(global.APL.t("If the screen did not open, press again · {why}", { why: reason })));
             }
             return routes[i].run().then(function () { samsungNote(true, routes[i].name, ""); return routes[i].name; },
-                function (e) { why.push(routes[i].name + ": " + String((e && (e.message || e)) || "failed").slice(0, 60)); return attempt(i + 1); });
+                function (e) {
+                    why.push(routes[i].name + ": " + String((e && (e.message || e)) || "failed").slice(0, 60));
+                    samsungStatus.tries = why.slice();      /* v8.9.344: every route tried, not only the last */
+                    samsungSave();
+                    return attempt(i + 1);
+                });
         }
-        return attempt(0);
+        /* v8.9.344: the chain runs in the background. The press returns at once, so a slow root route
+           never holds the row or stops him moving around the screen; the reason appears once every
+           route has finished, never at the first interruption. */
+        attempt(0).then(function () { return null; }, function (e) {
+            try { if (global.APL.toast) global.APL.toast(String((e && e.message) || e)); } catch (eT) {}
+            /* and if the cut root command answers afterwards, the record turns to success - the screen
+               did open, so it must not stay written down as a failure */
+            if (lateRun) {
+                lateRun.then(function () {
+                    if (samsungStatus.ok === true) return;
+                    samsungNote(true, "root-app_launcher (late)", "");
+                    try { if (global.APL.toast) global.APL.toast(global.APL.t("Samsung's screen opened.")); } catch (eL) {}
+                }, function () {});
+            }
+            return null;
+        });
+        return Promise.resolve("started");
     }
     /* The PC preview and the online demo: a dock anyone could have (TizenTube, then these), not the
        favourites of the screen this launcher was made on. */

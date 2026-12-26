@@ -6331,3 +6331,8 @@ body.mq-glass .mq__tf-content {
 .qa-modal-inner--reciter .qa-reciter-item.is-focused .qa-rec-name {
     font-size: 26px !important;
 }
+
+/* v8.9.344: the Samsung tile while a route is working - a slow pulse, nothing loud. The small line at
+   the bottom of the screen carries the words; this carries the same fact on the tile itself. */
+@keyframes aplSamsungOpen { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.tile.is-opening .tile__card { animation: aplSamsungOpen 1.1s ease-in-out infinite; }

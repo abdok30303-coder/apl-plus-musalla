@@ -3068,6 +3068,11 @@ window.APL_LANG_AR_EXTRA = {
     "• Alert probe: no line from the daemon yet": "• قياس التنبيه: لسه مفيش سطر من الديمون",
     "• Last launcher start: {k} at {t}": "• آخر قيام للانشر: {k} الساعة {t}",
     "read from:": "اتقرا من:",
+    "Opening Samsung's screen…": "بيفتح شاشة سامسونج…",
+    "If the screen did not open, press again · {why}": "لو الشاشة مفتحتش، اضغط تاني · {why}",
+    "Samsung's screen opened.": "شاشة سامسونج اتفتحت.",
+    "opening…": "بيفتح…",
+    "did not open after {n} routes: {why}": "ماتفتحتش بعد {n} مسارات: {why}",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -7065,6 +7070,11 @@ window.APL_LANG_FR = {
     "Alert: {k}": "Alerte : {k}",
     "(unknown)": "(inconnu)",
     "read from:": "lu depuis :",
+    "Opening Samsung's screen…": "Ouverture de l'écran Samsung…",
+    "If the screen did not open, press again · {why}": "Si l'écran ne s'est pas ouvert, appuyez encore · {why}",
+    "Samsung's screen opened.": "L'écran Samsung s'est ouvert.",
+    "opening…": "ouverture…",
+    "did not open after {n} routes: {why}": "pas ouvert après {n} routes : {why}",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -22045,32 +22055,69 @@ window.APL_KEYS = {
     var SAMSUNG_TILE = "apl.samsunghome";
     var SAMSUNG_HOME = "org.tizen.samsungmenu";       /* Samsung's own main screen on Tizen TVs */
     var SAMSUNG_HOME_ALT = "org.tizen.samsung.applauncher";
-    var samsungStatus = { ok: null, route: "", why: "", at: 0 };
-    function lastSamsungStatus() { return { ok: samsungStatus.ok, route: samsungStatus.route, why: samsungStatus.why, at: samsungStatus.at }; }
-    function samsungNote(ok, route, why) {
-        samsungStatus = { ok: !!ok, route: String(route || ""), why: String(why || ""), at: Date.now() };
+    var samsungStatus = { ok: null, route: "", why: "", at: 0, pending: false, tries: [] };
+    function lastSamsungStatus() { return { ok: samsungStatus.ok, route: samsungStatus.route, why: samsungStatus.why, at: samsungStatus.at, pending: !!samsungStatus.pending, tries: samsungStatus.tries || [] }; }
+    function samsungSave() {
         try { global.localStorage.setItem("apl.samsungHome", JSON.stringify(samsungStatus)); } catch (eS) {}
+    }
+    /* v8.9.344: the wait is 30 s and it runs in the background, so the screen has to say that something
+       is happening - otherwise a slow root route looks like a press that did nothing. A small line at the
+       bottom, and a class on the tile itself, for as long as any route is working. */
+    function samsungWorking(on) {
+        try {
+            var doc = global.document;
+            if (!doc || !doc.body) return;
+            var el = doc.getElementById("apl-samsung-opening");
+            if (on) {
+                if (!el) {
+                    el = doc.createElement("div");
+                    el.id = "apl-samsung-opening";
+                    el.setAttribute("style", "position:fixed;left:50%;transform:translateX(-50%);bottom:56px;z-index:99999;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:600 15px/1.2 system-ui,sans-serif;pointer-events:none;");
+                    doc.body.appendChild(el);
+                }
+                el.textContent = global.APL.t("Opening Samsung's screen…");
+            } else if (el && el.parentNode) {
+                el.parentNode.removeChild(el);
+            }
+            var tile = doc.querySelector('[data-app-id="' + SAMSUNG_TILE + '"]');
+            if (tile && tile.classList) tile.classList[on ? "add" : "remove"]("is-opening");
+        } catch (eW) {}
+    }
+    function samsungNote(ok, route, why) {
+        samsungStatus = {
+            ok: !!ok, route: String(route || ""), why: String(why || ""), at: Date.now(),
+            pending: false, tries: samsungStatus.tries || []
+        };
+        samsungSave();
+        samsungWorking(false);
     }
     /* Three routes, tried in order, each only when the one before it failed:
          1. the app itself, through the Tizen application manager (works whether or not this launcher
             is the default - it launches a different app);
          2. the same app through the root app_launcher, for a firmware where the manager refuses it;
          3. the alternative Samsung menu id, for a firmware that names it differently.
-       Whichever answers first wins, and the outcome is written down for Settings either way. */
+       Whichever answers first wins, and the attempt and the outcome are written down for Settings. */
     function openSamsungHome() {
+        /* a new press starts a new attempt: what is kept is the list of routes tried this time, and the
+           record says "pending" until a route answers or the chain ends */
+        samsungStatus = { ok: null, route: "", why: "", at: Date.now(), pending: true, tries: [] };
+        samsungSave();
+        samsungWorking(true);
+        var lateRun = null;   /* the root command keeps running after its route is cut; see below */
         var routes = [
             { name: "tizen-launch", run: function () { return launchApp(SAMSUNG_HOME); } },
             { name: "root-app_launcher", run: function () {
-                /* v8.9.343: this route does not hold the chain for the bridge's full 90 s. Twelve seconds
-                   is longer than a launch needs on this screen; if it has not answered by then the next
-                   route is tried, and the command itself is left running - it may still open the screen. */
+                /* v8.9.344: the bridge's own root command was measured at ~25 s on his screen, so the
+                   wait here is 30 s - a shorter one cut a route that was still working. The wait is in
+                   the background: the press has already returned and the screen is usable meanwhile. */
                 var run = global.APL.sys.exec("app_launcher -s " + SAMSUNG_HOME + " 2>&1").then(function (r) {
                     var out = String((r && r.output) || "");
                     if (!/launch|already/i.test(out)) throw new Error(out.slice(0, 120) || "no answer from app_launcher");
                 });
+                lateRun = run;
                 return new Promise(function (ok, no) {
                     var done = false;
-                    var t = setTimeout(function () { if (done) return; done = true; no(new Error("no answer in 12 s")); }, 12000);
+                    var t = setTimeout(function () { if (done) return; done = true; no(new Error("no answer in 30 s")); }, 30000);
                     run.then(function () { if (done) return; done = true; clearTimeout(t); ok(); },
                              function (e) { if (done) return; done = true; clearTimeout(t); no(e); });
                 });
@@ -22082,12 +22129,34 @@ window.APL_KEYS = {
             if (i >= routes.length) {
                 var reason = why.join(" · ").slice(0, 200);
                 samsungNote(false, "", reason);
-                return Promise.reject(new Error(global.APL.t("Samsung's main screen did not open: {why}", { why: reason })));
+                /* soft wording: the root command may still be running, and the screen may still open */
+                return Promise.reject(new Error(global.APL.t("If the screen did not open, press again · {why}", { why: reason })));
             }
             return routes[i].run().then(function () { samsungNote(true, routes[i].name, ""); return routes[i].name; },
-                function (e) { why.push(routes[i].name + ": " + String((e && (e.message || e)) || "failed").slice(0, 60)); return attempt(i + 1); });
+                function (e) {
+                    why.push(routes[i].name + ": " + String((e && (e.message || e)) || "failed").slice(0, 60));
+                    samsungStatus.tries = why.slice();      /* v8.9.344: every route tried, not only the last */
+                    samsungSave();
+                    return attempt(i + 1);
+                });
         }
-        return attempt(0);
+        /* v8.9.344: the chain runs in the background. The press returns at once, so a slow root route
+           never holds the row or stops him moving around the screen; the reason appears once every
+           route has finished, never at the first interruption. */
+        attempt(0).then(function () { return null; }, function (e) {
+            try { if (global.APL.toast) global.APL.toast(String((e && e.message) || e)); } catch (eT) {}
+            /* and if the cut root command answers afterwards, the record turns to success - the screen
+               did open, so it must not stay written down as a failure */
+            if (lateRun) {
+                lateRun.then(function () {
+                    if (samsungStatus.ok === true) return;
+                    samsungNote(true, "root-app_launcher (late)", "");
+                    try { if (global.APL.toast) global.APL.toast(global.APL.t("Samsung's screen opened.")); } catch (eL) {}
+                }, function () {});
+            }
+            return null;
+        });
+        return Promise.resolve("started");
     }
     /* The PC preview and the online demo: a dock anyone could have (TizenTube, then these), not the
        favourites of the screen this launcher was made on. */
@@ -33509,6 +33578,7 @@ window.APL_DEVICES = [
         var tile = document.createElement("div");
         tile.className = "tile";
         tile.dataset.row = row;
+        tile.dataset.appId = app.id;   /* v8.9.344: the Samsung tile shows its own state while it opens */
 
         var card = document.createElement("div");
         card.className = "tile__card";
@@ -37251,6 +37321,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.344:  أيقونة سامسونج: مسار app_launcher بقى يستنى ٣٠ ثانية (قياس الروت على الشاشة كان ~٢٥، فالـ١٢ كان بيقطع مسار شغال) والانتظار بقى في الخلفية — الضغطة بترجع فورًا والتنقل مايتقفلش؛ وأول ما تدوس بيظهر سطر «بيفتح شاشة سامسونج…» والأيقونة نفسها بتنوّر بهدوء طول ما فيه مسار شغال؛ ورسالة الفشل مابتطلعش غير بعد ما كل المسارات تخلص وبصيغة هادية «لو الشاشة مفتحتش، اضغط تاني» مع السبب؛ ولو أمر الروت رد بعد كده وفتح الشاشة، الحالة بتتقلب لنجاح مش بتفضل فشل، والسجل بيحتفظ بكل مسار اتجرب وبالنتيجة النهائية.",
                 "✔ 8.9.343:  التلوين فوق HDMI بقى يتضاف على النجاح دايمًا (مش مربوط بفحص «المدخل مش في المقدمة» اللي كان ممكن يمنعه في لحظة النجاح) وفحص الـ٣ ثواني هو اللي بيشيله؛ ومسار app_launcher لأيقونة سامسونج بقى يستنى ١٢ ثانية بدل ٩٠ فلو مش شغال الصف بيكمّل على المسار اللي بعده بدل ما يعلّق، والأمر نفسه بيفضل شغال؛ وأمر صوت القناة من الموبايل: الكود بيمرّره للموبايل كـ«مين طلب» والاختبار بيتأكد إنه بيوصل (service.js:1648 و1676).",
                 "✔ 8.9.342:  أيقونة سامسونج في أول صف التطبيقات بتفتح شاشة سامسونج الرئيسية بثلاث مسارات بالترتيب (تطبيق سامسونج، ثم app_launcher عبر الروت، ثم المعرّف البديل) — بتشتغل واللانشر هو الافتراضي، ولو كلها فشلت الشاشة بتقول ليه؛ وكمان إصلاح التلوين (الكلاس بيتضاف لما المدخل يفتح مش العكس)، وكل فشل في وضع الألعاب بقى بيتسجل بالمدخل الحقيقي وبيفضل بعد إعادة التحميل، ومفتاح إشعارات الكاميرا بيعرض قيمته الفعلية فأول ضغطة بتقفل، وصوت القناة بيطيع أمر الموبايل لو بعته ويسجّل مين طلبه.",
                 "✔ 8.9.341:  HDMI: لما تبديل المدخل ينجح، لون اللانشر (.sky و.bgblur) بيتشال فورًا بدل ما يستنى حدث visibilitychange — ده كان سبب الصفرة فوق HDMI؛ ومسار الروت الاحتياطي بقى بينتظر ٩٠ ثانية زي باقي المسارات؛ وفشل وضع الألعاب التلقائي بقى بيتسجل وبيظهر في صف «آخر خطأ في وضع الألعاب» بدل ما يختفي.",
@@ -37504,6 +37575,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.344:  the Samsung tile: the app_launcher route now waits 30 s (a root command measured ~25 s on his screen, so 12 was cutting a route that still worked) and the wait runs in the background - the press returns at once and nothing blocks moving around; the moment he presses, a line says \"Opening Samsung's screen…\" and the tile itself pulses quietly while any route is working; the failure appears only after every route has finished, worded softly (\"If the screen did not open, press again\") with the reason after it; a root command that answers afterwards and opens the screen turns the record to success instead of leaving a failure; and the log keeps every route tried and the final outcome.",
                 "✔ 8.9.343:  the tint over HDMI is now added on success every time (it no longer depends on the \"input is not in front\" check, which could block it at the moment of success) and the 3-second recheck is what removes it; the app_launcher route for the Samsung tile waits 12 s instead of 90, so a dead route lets the row move on instead of hanging, and the command itself keeps running; and the phone's channel-tone command: the code passes who asked along with it and the test proves it arrives (service.js:1648 and 1676).",
                 "✔ 8.9.342:  a Samsung tile first in the apps row opens Samsung's own main screen through three routes in order (the Samsung app, then app_launcher as root, then the alternative id) - it works while this launcher is the default, and if every route fails the screen says why; also the tint fix (the class goes on when an input opens, not off), every Game Mode failure recorded with the real input and kept across a reload, the camera switch showing its real value so the first press turns it off, and the channel tone obeying the phone's own command when it sends one and saying who asked.",
                 "✔ 8.9.341:  HDMI: when an input switch succeeds, the launcher's own tint (.sky and .bgblur) is removed at once instead of waiting for visibilitychange - that was the yellow tint over HDMI; the root fallback route now waits 90 s like every other route; and an automatic Game Mode failure is written down and shown in a \"last Game Mode error\" row instead of vanishing.",

@@ -1,4 +1,4 @@
-/* node tests/samsung-tile.test.js - v8.9.342: the tile he asked for - one tile in the apps row that
+/* node tests/samsung-tile.test.js - v8.9.342/344: the tile he asked for - one tile in the apps row that
    opens Samsung's own main screen, on a TV where THIS launcher is the default one.
    What is checked here: the tile is built like every other tile, the press goes through a route chain
    instead of a plain launch, every route's failure is written down, and the answer survives a reload.
@@ -28,8 +28,34 @@ check("the first route is the Tizen application manager, which works while this 
 check("the second is the root app_launcher", /name: "root-app_launcher"/.test(apps));
 check("the third is the alternative Samsung id", /name: "alt-id"/.test(apps) && /SAMSUNG_HOME_ALT = "org\.tizen\.samsung\.applauncher"/.test(apps));
 check("each failure is kept and the next route is tried", /return attempt\(i \+ 1\);/.test(apps));
-check("when every route fails the promise rejects with the reasons, so the screen says why",
-    /Samsung's main screen did not open: \{why\}/.test(apps) && /samsungNote\(false, "", reason\)/.test(apps));
+check("when every route fails the chain ends with the reasons, so the screen says why",
+    /If the screen did not open, press again · \{why\}/.test(apps) && /samsungNote\(false, "", reason\)/.test(apps));
+/* v8.9.344: the root route waits long enough for a real answer, and nothing waits in front of him */
+check("the root route waits 30 s - his own measurement of a root command was ~25 s",
+    /no answer in 30 s/.test(apps) && /\}, 30000\);/.test(apps) && !/12000/.test(apps));
+check("the press returns at once and the chain answers in the background",
+    /attempt\(0\)\.then\(/.test(apps) && /return Promise\.resolve\("started"\);/.test(apps));
+check("a total failure still reaches him as the reason on the screen",
+    /global\.APL\.toast\(String\(\(e && e\.message\) \|\| e\)\)/.test(apps));
+/* v8.9.344 (Muse 1, accepted): something has to say a route is working, the failure only after every
+   route has finished, a soft wording, and a late answer turning the record to success */
+check("a route in progress is visible: a line at the bottom and a class on the tile",
+    /function samsungWorking\(on\)/.test(apps) && /apl-samsung-opening/.test(apps) &&
+    /tile\.classList\[on \? "add" : "remove"\]\("is-opening"\)/.test(apps) &&
+    /tile\.dataset\.appId = app\.id;/.test(fs.readFileSync(path.join(A, "launcher.js"), "utf8")) &&
+    /\.tile\.is-opening \.tile__card \{ animation/.test(fs.readFileSync(path.join(__dirname, "..", "app", "css", "custom.css"), "utf8")));
+check("the line goes up on the press and comes down on the answer",
+    /samsungWorking\(true\);/.test(apps) && /samsungNote\(false, "", reason\);/.test(apps) &&
+    /function samsungNote\(ok, route, why\) \{[\s\S]{0,400}samsungWorking\(false\);/.test(apps));
+check("the failure wording is soft: press again, with the reason after it",
+    /If the screen did not open, press again · \{why\}/.test(apps) &&
+    !/Samsung's main screen did not open: \{why\}/.test(apps));
+check("the reason is said once, after every route has finished",
+    /function attempt\(i\) \{\s*if \(i >= routes\.length\)/.test(apps));
+check("every route tried is kept, not only the first interruption",
+    /samsungStatus\.tries = why\.slice\(\);/.test(apps));
+check("a root command that answers after its route was cut turns the record to success",
+    /lateRun\.then\(function \(\) \{[\s\S]{0,300}samsungNote\(true, "root-app_launcher \(late\)", ""\)/.test(apps));
 check("the outcome is written where it survives a reload", /localStorage\.setItem\("apl\.samsungHome"/.test(apps));
 check("and the Settings row reads it back", /Samsung screen: last attempt/.test(st) && /apl\.samsungHome/.test(st));
 
