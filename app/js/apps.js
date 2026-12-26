@@ -99,8 +99,9 @@
             if (i >= routes.length) {
                 var reason = why.join(" · ").slice(0, 200);
                 samsungNote(false, "", reason);
-                /* soft wording: the root command may still be running, and the screen may still open */
-                return Promise.reject(new Error(global.APL.t("If the screen did not open, press again · {why}", { why: reason })));
+                /* v8.9.345: what he sees carries no technical detail - the reason lives in the record
+                   and in the Settings row, not on the screen in front of him. */
+                return Promise.reject(new Error(global.APL.t("If the screen did not open, press again")));
             }
             return routes[i].run().then(function () { samsungNote(true, routes[i].name, ""); return routes[i].name; },
                 function (e) {

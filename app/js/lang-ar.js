@@ -1801,7 +1801,6 @@ window.APL_LANG_AR_EXTRA = {
     "Unpair every phone": "إلغاء كل الموبايلات المقترنة",
     "Last Game Mode error": "آخر خطأ في وضع الألعاب",
     "Samsung screen: last attempt": "شاشة سامسونج: آخر محاولة",
-    "Samsung's main screen did not open: {why}": "شاشة سامسونج الرئيسية ماتفتحتش: {why}",
     "none yet": "مفيش لسه",
     "opened via {route}": "اتفتحت عن طريق {route}",
     "did not open: {why}": "ماتفتحتش: {why}",
@@ -1876,8 +1875,8 @@ window.APL_LANG_AR_EXTRA = {
     "• Last launcher start: {k} at {t}": "• آخر قيام للانشر: {k} الساعة {t}",
     "read from:": "اتقرا من:",
     "Opening Samsung's screen…": "بيفتح شاشة سامسونج…",
-    "If the screen did not open, press again · {why}": "لو الشاشة مفتحتش، اضغط تاني · {why}",
     "Samsung's screen opened.": "شاشة سامسونج اتفتحت.",
     "opening…": "بيفتح…",
     "did not open after {n} routes: {why}": "ماتفتحتش بعد {n} مسارات: {why}",
+    "If the screen did not open, press again": "لو الشاشة مفتحتش، اضغط تاني",
 };

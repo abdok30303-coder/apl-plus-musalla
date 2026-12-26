@@ -3982,7 +3982,6 @@ window.APL_LANG_FR = {
     "Started by hand": "Démarré à la main",
     "Last Game Mode error": "Dernière erreur du mode Jeu",
     "Samsung screen: last attempt": "Écran Samsung : dernière tentative",
-    "Samsung's main screen did not open: {why}": "L'écran principal de Samsung ne s'est pas ouvert : {why}",
     "none yet": "rien pour l'instant",
     "opened via {route}": "ouvert via {route}",
     "did not open: {why}": "ne s'est pas ouvert : {why}",
@@ -3992,8 +3991,8 @@ window.APL_LANG_FR = {
     "(unknown)": "(inconnu)",
     "read from:": "lu depuis :",
     "Opening Samsung's screen…": "Ouverture de l'écran Samsung…",
-    "If the screen did not open, press again · {why}": "Si l'écran ne s'est pas ouvert, appuyez encore · {why}",
     "Samsung's screen opened.": "L'écran Samsung s'est ouvert.",
     "opening…": "ouverture…",
     "did not open after {n} routes: {why}": "pas ouvert après {n} routes : {why}",
+    "If the screen did not open, press again": "Si l'écran ne s'est pas ouvert, appuyez encore",
 };

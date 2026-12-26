@@ -28,8 +28,10 @@ check("the first route is the Tizen application manager, which works while this 
 check("the second is the root app_launcher", /name: "root-app_launcher"/.test(apps));
 check("the third is the alternative Samsung id", /name: "alt-id"/.test(apps) && /SAMSUNG_HOME_ALT = "org\.tizen\.samsung\.applauncher"/.test(apps));
 check("each failure is kept and the next route is tried", /return attempt\(i \+ 1\);/.test(apps));
-check("when every route fails the chain ends with the reasons, so the screen says why",
-    /If the screen did not open, press again · \{why\}/.test(apps) && /samsungNote\(false, "", reason\)/.test(apps));
+check("when every route fails the chain ends, and he is told to press again - without the technical reason",
+    /APL\.t\("If the screen did not open, press again"\)/.test(apps) &&
+    !/press again · \{why\}/.test(apps) &&
+    /samsungNote\(false, "", reason\);/.test(apps));
 /* v8.9.344: the root route waits long enough for a real answer, and nothing waits in front of him */
 check("the root route waits 30 s - his own measurement of a root command was ~25 s",
     /no answer in 30 s/.test(apps) && /\}, 30000\);/.test(apps) && !/12000/.test(apps));
@@ -47,9 +49,11 @@ check("a route in progress is visible: a line at the bottom and a class on the t
 check("the line goes up on the press and comes down on the answer",
     /samsungWorking\(true\);/.test(apps) && /samsungNote\(false, "", reason\);/.test(apps) &&
     /function samsungNote\(ok, route, why\) \{[\s\S]{0,400}samsungWorking\(false\);/.test(apps));
-check("the failure wording is soft: press again, with the reason after it",
-    /If the screen did not open, press again · \{why\}/.test(apps) &&
+check("the failure wording is soft and carries no technical detail",
+    /If the screen did not open, press again/.test(apps) &&
     !/Samsung's main screen did not open: \{why\}/.test(apps));
+check("the reason is kept where he can look for it: the record and the Settings row",
+    /samsungNote\(false, "", reason\)/.test(apps) && /did not open after \{n\} routes: \{why\}/.test(st));
 check("the reason is said once, after every route has finished",
     /function attempt\(i\) \{\s*if \(i >= routes\.length\)/.test(apps));
 check("every route tried is kept, not only the first interruption",
