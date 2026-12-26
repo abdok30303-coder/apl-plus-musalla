@@ -61,5 +61,66 @@ check("the bundle states the same daemon version", !!mBun && mBun[1] === vSh,
 check("and the embedded text in the bundle is the same version", emb !== null && version(emb) === vSh,
     "daemon.sh " + vSh + ", embedded " + (emb === null ? "none" : version(emb)));
 
+/* v8.9.324: --fix used to report success and leave a stale bundle whenever bg-daemon.js already
+   matched daemon.sh. It must repair all three and prove it, or exit non-zero. These run the real tool
+   against a throwaway copy of the four files it reads. */
+var cp = require("child_process"), os = require("os");
+var TOOL = path.join(__dirname, "..", "tools", "check-daemon-embed.py");
+var PRE = "window.APL_BG_DAEMON = ";
+
+function copyTree() {
+    var t = fs.mkdtempSync(path.join(os.tmpdir(), "apl-embed-"));
+    fs.mkdirSync(path.join(t, "app", "background"), { recursive: true });
+    fs.mkdirSync(path.join(t, "app", "js"), { recursive: true });
+    ["background/daemon.sh", "js/bg-daemon.js", "js/app.bundle.js", "js/background-engine.js"]
+        .forEach(function (f) { fs.copyFileSync(path.join(root, f), path.join(t, "app", f)); });
+    return path.join(t, "app");
+}
+function run(app, fix) {
+    var a = [TOOL, "--app", app]; if (fix) a.push("--fix");
+    return cp.spawnSync("python3", a, { encoding: "utf8" });
+}
+function makeBundleStale(app) {
+    var f = path.join(app, "js", "app.bundle.js"), bun = fs.readFileSync(f, "utf8");
+    var i = bun.indexOf(PRE), j = bun.indexOf(";\n", i);
+    var old = JSON.parse(bun.slice(i + PRE.length, j));
+    var stale = PRE + JSON.stringify(old + "\n# stale line\n") + ";\n";
+    fs.writeFileSync(f, bun.slice(0, i) + stale + bun.slice(j + 2));
+}
+/* compare the text, not the escaping: the files are written by Python's json.dumps */
+function agrees(app) {
+    var sh = fs.readFileSync(path.join(app, "background", "daemon.sh"), "utf8");
+    var emb = embeddedIn(fs.readFileSync(path.join(app, "js", "bg-daemon.js"), "utf8"));
+    var bun = embeddedIn(fs.readFileSync(path.join(app, "js", "app.bundle.js"), "utf8"));
+    return emb === sh && bun === sh;
+}
+
+/* A. bg-daemon.js matches daemon.sh, the bundle is stale: not accepted, and --fix repairs it. */
+var a = copyTree();
+makeBundleStale(a);
+check("a stale bundle is not accepted just because bg-daemon.js matches", run(a, false).status !== 0);
+var af = run(a, true);
+check("--fix repairs a stale bundle instead of reporting success", af.status === 0, (af.stdout || "") + (af.stderr || ""));
+check("and afterwards all three agree", agrees(a));
+check("and the tool then passes with no --fix", run(a, false).status === 0);
+
+/* B. both copies stale: --fix repairs both. */
+var b = copyTree();
+makeBundleStale(b);
+fs.writeFileSync(path.join(b, "js", "bg-daemon.js"),
+    fs.readFileSync(path.join(b, "js", "bg-daemon.js"), "utf8").replace(PRE + '"', PRE + '"x'));
+check("a stale bg-daemon.js is not accepted", run(b, false).status !== 0);
+check("--fix repairs both copies", run(b, true).status === 0);
+check("and afterwards all three agree", agrees(b));
+
+/* C. the bundle carries no daemon text at all: --fix cannot invent it, so it must fail loudly. */
+var c = copyTree();
+var cf = path.join(c, "js", "app.bundle.js"), cb = fs.readFileSync(cf, "utf8");
+var ci = cb.indexOf(PRE), cj = cb.indexOf(";\n", ci) + 2;
+fs.writeFileSync(cf, cb.slice(0, ci) + cb.slice(cj));
+var cr = run(c, true);
+check("--fix exits non-zero when it cannot repair the bundle", cr.status !== 0);
+check("and says what to run instead", /make-bundle/.test((cr.stdout || "") + (cr.stderr || "")));
+
 console.log("daemon-embed: " + passed + " passed, " + failed + " failed");
 process.exit(failed ? 1 : 0);
