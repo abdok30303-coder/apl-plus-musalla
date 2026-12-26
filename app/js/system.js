@@ -1231,9 +1231,16 @@
         }
         return replyPort || plainReplyPort;
     }
+    /* v8.9.337: the two waits his TV needs, in one place (see app/bridge/service.js for the same numbers). */
+    var ROOT_WAIT_MS = 90000;      /* one full root command */
+    var ROOT_PROBE_MS = 60000;     /* the light "is root still there" question */
+
     function bridgeRequest(method, path, body, waitMs) {
         if (PREVIEW || !tz || !tz.messageport || Date.now() < bridgeDownUntil) return Promise.reject(new Error("bridge unavailable"));
-        var timeoutMs = waitMs || 25000;
+        /* v8.9.337: his root measured ~25,000 ms twice. His decision: a full root command waits 90 s and the
+           light periodic question 60 s. The wait is a promise, so it never blocks the screen or the rest of
+           the work; a call that comes back late is a slow answer, not a lost one. */
+        var timeoutMs = waitMs || ROOT_WAIT_MS;
         return initBridgeToken().then(function (tok) {
             function sendOnce(forcePlain) {
                 return new Promise(function (resolve, reject) {
@@ -1725,7 +1732,7 @@
             try { info = JSON.parse(r.body); } catch (e) {}
             // 2. Then a command through Vetro
             t0 = Date.now();
-            return bridgeRequest("POST", "/exec", JSON.stringify({ cmd: "true" }), 20000).then(function (x) {
+            return bridgeRequest("POST", "/exec", JSON.stringify({ cmd: "true" }), ROOT_PROBE_MS).then(function (x) {
                 var ok = false, why = "";
                 try { var j = JSON.parse(x.body); ok = j.ok !== false; why = String(j.error || j.stderr || "").slice(0, 80); } catch (e) {}
                 // Vetro answers but runs nothing (an S95C on Tizen 9, Reddit): most often its root agent is not

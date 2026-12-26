@@ -1375,6 +1375,12 @@
                                 if (bsig && bsig.keys && !keysShown) L.push("Root keys: " + bsig.keys);
                             }
                             L.push("Last good answer: " + ago(info.vetroLastOkAt));
+                            /* v8.9.337: the root's own state, and the difference between silence and slowness */
+                            if (info.rootUp) L.push("Root: answered" + (info.rootUpAt ? " since " + ago(info.rootUpAt) : "") + (info.lastRootAnswerMs ? " · last " + (info.lastRootAnswerMs || 0) + " ms" : ""));
+                            else L.push("Root: has not answered yet" + (info.rootTimeouts ? " (waiting " + Math.round(info.rootTimeouts.full / 1000) + " s per command)" : ""));
+                            if (info.rootNoAnswer) L.push("Root silence: " + info.rootNoAnswer + " time(s), each retried once");
+                            if (info.rootRetries) L.push("Root retries: " + info.rootRetries);
+                            if (info.lastRemoteReq) L.push("Last request from the network: " + ago(info.lastRemoteReq.at) + " · " + info.lastRemoteReq.ip + " " + info.lastRemoteReq.method + " " + info.lastRemoteReq.path + " → " + info.lastRemoteReq.code + " (" + (info.remoteReqCount || 0) + " total)");
                             L.push("Heartbeat failures in a row: " + (info.heartbeatFailures || 0));
                             L.push("Replies lost: " + (info.replyDrops || 0));
                             if (info.recovery) L.push("Auto-recovery: " + info.recovery.attempts + " attempt(s), last " + ago(info.recovery.lastAt) + (info.recovery.target ? " → " + info.recovery.target : ""));

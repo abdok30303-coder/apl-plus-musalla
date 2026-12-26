@@ -89,7 +89,8 @@ function clean(env) {
 
     // 2. the shell refuses the command
     var ok2 = load(function () { return Promise.reject(new Error("Vetro's root is not connected")); });
-    click(ok2); await fireTimer(ok2, 8000); await fireTimer(ok2, 8000);
+    /* v8.9.337: a full root command now waits 90 s, so the refusal's timers are fired at that length */
+    click(ok2); await fireTimer(ok2, 90000); await fireTimer(ok2, 90000);
     check("a refused command shows one dialog", ok2.alerts.length === 1, ok2.alerts.length);
     check("a refusal is named in plain words", /Notification not sent/.test(message(ok2)), message(ok2));
     check("the reason is one a person can act on", /Linking service not connected/.test(message(ok2)), message(ok2));

@@ -59,7 +59,7 @@
             if (typeof sys.exec === "function") {
                 var p = sys.exec(cmd);
                 if (p && p.then) p.then(null, function () {
-                    try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 8000); } catch (e2) {}
+                    try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 60000); } catch (e2) {}
                 });
             }
         } catch (e) {}
@@ -132,8 +132,11 @@
         if (typeof sys.bridge !== "function") return Promise.resolve("");
         var enc = b64("exec 2>&1\n" + script);
         if (!enc) return Promise.resolve("");
-        var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), timeoutMs || 8000);
-        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, timeoutMs || 8000); });
+        /* v8.9.337: the same 90 s as every other full root command. The 8 s default lost the race against a
+           root that answers in ~25 s and reported an empty answer for a command that had in fact run. */
+        var wait = timeoutMs || 90000;
+        var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), wait);
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, wait); });
         return Promise.race([call, stop]).then(function (r) {
                 var raw = String((r && r.body) || "");
                 try {
@@ -1082,7 +1085,7 @@
             }
             return null;
         }).then(function () {
-            return runViaBridge("echo EZ_B=ok; id", 15000).then(function (viaBridge) {
+            return runViaBridge("echo EZ_B=ok; id", 90000).then(function (viaBridge) {
                 add(ar ? "عبر الجسر" : "Through the bridge", viaBridge || (ar ? "مفيش رد" : "no answer"));
             }, function () { add(ar ? "عبر الجسر" : "Through the bridge", ar ? "مفيش رد" : "no answer"); });
         }).then(function () {
@@ -1319,7 +1322,7 @@
                 return rootExec(toolsCmd, 30000).then(function (direct) {
                     var t0 = String(direct || "").replace(/\s+/g, " ").trim();
                     if (t0) return t0;
-                    return runViaBridge(toolsCmd, 12000);
+                    return runViaBridge(toolsCmd, 90000);
                 }).then(function (tools) {
                     var t1 = String(tools || "").replace(/\s+/g, " ").trim();
                     if (t1) return t1;

@@ -17,7 +17,12 @@ var SRC = fs.readFileSync(path.join(__dirname, "..", "app", "bridge", "service.j
 var start = SRC.indexOf("/* ============================================================================\n   EZVIZ camera alerts");
 var end = SRC.indexOf("module.exports.onStart = function () {");
 assert.ok(start > 0 && end > start, "the EZVIZ block is where the test expects it");
-var block = SRC.slice(start, end);
+/* v8.9.337: the receiver posts through the bridge's one root call, so the test carries that block
+   (its two timeouts and the retry rule) with the EZVIZ block instead of a copy of the numbers. */
+var rcA = SRC.indexOf("/* #root-call-begin"), rcB = SRC.indexOf("/* #root-call-end */");
+assert.ok(rcA > 0 && rcB > rcA, "the root-call block is where the test expects it");
+var rootBlock = SRC.slice(rcA, rcB);
+var block = rootBlock + "\n" + SRC.slice(start, end);
 
 var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezrecv-"));
 block = block
@@ -201,7 +206,8 @@ function signed(token, body, ts, nonce) {
     var bodyS1 = JSON.stringify({ camera: "door", text: "motion", sound: true });
     await post("/notify", bodyS1, signed(token, bodyS1));
     await new Promise(r => setTimeout(r, 200));
-    check("a phone asking for a sound gets none while the screen's switch is off", /EZ_S=0/.test(posted[0] || ""), posted[0] || "");
+    /* v8.9.338: the payload carries the silent WAV's path, never a request for a tone */
+    check("a phone asking for a sound gets none while the screen's switch is off", /EZ_SNDMODE=wav/.test(posted[0] || "") && /EZ_S=\/tmp\/apl-ez-silent\.wav/.test(posted[0] || ""), posted[0] || "");
     /* v8.9.329: his final decision - a camera card is silent always, no setting and no phone
        request can put a tone on the screen. */
     writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, sound: true, code: code, codeExp: Date.now() + 60000 });
@@ -211,12 +217,12 @@ function signed(token, body, ts, nonce) {
     var bodyS2 = JSON.stringify({ camera: "door", text: "motion", sound: true });
     await post("/notify", bodyS2, signed(token, bodyS2));
     await new Promise(r => setTimeout(r, 200));
-    check("even with the settings asking for sound, the card is told none", /EZ_S=0/.test(posted[0] || ""), posted[0] || "");
+    check("even with the settings asking for sound, the card is told none", /EZ_SNDMODE=wav/.test(posted[0] || "") && !/EZ_S=1/.test(posted[0] || ""), posted[0] || "");
     posted.length = 0;
     var bodyS3 = JSON.stringify({ camera: "door", text: "motion", sound: false });
     await post("/notify", bodyS3, signed(token, bodyS3));
     await new Promise(r => setTimeout(r, 200));
-    check("and a phone that asks for no sound still gets none", /EZ_S=0/.test(posted[0] || ""), posted[0] || "");
+    check("and a phone that asks for no sound still gets none", /EZ_SNDMODE=wav/.test(posted[0] || ""), posted[0] || "");
 
     var asked1 = await post("/pair-request", "");
     check("the phone can ask the screen to show its numbers", asked1.status === 200, asked1.status);
@@ -366,6 +372,25 @@ function signed(token, body, ts, nonce) {
     var imgMode = (fs.statSync(path.join(dir, "cam.jpg")).mode & 0o777).toString(8);
     check("the source picture is 0600, not world-readable", imgMode === "600", imgMode);
 
+    /* v8.9.338: the cap is 1.5 MB now, not 400 KB (the phone caps its own at 1.2 MB) - a full 1280-wide frame must not be thrown away.
+       A 410 KB frame is kept and the card carries it; a frame over 1.5 MB is dropped and written down. */
+    posted.length = 0;
+    var big410 = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(410 * 1024, 5)]);
+    var b410 = JSON.stringify({ camera: "door", text: "410 KB", image: big410.toString("base64") });
+    await post("/notify", b410, signed(token, b410));
+    await new Promise(r => setTimeout(r, 250));
+    var rec410 = (api.ezStatus().recent || []).slice(-1)[0] || {};
+    check("a 410 KB picture is kept, and the card carries it", rec410.img > 0 && rec410.result === "posted", JSON.stringify(rec410));
+    check("and its size is written down", rec410.imgWhy === "stored", JSON.stringify(rec410));
+    posted.length = 0;
+    var tooBig = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(1600 * 1024, 5)]);
+    var bBig = JSON.stringify({ camera: "door", text: "too big", image: tooBig.toString("base64") });
+    await post("/notify", bBig, signed(token, bBig));
+    await new Promise(r => setTimeout(r, 250));
+    var recBig = (api.ezStatus().recent || []).slice(-1)[0] || {};
+    check("a picture over 1.5 MB is dropped, and the card still goes", recBig.img === 0 && recBig.result === "posted", JSON.stringify(recBig));
+    check("and the drop is written down", recBig.imgWhy === "sent but dropped", JSON.stringify(recBig));
+
     /* v8.9.334: a link is fetched only from the phone that sent the request. Without this a paired
        phone could make the TV GET its own loopback or any device on the Wi-Fi. */
     check("the sender's own address is allowed", api.ezFetchAllowed("http://192.168.1.50:8080/cam.jpg", "192.168.1.50") === "192.168.1.50");
@@ -425,7 +450,8 @@ function signed(token, body, ts, nonce) {
     check("the card script can never ask for a sound", /\bsnd = 0\b/.test(AWK) && !/\bsnd = 1\b/.test(AWK), "awk sound");
     check("the delete timeout follows the display time, not a fixed 600 s", /64: <%d>/.test(AWK) && !/64: <600>/.test(AWK), "awk delete");
     check("and auto remove stays on", /67: <1>/.test(AWK), "awk auto remove");
-    check("key 57 is the constant zero", /label, snd, vib, hide, hide > gv/.test(AWK), "awk fields");
+    /* v8.9.338: key 57 is no longer a constant - the settings choose the silent WAV, no keys at all, or zero */
+    check("key 57 is built from the chosen way, not a constant", /sndpart/.test(AWK) && /EZ_SNDMODE/.test(AWK), "awk fields");
 
     api.ezStop();
     writeCfg({ enabled: false, port: PORT });

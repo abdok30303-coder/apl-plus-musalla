@@ -28,6 +28,53 @@ var UI_APP = "APLMusalla.Home";
 var VETRO_PORT = 8099;
 var CHUNK_SIZE = 20000;
 var HEARTBEAT_MS = 60 * 1000;
+/* v8.9.337: his own root test answered twice at ~25,000 ms (25,095 and 25,035). Every root call in this
+   file was given 8 or 20 seconds, so a working root was reported dead - the bridge gave up, the keeper
+   looked gone, and the service stayed off. His decision: a full root command waits 90 s, the light
+   periodic question waits 60 s, and a TOTAL silence is retried once and never chained. */
+/* #root-call-begin  (the receiver's test runs the EZVIZ block on its own; it takes this block with it) */
+var ROOT_TIMEOUT_MS = 90000;
+var LIGHT_PROBE_MS = 60000;
+var SLOW_ANSWER_MS = 20000;      /* an answer slower than this is "slow", not a failure */
+var rootUp = false, rootUpAt = 0, lastRootAnswerAt = 0, lastRootAnswerMs = 0, rootRetries = 0, rootNoAnswer = 0;
+var lastExecOkAt = 0, lastExecMs = 0, heartbeatSlow = 0, heartbeatSlowAt = 0;
+
+/* One root command, with the rules his TV needs:
+   - a full command waits ROOT_TIMEOUT_MS (his root needs ~25 s), the light probe LIGHT_PROBE_MS;
+   - "no answer at all" is retried exactly once, and nothing is chained after that;
+   - a slow answer is not a failure: it is counted as slow and the command is never sent twice;
+   - everything is asynchronous, so a waiting root call never blocks the ports, the relay or the UI.
+   cb(err, status, text, meta) with meta = { ms, noAnswer, slow, tries, light }. */
+function rootExec(cmd, timeout, cb, light) {
+    var tries = 0;
+    function attempt() {
+        tries++;
+        var t0 = Date.now();
+        forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), timeout, function (err, status, text) {
+            var ms = Date.now() - t0;
+            /* No status and no body means nothing came back at all. A timeout that still carried an answer is slow. */
+            var noAnswer = !!err && !status && !text;
+            if (noAnswer && tries === 1) { rootRetries++; attempt(); return; }
+            /* slow is about how long the answer took, not about whether it was good: a refusal after 40 s
+               and a success after 40 s are both slow, and neither is "no answer". */
+            var slow = !noAnswer && ms > SLOW_ANSWER_MS;
+            if (slow) { heartbeatSlow++; heartbeatSlowAt = Date.now(); }
+            if (!err && status && status < 500) {
+                rootUp = true;
+                if (!rootUpAt) rootUpAt = Date.now();
+                lastRootAnswerAt = Date.now();
+                lastRootAnswerMs = ms;
+                lastExecOkAt = Date.now();
+                lastExecMs = ms;
+            } else if (noAnswer) {
+                rootNoAnswer++;
+            }
+            if (cb) cb(err, status, text, { ms: ms, noAnswer: noAnswer, slow: slow, tries: tries, light: !!light });
+        });
+    }
+    attempt();
+}
+/* #root-call-end */
 
 /* A stray error inside a callback must never take the relay (and the alert supervisor) down. */
 /* v1.2.92: the errors it swallowed are kept (last 30, same one counted) and shown in /bridge-info > errorLog,
@@ -612,6 +659,12 @@ function handleMessage(data, reply, preferPlain) {
             lastHeartbeatAt: lastHeartbeatAt,
             lastHeartbeatOkAt: lastHeartbeatOkAt,
             heartbeatFailures: heartbeatFailures,
+            heartbeatSlow: heartbeatSlow, heartbeatSlowAt: heartbeatSlowAt,
+            lastExecOkAt: lastExecOkAt, lastExecMs: lastExecMs,
+            rootUp: rootUp, rootUpAt: rootUpAt, lastRootAnswerAt: lastRootAnswerAt, lastRootAnswerMs: lastRootAnswerMs,
+            rootRetries: rootRetries, rootNoAnswer: rootNoAnswer,
+            lastRemoteReq: lastRemoteReq, remoteReqCount: remoteReqCount,
+            rootTimeouts: { full: ROOT_TIMEOUT_MS, light: LIGHT_PROBE_MS },
             lastDaemonOkAt: lastDaemonOkAt,
             daemonState: daemonState,
             errors: lastErrors,
@@ -741,8 +794,8 @@ function handleShortcutMessage(data, reply) {
     var cmd = shortcutCommand(spec, kv(data, "label"));
     shortcutBusy++;
     var shortcutDone = false;
-    setTimeout(function () { if (!shortcutDone) { shortcutDone = true; if (shortcutBusy > 0) shortcutBusy--; } }, 25000);
-    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), 20000, function (err, status, text) {
+    setTimeout(function () { if (!shortcutDone) { shortcutDone = true; if (shortcutBusy > 0) shortcutBusy--; } }, ROOT_TIMEOUT_MS + 5000);
+    rootExec(cmd, ROOT_TIMEOUT_MS, function (err, status, text) {
         if (!shortcutDone) { shortcutDone = true; if (shortcutBusy > 0) shortcutBusy--; }
         if (err || !status) {
             shortcutAnswer(id, 503, JSON.stringify({ ok: false, error: String((err && (err.message || err)) || "Vetro unavailable") }), reply);
@@ -807,12 +860,18 @@ function backgroundTick() {
     /* A message port that could not open at start (the platform was not ready yet) is retried here,
        once a minute, so the launcher never stays cut off from the bridge until the next restart. */
     openPorts();
+    /* v8.9.337: once root has answered, the bridge does not keep asking heavy questions to find out
+       whether it is still there. It stored rootUp on the first success and asks a light one ("true")
+       every 5 minutes; the number is refreshed by every real root command too. */
+    if (!rootUp || Date.now() - lastRootAnswerAt > 5 * 60 * 1000) {
+        rootExec("true", LIGHT_PROBE_MS, function () {}, true);
+    }
     /* A heartbeat that never came back must not block every later one. */
-    if (heartbeatBusy && Date.now() - heartbeatStartedAt < 30000) return;
+    if (heartbeatBusy && Date.now() - heartbeatStartedAt < ROOT_TIMEOUT_MS + 5000) return;
     heartbeatBusy = true;
     heartbeatStartedAt = Date.now();
     var cmd = heartbeatCommand();
-    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), 8000, function (err, status, text) {
+    rootExec(cmd, ROOT_TIMEOUT_MS, function (err, status, text, meta) {
         heartbeatBusy = false;
         if (!err && status && status < 500) {
             var st = "";
@@ -1065,6 +1124,12 @@ function ezWriteTokens(list) {
 }
 /* Is this request from the TV itself? The settings route and the pairing ask are only for the
    launcher's own page, which runs on this screen. */
+/* v8.9.338: every request that arrives from the network (not from the TV itself) is written down
+   with its time, source address, path and the answer we gave. Without this line there is no way to
+   tell "the phone's request never reached the TV" (network) from "it reached us and we refused"
+   (code) - and that is the question every one of his reports turns on. */
+var lastRemoteReq = null, remoteReqCount = 0;
+
 function ezClientIp(req) {
     var a = "";
     try { a = String((req.socket && (req.socket.remoteAddress || "")) || ""); } catch (e) { a = ""; }
@@ -1082,6 +1147,12 @@ function ezReply(res, code, obj) {
        !uv__is_closing(handle) failed") - a response closed twice takes the whole process down
        mid-request, and the phone sees the socket die: "unexpected end of stream". */
     try { if (res.__replied) { ezNote(false, "second answer refused (" + code + ")"); return; } res.__replied = true; } catch (e0) {}
+    try {
+        if (res.__ezRemote) {
+            res.__ezRemote.code = code;
+            ezNote(code < 400, "remote " + res.__ezRemote.ip + " " + res.__ezRemote.method + " " + res.__ezRemote.path + " -> " + code);
+        }
+    } catch (eR) {}
     var body = JSON.stringify(obj || {});
     try {
         res.writeHead(code, {
@@ -1157,7 +1228,7 @@ function ezFetchImage(url, senderIp, cb) {
             var parts = [], size = 0;
             rs.on("data", function (c) {
                 size += c.length;
-                if (size > 400000) { try { rq.destroy(); } catch (eD) {} done(false, "too large"); return; }
+                if (size > 1500000) { try { rq.destroy(); } catch (eD) {} done(false, "too large"); return; }
                 parts.push(c);
             });
             rs.on("end", function () { done(true, "ok " + size + " bytes", Buffer.concat(parts)); });
@@ -1166,6 +1237,26 @@ function ezFetchImage(url, senderIp, cb) {
         rq.on("timeout", function () { try { rq.destroy(); } catch (eT) {} done(false, "timeout"); });
         rq.on("error", function (e3) { done(false, String((e3 && (e3.code || e3.message)) || e3)); });
     } catch (e4) { done(false, String((e4 && e4.message) || e4)); }
+}
+
+/* The picture's real pixel size, read from the JPEG itself, so the log carries numbers instead of
+   "the card looks small". Returns "?" when the bytes are not a JPEG the reader understands. */
+function ezJpegSize(buf) {
+    try {
+        if (!buf || buf.length < 4 || buf[0] !== 0xFF || buf[1] !== 0xD8) return "?";
+        var i = 2;
+        while (i < buf.length - 9) {
+            if (buf[i] !== 0xFF) { i++; continue; }
+            var mk = buf[i + 1];
+            if (mk === 0xD8 || mk === 0xD9 || (mk >= 0xD0 && mk <= 0xD7)) { i += 2; continue; }
+            var len = buf.readUInt16BE(i + 2);
+            if (mk >= 0xC0 && mk <= 0xCF && mk !== 0xC4 && mk !== 0xC8 && mk !== 0xCC) {
+                return buf.readUInt16BE(i + 7) + "x" + buf.readUInt16BE(i + 5);
+            }
+            i += 2 + len;
+        }
+        return "?";
+    } catch (e) { return "?"; }
 }
 
 function ezPost(title, message, iconPath, hide, done, sound) {
@@ -1184,14 +1275,27 @@ function ezPost(title, message, iconPath, hide, done, sound) {
        phone's request is written down (it is part of the receive log) and then ignored here, so
        no setting and no phone can put a tone on the screen. */
     var snd = "0";
-    var env = "EZ_S=" + snd + " EZ_VIB=0 " +
+    /* v8.9.338: the ring is Samsung's notification service playing its own tone - the reference method
+       (docs/05-notifications.md) documents keys 1,2,6,7,30,34,46,47,49,53,63,64,67,71 and has no sound key,
+       so key 57 = 0 does not silence it. Two ways are built in and each is testable on its own, chosen by
+       the settings' sndMode: "wav" sends key 57 as the path of a WAV with no samples, "none" leaves 57 and
+       58 out of the payload entirely, "flag0" is the old key 57 = 0. Nothing changes the TV's own audio
+       settings: that needs his permission first. */
+    var sndMode = (ezCfg && /^(wav|none|flag0)$/.test(String(ezCfg.sndMode))) ? String(ezCfg.sndMode) : "wav";
+    var silentWav = "";
+    if (sndMode === "wav") {
+        silentWav = ezSilentWav();
+        if (!silentWav) sndMode = "flag0";
+    }
+    snd = sndMode === "wav" ? silentWav : "0";
+    var env = "EZ_S=" + snd + " EZ_SNDMODE=" + sndMode + " EZ_VIB=0 " +
               "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
               " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +
               " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_IMGMODE=" + imode + " EZ_DIR=$r " +
               (iconPath ? "EZ_I=" + Buffer.from(String(iconPath), "utf8").toString("base64") + " " : "");
     var cmd = "for r in " + roots.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
               env + "awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
-    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), 20000, function (err, status, text) {
+    rootExec(cmd, ROOT_TIMEOUT_MS, function (err, status, text) {
         var out = String(text || "");
         var m = /EZ_ID=(\d+)/.exec(out);
         if (err || status !== 200 || !m) {
@@ -1199,7 +1303,7 @@ function ezPost(title, message, iconPath, hide, done, sound) {
             done(false, out, out);
             return;
         }
-        ezNote(true, "posted " + m[1]);
+        ezNote(true, "posted " + m[1] + " · notification forced silent (57=" + (sndMode === "wav" ? "silent wav" : sndMode === "none" ? "left out" : "0") + ")");
         done(true, m[1], out);
     });
 }
@@ -1210,6 +1314,16 @@ function ezHandle(req, res) {
     try {
         try { res.on("error", function () {}); } catch (e0) {}
         try { req.on("error", function () {}); } catch (e1) {}
+        try {
+            if (!ezLocal(req)) {
+                remoteReqCount++;
+                lastRemoteReq = {
+                    at: Date.now(), ip: ezClientIp(req), method: String(req.method || ""),
+                    path: String(req.url || "").split("?")[0], code: 0, n: remoteReqCount
+                };
+                res.__ezRemote = lastRemoteReq;
+            }
+        } catch (eR) {}
         ezHandleInner(req, res);
     } catch (e) {
         ezNote(false, "handler: " + String(e && e.message || e));
@@ -1221,6 +1335,13 @@ function ezHandleInner(req, res) {
     /* GET /pair-code is the one read the phone needs: while the launcher has a pairing window
        open, it says the code and the port, so the phone pairs with no typing at all. Outside
        that window it answers 404 and nothing is exposed. */
+    /* v8.9.338: the phone's "test" button asks this. It needs no token and no state, so the answer
+       separates the three cases the phone's status screen must show: no network, reached but slow
+       (the phone times it), reached and answered. */
+    if (req.method === "GET" && (String(req.url || "").split("?")[0] === "/" || String(req.url || "").split("?")[0] === "/ping")) {
+        ezReply(res, 200, { ok: true, ts: Date.now(), from: ezClientIp(req) });
+        return;
+    }
     if (req.method === "GET") {
         var urlG = String(req.url || "").split("?")[0];
         /* The launcher's own poll: has the phone asked for the pairing window? Answered here
@@ -1473,7 +1594,7 @@ function ezHandleInner(req, res) {
         if (imgKind === "base64") {
             try {
                 var buf = Buffer.from(msg.image, "base64");
-                if (buf.length > 120 && buf.length <= 400000 && buf[0] === 0xFF && buf[1] === 0xD8) {
+                if (buf.length > 120 && buf.length <= 1500000 && buf[0] === 0xFF && buf[1] === 0xD8) {
                     fs.writeFileSync(EZ_IMG, buf);
                     /* v8.9.335: only root reads this file (the card script copies it), so it is 0600
                        and it is deleted when the card has had its time - it used to stay in /tmp. */
@@ -1488,6 +1609,9 @@ function ezHandleInner(req, res) {
                         icon = EZ_IMG;
                         imgBytes = buf.length;
                         imgMode = (ezCfg && String(ezCfg.imageMode)) || "path";
+                        /* v8.9.339: the pixels that arrived, read from the JPEG itself, so the log
+                           answers "what size is the picture" with a number instead of an impression */
+                        try { ezNote(true, "picture " + ezJpegSize(buf) + ", " + buf.length + " bytes"); } catch (eJ) {}
                     } else {
                         ezNote(false, "picture written but not readable back: " + back + "/" + buf.length);
                     }

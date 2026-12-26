@@ -9855,9 +9855,16 @@ window.APL_CATALOG = [
         }
         return replyPort || plainReplyPort;
     }
+    /* v8.9.337: the two waits his TV needs, in one place (see app/bridge/service.js for the same numbers). */
+    var ROOT_WAIT_MS = 90000;      /* one full root command */
+    var ROOT_PROBE_MS = 60000;     /* the light "is root still there" question */
+
     function bridgeRequest(method, path, body, waitMs) {
         if (PREVIEW || !tz || !tz.messageport || Date.now() < bridgeDownUntil) return Promise.reject(new Error("bridge unavailable"));
-        var timeoutMs = waitMs || 25000;
+        /* v8.9.337: his root measured ~25,000 ms twice. His decision: a full root command waits 90 s and the
+           light periodic question 60 s. The wait is a promise, so it never blocks the screen or the rest of
+           the work; a call that comes back late is a slow answer, not a lost one. */
+        var timeoutMs = waitMs || ROOT_WAIT_MS;
         return initBridgeToken().then(function (tok) {
             function sendOnce(forcePlain) {
                 return new Promise(function (resolve, reject) {
@@ -10349,7 +10356,7 @@ window.APL_CATALOG = [
             try { info = JSON.parse(r.body); } catch (e) {}
             // 2. Then a command through Vetro
             t0 = Date.now();
-            return bridgeRequest("POST", "/exec", JSON.stringify({ cmd: "true" }), 20000).then(function (x) {
+            return bridgeRequest("POST", "/exec", JSON.stringify({ cmd: "true" }), ROOT_PROBE_MS).then(function (x) {
                 var ok = false, why = "";
                 try { var j = JSON.parse(x.body); ok = j.ok !== false; why = String(j.error || j.stderr || "").slice(0, 80); } catch (e) {}
                 // Vetro answers but runs nothing (an S95C on Tizen 9, Reddit): most often its root agent is not
@@ -14393,7 +14400,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     // back to the WebView. Do not infer "yes" from such an empty reply.
     function transportProbe() {
         if (!sys.bridge) return Promise.resolve({ usable: false, report: "APL_VETRO_TRANSPORT\nBRIDGE_API=missing" });
-        return sys.bridge("POST", "/exec", JSON.stringify({ cmd: "printf APL_TRANSPORT_PROBE" }), 12000).then(function (r) {
+        return sys.bridge("POST", "/exec", JSON.stringify({ cmd: "printf APL_TRANSPORT_PROBE" }), 60000).then(function (r) {
             var status = r && r.status, raw = String((r && r.body) || ""), data = null;
             try { data = JSON.parse(raw); } catch (e) {}
             var lines = [
@@ -37122,6 +37129,9 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.339:  إشعارات الموبايل: صورة الموبايل بقت بدقة الكاميرا الأصلية (شيلنا سقف ١٩٢٠)، والجسر بيقرأ مقاس الصورة من الـJPEG ويكتبه في السجل — عشان «الصورة صغيرة» تبقى رقم مش إحساس.",
+                "✔ 8.9.338:  إشعارات الموبايل: صوت قناة الإشعارات بيتلغى بثلاث طرق (ملف WAV فاضي، أو شيل المفاتيح 57/58، أو 57=0) تختارها من الإعدادات، وسقف الصورة بقى ١.٥ ميجا بدل ٤٠٠ ك.ب، وكل طلب جاي من الشبكة بيتسجل (العنوان والمسار والرد)، وGET / و/ping بيرجعوا 200.",
+                "✔ 8.9.337:  الروت: أمر الروت الكامل بقى ينتظر ٩٠ ثانية والسؤال الخفيف ٦٠ (قياسه على الشاشة كان ٢٥ ثانية، فكان بيقرأ «مفيش رد» وهو شغال)، و«مفيش رد خالص» بيتعاد مرة واحدة بس، و«رد بطيء» بقى حاجة تانية غير الفشل — وصفحة التشخيص بتقول حالة الروت وآخر طلب جاي من الشبكة.",
                 "✔ 8.9.336:  إشعارات الموبايل: فاصل الإشعارات بقى بيوصل للريسيفر فعلاً — كان ناقص من قائمة مفاتيح /cfg فكان بيترجع لصفر على المسار العادي، يعني الخيار كان على الشاشة بس. الفاصل بيتقيد من ٠ لـ١٨٠٠ ثانية (٠ = بدون فاصل) وبيتكتب في الملف وفي الذاكرة اللي /notify بيقرأ منها. وكمان: نافذة الفاصل مابتبدأش غير لما الكارت يظهر فعلًا (قبل كده فشل النشر كان بيكتم كل الكاميرات لحد ٣٠ دقيقة)، وعدّاد الدمج بيتصفّر بعد النجاح بس فالـ+N مابيضيعش، ولما الفاصل يبقى شغال إعداد الدمج بيتشال من الشاشة وتحته سطر بيقول إن الدمج مش بيتطبق.",
                 "✔ 8.9.335:  إشعارات الموبايل: فاصل بين الإشعارات تختاره من الشاشة (بدون فاصل، ٥، ١٠، ١٥، ٢٠، ٣٠ دقيقة) وبيطبق على كل الكاميرات — أي حركة جوّه الفاصل بتتسقط مش بتتحسب، وصفحة التشخيص بتقول كام واحد اتسقط ليه. وكمان صورة الكاميرا وملفات الكارت الخام بقوا 0600 في /tmp، وأيقونة الكارت سايبينها 0644 لأن العارض عملية تانية بيفتحها. والرابط اللي في الإشعار مايتجابش إلا لو الـhost هو نفس الموبايل اللي بعت الطلب — اللوب‑باك وأي جهاز تاني بيترفض.",
                 "✔ 8.9.333:  إشعارات الموبايل: لو مفيش صورة الحقل 34 بيتشال خالص بدل ما يتبعت مسار لملف مش موجود (اللي كان بيترسم مربع فاضي)، والأيقونة بتتأكد إنها اتكتبت واتقرأت قبل ما تتبعت، وأي أيقونة قديمة من كارت سابق بتتمسح الأول.",
@@ -37369,6 +37379,9 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.339:  phone notifications: the picture is sent at the camera's own resolution (the 1920 cap is gone) and the bridge reads the pixel size from the JPEG itself and writes it in the log - so \"the picture is small\" is a number, not an impression.",
+                "✔ 8.9.338:  phone notifications: the channel's tone is silenced in three ways (a WAV with no samples, keys 57/58 left out, or 57=0) chosen in the settings; the picture cap is 1.5 MB instead of 400 KB; every request that arrives from the network is written down (address, path, answer); and GET / and /ping answer 200.",
+                "✔ 8.9.337:  root: a full root command now waits 90 s and the light question 60 (his own measurement was ~25 s, so a working root read as \"no answer\"); a total silence is retried once and never chained; a slow answer is a separate fact from a failure; and the diagnosis page shows the root's own state and the last request that came from the network.",
                 "✔ 8.9.336:  phone notifications: the gap now really reaches the receiver - it was missing from the /cfg key list, so it came back as zero on the normal path and the choice lived on the screen only. It is clamped to 0-1800 s (0 = no gap) and written to both the file and the memory /notify reads. Also: the gap window starts only when the card really appears (a failed post used to mute every camera for up to 30 minutes), the merge counter is cleared only after a successful post so the (+N) is never lost, and while a gap is set the merge setting is not shown at all - one line says merging does not apply.",
                 "✔ 8.9.335:  phone notifications: a gap between cards you choose on the screen (no gap, 5, 10, 15, 20, 30 minutes) that applies to every camera - a motion inside the gap is dropped, not counted, and the diagnosis page says how many were dropped and why. Also the camera picture and the raw card files are 0600 in /tmp, while the card icon stays 0644 because the viewer is a separate process that opens it. And a link in a notification is fetched only when its host is the phone that sent the request - loopback and every other device are refused.",
                 "✔ 8.9.333:  phone notifications: when there is no picture, key 34 is left out entirely instead of a path to a file that is not there (which drew an empty box); the icon is checked to be written and read back before it is sent, and any leftover icon from a previous card is removed first.",
@@ -44850,7 +44863,7 @@ window.APL_DEVICES = [
             if (typeof sys.exec === "function") {
                 var p = sys.exec(cmd);
                 if (p && p.then) p.then(null, function () {
-                    try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 8000); } catch (e2) {}
+                    try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 60000); } catch (e2) {}
                 });
             }
         } catch (e) {}
@@ -44923,8 +44936,11 @@ window.APL_DEVICES = [
         if (typeof sys.bridge !== "function") return Promise.resolve("");
         var enc = b64("exec 2>&1\n" + script);
         if (!enc) return Promise.resolve("");
-        var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), timeoutMs || 8000);
-        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, timeoutMs || 8000); });
+        /* v8.9.337: the same 90 s as every other full root command. The 8 s default lost the race against a
+           root that answers in ~25 s and reported an empty answer for a command that had in fact run. */
+        var wait = timeoutMs || 90000;
+        var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), wait);
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, wait); });
         return Promise.race([call, stop]).then(function (r) {
                 var raw = String((r && r.body) || "");
                 try {
@@ -45873,7 +45889,7 @@ window.APL_DEVICES = [
             }
             return null;
         }).then(function () {
-            return runViaBridge("echo EZ_B=ok; id", 15000).then(function (viaBridge) {
+            return runViaBridge("echo EZ_B=ok; id", 90000).then(function (viaBridge) {
                 add(ar ? "عبر الجسر" : "Through the bridge", viaBridge || (ar ? "مفيش رد" : "no answer"));
             }, function () { add(ar ? "عبر الجسر" : "Through the bridge", ar ? "مفيش رد" : "no answer"); });
         }).then(function () {
@@ -46110,7 +46126,7 @@ window.APL_DEVICES = [
                 return rootExec(toolsCmd, 30000).then(function (direct) {
                     var t0 = String(direct || "").replace(/\s+/g, " ").trim();
                     if (t0) return t0;
-                    return runViaBridge(toolsCmd, 12000);
+                    return runViaBridge(toolsCmd, 90000);
                 }).then(function (tools) {
                     var t1 = String(tools || "").replace(/\s+/g, " ").trim();
                     if (t1) return t1;

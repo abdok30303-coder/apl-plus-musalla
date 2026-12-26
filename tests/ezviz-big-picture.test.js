@@ -83,12 +83,14 @@ setTimeout(async function () {
         var imgPath = p64 ? Buffer.from(p64, "base64").toString("utf8") : "";
         check("the picture on disk is the whole JPEG", imgPath && fs.existsSync(imgPath) && fs.statSync(imgPath).size === 200000,
             imgPath + " " + (imgPath && fs.existsSync(imgPath) ? fs.statSync(imgPath).size : "missing"));
-        check("and it is silent unless the phone asked for sound", /EZ_S=0/.test(got), got.slice(0, 200));
+        /* v8.9.338: silence can arrive two ways - key 57 = 0, or key 57 carrying a WAV with no samples
+           (the "wav" mode, which is the default because key 57 = 0 does not silence this firmware). */
+        check("and it is silent unless the phone asked for sound", /EZ_S=(0|\S+\.wav)\s*$/m.test(got), got.slice(0, 200));
 
         fs.unlinkSync(seen);
-        var huge = jpeg(500000);
+        var huge = jpeg(1600000);
         var r2 = await send(token, { camera: "door", text: "motion", image: huge.toString("base64"), sound: false });
-        check("a picture over the new 400 KB cap does not lose the card", r2.status === 200 && r2.json.ok === true, r2.body);
+        check("a picture over the 1.5 MB cap does not lose the card", r2.status === 200 && r2.json.ok === true, r2.body);
         await new Promise(function (ok) { setTimeout(ok, 2500); });
         var got2 = fs.existsSync(seen) ? fs.readFileSync(seen, "utf8") : "";
         check("the card still goes out, without the picture", /EZ_I=\s*$|EZ_I=$/m.test(got2) || !/EZ_I=\S+/.test(got2), got2.slice(0, 120));

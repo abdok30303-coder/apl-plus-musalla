@@ -59,7 +59,14 @@ BEGIN {
     # v8.9.329: a camera card is never allowed to make a sound - the owner's final decision. The
     # phone's request (EZ_S) is read only to be written down; key 57 is always 0, so nothing in this
     # build can ask the service for a tone.
+    # v8.9.338: two ways are built in, chosen by the settings (sndMode) and each testable on its own:
+    #   "wav"  - key 57 carries the path of a WAV with no samples (the launcher writes it first)
+    #   "none" - keys 57 and 58 are left out of the payload entirely
+    #   "flag0" - the old key 57 = 0
     sraw = ("" ENVIRON["EZ_S"])
+    smode = ("" ENVIRON["EZ_SNDMODE"])
+    if (smode != "wav" && smode != "none") smode = "flag0"
+    if (smode == "wav" && sraw == "") smode = "flag0"
     snd = 0
     vib = (ENVIRON["EZ_VIB"] + 0) ? 1 : 0
 
@@ -122,11 +129,15 @@ BEGIN {
     # v8.9.335: these files carry the card's picture and text. Only this script needs them, so they
     # are 0600 from the moment they exist - not whatever the umask happens to be.
     system("chmod 600 " raw " 2>/dev/null")
+    sndpart = ""
+    if (smode == "wav") sndpart = sprintf("57: <'%s'>, ", sraw)
+    else if (smode == "flag0") sndpart = sprintf("57: <%d>, 58: <%d>, ", snd, vib)
+    # "none": neither 57 nor 58 goes into the payload
     printf "<{1: <0>, 2: <1>, 3: <-1>, 4: <0>, 5: <0>, 6: <'%s'>, 7: <'%s'>, " \
            "30: <'%s'>, 34: <'%s'>, 36: <-1>, 39: <-1>, 42: <-1>, 46: <%d>, 47: <%d>, 49: <17>, " \
-           "53: <'%s'>, 57: <%d>, 58: <%d>, 59: <0>, 60: <0>, 61: <0>, 62: <0>, " \
+           "53: <'%s'>, %s59: <0>, 60: <0>, 61: <0>, 62: <0>, " \
            "63: <%d>, 64: <%d>, 65: <0>, 66: <0>, 67: <1>, 68: <0>, 69: <0>, 70: <0>, 71: <5001>}>", \
-           pkg, appid, text, img, now, now, label, snd, vib, hide, hide > gv
+           pkg, appid, text, img, now, now, label, sndpart, hide, hide > gv
     close(gv)
     system("chmod 600 " gv " 2>/dev/null")
 
@@ -135,6 +146,8 @@ BEGIN {
     print "EZ_HIDE=" hide
     print "EZ_IMGMODE=" imode
     print "EZ_SOUND=off"
+    print "EZ_SOUND_FORCED=silent"
+    print "EZ_SNDMODE=" smode (smode == "wav" ? " (" sraw ")" : "")
     print "EZ_DELETE_AFTER=" hide
     print "EZ_VIB=" (vib ? "on" : "off")
     print "EZ_V=" v
