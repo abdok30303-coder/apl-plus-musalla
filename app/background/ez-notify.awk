@@ -56,9 +56,18 @@ BEGIN {
     addLabel("_")                            # root's label
     addLabel(packageLabel(ENVIRON["EZ_DIR"])) # the package directory's own label (::RO)
 
-    # Sound and vibration of the card itself (not the TV's volume). Both off unless the
-    # feature's settings ask for them, which is the default the owner asked for.
-    snd = (ENVIRON["EZ_S"] + 0) ? 1 : 0
+    # v8.9.329: a camera card is never allowed to make a sound - the owner's final decision. The
+    # phone's request (EZ_S) is read only to be written down; key 57 is always 0, so nothing in this
+    # build can ask the service for a tone.
+    # v8.9.338: two ways are built in, chosen by the settings (sndMode) and each testable on its own:
+    #   "wav"  - key 57 carries the path of a WAV with no samples (the launcher writes it first)
+    #   "none" - keys 57 and 58 are left out of the payload entirely
+    #   "flag0" - the old key 57 = 0
+    sraw = ("" ENVIRON["EZ_S"])
+    smode = ("" ENVIRON["EZ_SNDMODE"])
+    if (smode != "wav" && smode != "none") smode = "flag0"
+    if (smode == "wav" && sraw == "") smode = "flag0"
+    snd = 0
     vib = (ENVIRON["EZ_VIB"] + 0) ? 1 : 0
 
     now = ENVIRON["EZ_NOW"] + 0
@@ -79,12 +88,27 @@ BEGIN {
     else if (v == 5) text = title " " msg
     else text = bundle(raw, "0", title, "1", msg)
     img = ""
+    # v8.9.350: the old copy goes first, and in EVERY case - not only when this card has a picture.
+    # A card without a picture used to leave the previous card's copy in /tmp, so the viewer could
+    # still show a picture that belongs to a different alert.
+    system("rm -f /tmp/apl-ez-icon.jpg /tmp/apl-ez-icon.png 2>/dev/null")
     if (icon != "") {
         # The viewer reads its pictures from a directory labelled "_", so the icon is
         # copied there and labelled; the package's own label is not readable by it.
-        tmp = "/tmp/apl-ez-icon.png"
-        system("cp -f " icon " " tmp " 2>/dev/null; chmod 644 " tmp " 2>/dev/null; command -v chsmack >/dev/null 2>&1 && chsmack -a _ " tmp " 2>/dev/null")
-        icon = tmp
+        # The copy keeps the picture's real kind: a JPEG called .png is refused by readers that
+        # decide by extension (his 25 Dec report: the card had no picture).
+        tmp = (tolower(icon) ~ /\.jpe?g$/) ? "/tmp/apl-ez-icon.jpg" : "/tmp/apl-ez-icon.png"
+        system("cp -f " icon " " tmp " 2>/dev/null")
+        system("chmod 644 " tmp " 2>/dev/null")
+        system("command -v chsmack >/dev/null 2>&1 && chsmack -a _ " tmp " 2>/dev/null")
+        # v8.9.333: a path that leads to nothing is worse than no icon - the viewer draws an empty
+        # box, which is exactly what "the card is empty" looked like. The copy is checked, the label
+        # it really carries is printed, and a missing file leaves key 34 out entirely.
+        print "EZ_ICON_SMACK=" oneLine(system1("command -v chsmack >/dev/null 2>&1 && chsmack " tmp " 2>/dev/null || echo none"))
+        if (system("test -s " tmp " 2>/dev/null") != 0) { print "EZ_ICON_MISSING=" icon; icon = "" }
+        else icon = tmp
+    }
+    if (icon != "") {
         if (imode == "inline") {
             b64 = ""
             c = "(printf %s \"data:image/jpeg;base64,\"; base64 " icon " | tr -d \"\\n\")"
@@ -103,18 +127,29 @@ BEGIN {
         print "EZ_IMG_BYTES=" (img == "" ? 0 : length(img))
     }
 
+    # v8.9.335: these files carry the card's picture and text. Only this script needs them, so they
+    # are 0600 from the moment they exist - not whatever the umask happens to be.
+    system("chmod 600 " raw " 2>/dev/null")
+    sndpart = ""
+    if (smode == "wav") sndpart = sprintf("57: <'%s'>, ", sraw)
+    else if (smode == "flag0") sndpart = sprintf("57: <%d>, 58: <%d>, ", snd, vib)
+    # "none": neither 57 nor 58 goes into the payload
     printf "<{1: <0>, 2: <1>, 3: <-1>, 4: <0>, 5: <0>, 6: <'%s'>, 7: <'%s'>, " \
            "30: <'%s'>, 34: <'%s'>, 36: <-1>, 39: <-1>, 42: <-1>, 46: <%d>, 47: <%d>, 49: <17>, " \
-           "53: <'%s'>, 57: <%d>, 58: <%d>, 59: <0>, 60: <0>, 61: <0>, 62: <0>, " \
-           "63: <%d>, 64: <600>, 65: <0>, 66: <0>, 67: <1>, 68: <0>, 69: <0>, 70: <0>, 71: <5001>}>", \
-           pkg, appid, text, img, now, now, label, snd, vib, hide > gv
+           "53: <'%s'>, %s59: <0>, 60: <0>, 61: <0>, 62: <0>, " \
+           "63: <%d>, 64: <%d>, 65: <0>, 66: <0>, 67: <1>, 68: <0>, 69: <0>, 70: <0>, 71: <5001>}>", \
+           pkg, appid, text, img, now, now, label, sndpart, hide, hide > gv
     close(gv)
+    system("chmod 600 " gv " 2>/dev/null")
 
     print "EZ_PKG=" pkg
     print "EZ_APP=" appid
     print "EZ_HIDE=" hide
     print "EZ_IMGMODE=" imode
-    print "EZ_SOUND=" (snd ? "on" : "off")
+    print "EZ_SOUND=off"
+    print "EZ_SOUND_FORCED=silent"
+    print "EZ_SNDMODE=" smode (smode == "wav" ? " (" sraw ")" : "")
+    print "EZ_DELETE_AFTER=" hide
     print "EZ_VIB=" (vib ? "on" : "off")
     print "EZ_V=" v
     print "EZ_TITLE_LEN=" length(title)
@@ -188,6 +223,12 @@ BEGIN {
     print "EZ_DLOG=" oneLine(system1("command -v dlogutil >/dev/null 2>&1 && dlogutil -d 2>/dev/null | grep -i noti | tail -n 6"))
 
     system("rm -f " raw " " gv " " out " " vout " " tr)
+}
+
+# v8.9.335: whatever way this script ends - including an early exit - its own files go with it.
+# (A kill -9 cannot be caught here; the launcher's receiver sweeps what is older than a few minutes.)
+END {
+    system("rm -f /tmp/apl-ez-noti.raw /tmp/apl-ez-noti.gv /tmp/apl-ez-noti.out /tmp/apl-ez-noti.vout /tmp/apl-ez-noti.try /tmp/apl-ez-post.sh /tmp/apl-ez-noti.sres 2>/dev/null")
 }
 
 # One label candidate, once.

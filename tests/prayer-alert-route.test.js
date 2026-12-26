@@ -42,7 +42,16 @@ function world(opts) {
         ApplicationControl: function (op, uri, cat, extra, data) { this.data = data || []; },
         ApplicationControlData: function (k, v) { this.key = k; this.value = v; },
         alarm: { add: function (alarm, id, ac) { added.push({ alarm: alarm, ac: ac }); return "alarm-" + added.length; },
-                 remove: function (id) { removed.push(id); } }
+                 remove: function (id) { removed.push(id); },
+                 /* v8.9.321: the screen's own list, as the real one behaves - an alarm is there until it is
+                    removed, and it carries the app control it was registered with */
+                 getAll: function () {
+                     return added.map(function (a, i) { return { id: "alarm-" + (i + 1), getAppControl: function () { return a.ac; } }; })
+                         .concat((ctx.__seeded || []).map(function (id) {
+                             return { id: id, getAppControl: function () { return { data: [{ key: "apl_alert", value: ["isha"] }] }; } };
+                         }))
+                         .filter(function (al) { return removed.indexOf(al.id) === -1; });
+                 } }
     };
     vm.runInNewContext(code, ctx);
     return { ctx: ctx, added: added, removed: removed, played: played,
@@ -59,6 +68,7 @@ function stamp(key, d) {
 var NOW = Date.now();
 var w = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 60000 });
 w.ctx.localStorage.setItem("apl.alarmIds", JSON.stringify(["old-1"]));
+w.ctx.__seeded = ["old-1"];   /* the leftover alarm is on the screen, as a real one would be */
 
 /* 1. root daemon with a fresh schedule: no system alarm at all, the leftover one is dropped, and the state says so */
 w.ctx.alarmSync().then(function (n) {

@@ -6,7 +6,9 @@ The launcher draws the card; this app is what tells it a camera fired.
   notification access. No Accessibility service is used or requested.
 - Never forwards a running-state notification, a service notification, or anything
   that looks like a verification code (Arabic or English).
-- Downscales the notification's picture to 640 px wide, JPEG, under 60 KB.
+- Sends the notification's picture centre-cropped to 16:9 at the camera's own resolution (up to
+  1920 px wide), JPEG, and only shrinks it when the bytes would pass the TV's 400 KB cap (the card
+  keeps the last frame that fits, at 380 KB).
 - Sends it over the home network only: `POST /notify` to the TV with a bearer token,
   a timestamp, a nonce and an HMAC-SHA256 over `ts.nonce.body`. The token is issued
   once by `POST /pair` with the 6-digit code the launcher shows.
@@ -24,6 +26,12 @@ The launcher draws the card; this app is what tells it a camera fired.
 
     export ANDROID_HOME=/path/to/sdk
     ./build.sh          # writes EzCamToTV.apk and prints its sha256
+
+Or let GitHub build it: `.github/workflows/apk.yml` runs on every push that touches this folder
+(and on demand), on a machine that already has the SDK. It needs two repository secrets once:
+`APK_KEYSTORE_B64` (`base64 -w0 keystore.jks`) and `APK_KEYSTORE_PASS`. The key must be the one the
+phone already trusts - Android refuses an update signed with a different key - so the keystore is
+never committed and never regenerated.
 
 ## Test off the phone
 

@@ -15,7 +15,7 @@ var block = SRC.slice(start, end)
     .replace('var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";', 'var EZ_CFG = "' + dir + '/ezviz.json";')
     .replace('var EZ_TOKENS = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";', 'var EZ_TOKENS = "' + dir + '/tokens.json";')
     .replace('var EZ_IMG = "/tmp/apl-ez-cam.jpg";', 'var EZ_IMG = "' + dir + '/cam.jpg";')
-    .replace('var EZ_PAIR_REQ = "/opt/usr/home/owner/APL/ezviz-pair-request";', 'var EZ_PAIR_REQ = "' + dir + '/pair-request";');
+    .replace('var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/data/ezviz-pair-request";', 'var EZ_PAIR_REQ = "' + dir + '/pair-request";');
 
 var posted = [];
 var ctx = {
@@ -70,7 +70,9 @@ setTimeout(async function () {
     check("the sweep finds the TV and sees its receiver", /127\.0\.0\.1\/true\//.test(f.SCAN_FOUND || ""), f.SCAN_FOUND);
     check("mDNS finds the launcher by name and port", /Salah Launcher/.test(f.MDNS_FOUND || "") &&
         new RegExp("@" + "\\d+\\.\\d+\\.\\d+\\.\\d+:" + PORT).test(f.MDNS_FOUND || ""), f.MDNS_FOUND);
-    check("mDNS carries the pairing code too", (f.MDNS_FOUND || "").indexOf("code=" + CODE) > 0, f.MDNS_FOUND);
+    /* v8.9.314: the code is no longer announced on the network. The record names the screen and
+       its port, and no numbers travel in it. */
+    check("mDNS names the screen and its port but carries no code", /Salah Launcher/.test(f.MDNS_FOUND || "") && !/code=\d{6}/.test(f.MDNS_FOUND || ""), f.MDNS_FOUND);
     check("the TV counted one paired phone", ctx.ezStatus().paired === 1, JSON.stringify(ctx.ezStatus()));
 
     /* the window closes: the code is no longer handed out */

@@ -17,7 +17,12 @@ var SRC = fs.readFileSync(path.join(__dirname, "..", "app", "bridge", "service.j
 var start = SRC.indexOf("/* ============================================================================\n   EZVIZ camera alerts");
 var end = SRC.indexOf("module.exports.onStart = function () {");
 assert.ok(start > 0 && end > start, "the EZVIZ block is where the test expects it");
-var block = SRC.slice(start, end);
+/* v8.9.337: the receiver posts through the bridge's one root call, so the test carries that block
+   (its two timeouts and the retry rule) with the EZVIZ block instead of a copy of the numbers. */
+var rcA = SRC.indexOf("/* #root-call-begin"), rcB = SRC.indexOf("/* #root-call-end */");
+assert.ok(rcA > 0 && rcB > rcA, "the root-call block is where the test expects it");
+var rootBlock = SRC.slice(rcA, rcB);
+var block = rootBlock + "\n" + SRC.slice(start, end);
 
 var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezrecv-"));
 block = block
@@ -30,7 +35,9 @@ block = block
 
 var posted = [];
 var slowMs = 0;          /* how long the card takes on this screen (his: 20-30 s) */
+var failPost = false;    /* v8.9.336: the card fails, as it does when the viewer is gone */
 var ctx = {
+    APL_EZ_IMG_EXTRA_MS: 50,     /* v8.9.335: the picture's cleanup timer, short enough to test */
     setTimeout: setTimeout,
     require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,
     setInterval: setInterval, clearInterval: clearInterval, console: console,
@@ -39,13 +46,13 @@ var ctx = {
     packageRoots: function () { return ["/opt/usr/apps/APLMusalla"]; },
     forwardToVetro: function (method, p, body, timeout, cb) {
         posted.push(JSON.parse(body).cmd);
-        function answer() { cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\n"); }
+        function answer() { if (failPost) { cb(new Error("viewer gone"), 500, "EZ_DBUS_RC=1"); return; } cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\nEZ_TITLE_LEN=7\nEZ_MSG_LEN=9\nEZ_V=0\n"); }
         if (slowMs) setTimeout(answer, slowMs); else answer();
     }
 };
 ctx.global = ctx;
-vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};this.ezClearTokens=function(){ezMemTokens=[];};", ctx);
-var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezClearTokens: ctx.ezClearTokens, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
+vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};this.ezClearTokens=function(){ezMemTokens=[];};this.ezMdnsAnswer=ezMdnsAnswer;this.ezResetPairGuard=function(){ezPairFails={};ezPairWrongN=0;ezPairWrongCode='';};this.ezResetPairMinute=function(){ezPairFails={};};this.ezFetchImage=ezFetchImage;this.ezFetchAllowed=ezFetchAllowed;", ctx);
+var api = { ezFetchImage: ctx.ezFetchImage, ezFetchAllowed: ctx.ezFetchAllowed, ezMdnsAnswer: ctx.ezMdnsAnswer, ezResetPairGuard: ctx.ezResetPairGuard, ezResetPairMinute: ctx.ezResetPairMinute, ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezClearTokens: ctx.ezClearTokens, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
 
 var PORT = 18831 + Math.floor(Math.random() * 200);
 var code = "123456";
@@ -79,6 +86,10 @@ function signed(token, body, ts, nonce) {
     return { "x-ez-ts": ts, "x-ez-nonce": nonce, "x-ez-sig": sig, authorization: "Bearer " + token };
 }
 
+/* v8.9.340: the receiver only listens while a phone is paired or a pairing window is open (his
+   decision: no pairing = no bridge, no root calls, zero load). This test's first settings file
+   already carries a live code, which is exactly the window a first phone needs. */
+
 (async function () {
     api.ezTick();
     await new Promise(r => setTimeout(r, 300));
@@ -106,6 +117,21 @@ function signed(token, body, ts, nonce) {
     var cfgJunk = {};
     try { cfgJunk = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgJunk = {}; }
     check("silly values are clamped, not written as they are", junk.status === 200 && cfgJunk.hide <= 120 && cfgJunk.cooldown === 0 && cfgJunk.port === 8931 && cfgJunk.code === "", JSON.stringify(cfgJunk).slice(0, 160));
+
+    /* v8.9.336: the gap was missing from the /cfg key list, so the launcher's choice never left the
+       screen and every card fell through with gap 0. This walks the whole path: the screen's number
+       in, the file and the memory carrying it, and /notify actually dropping on it. */
+    api.ezSetMem(null);
+    var gapCfg = await postCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 600, image: false, code: code, codeExp: Date.now() + 300000 });
+    var gapDisk = {};
+    try { gapDisk = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (eG) { gapDisk = {}; }
+    check("the gap the screen chose is written to the settings", gapCfg.status === 200 && gapDisk.gap === 600, JSON.stringify(gapDisk).slice(0, 160));
+    var gapClamp = await postCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 99999, image: false, code: code, codeExp: Date.now() + 300000 });
+    var gapDisk2 = {};
+    try { gapDisk2 = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (eG2) { gapDisk2 = {}; }
+    check("and a silly gap is clamped to 1800 s", gapClamp.status === 200 && gapDisk2.gap === 1800, JSON.stringify(gapDisk2).slice(0, 160));
+    await postCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, gap: 0, image: true, code: code, codeExp: Date.now() + 300000 });
+    api.ezTick();
     api.ezSetMem(null);
     writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000 });
     api.ezTick();
@@ -166,10 +192,59 @@ function signed(token, body, ts, nonce) {
     await new Promise(r => setTimeout(r, 200));
     check("and the counter moved by exactly one", api.ezStatus().count === countBefore + 1, countBefore + " -> " + api.ezStatus().count);
     var cmd = posted[0] || "";
+    var recR = (api.ezStatus().recent || []).slice(-1)[0] || {};
+    check("the receive log keeps what arrived", recR.camera === "الباب الأمامي" && recR.textLen === "حركة · 12:34".length, JSON.stringify(recR));
+    check("and what the card was built with", recR.result === "posted" && recR.card === "title=7 msg=9 v=0 icon=no", JSON.stringify(recR));
+    check("a request with no picture says so", recR.img === 0 && recR.imgWhy === "none", JSON.stringify(recR));
     check("the camera name travels base64-encoded", cmd.indexOf("EZ_T=" + Buffer.from("الباب الأمامي", "utf8").toString("base64")) > 0, cmd.slice(0, 120));
     check("the text travels base64-encoded", cmd.indexOf("EZ_M=" + Buffer.from("حركة · 12:34", "utf8").toString("base64")) > 0, cmd.slice(0, 200));
     check("the hide time comes from the settings", cmd.indexOf("EZ_H=8") > 0, cmd.slice(0, 200));
     check("no picture means no icon", cmd.indexOf("EZ_I=") < 0, cmd.slice(0, 200));
+
+    /* v8.9.328 (رعد): the launcher's switch is the master. A phone that asks for a sound gets none
+       while the switch on the screen is off - that was the complaint. */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, sound: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    posted.length = 0;
+    var bodyS1 = JSON.stringify({ camera: "door", text: "motion", sound: true });
+    await post("/notify", bodyS1, signed(token, bodyS1));
+    await new Promise(r => setTimeout(r, 200));
+    /* v8.9.338: the payload carries the silent WAV's path, never a request for a tone */
+    check("a phone asking for a sound gets none while the screen's switch is off", /EZ_SNDMODE=wav/.test(posted[0] || "") && /EZ_S=\/tmp\/apl-ez-silent\.wav/.test(posted[0] || ""), posted[0] || "");
+    /* v8.9.329: his final decision - a camera card is silent always, no setting and no phone
+       request can put a tone on the screen. */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, sound: true, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    posted.length = 0;
+    var bodyS2 = JSON.stringify({ camera: "door", text: "motion", sound: true });
+    await post("/notify", bodyS2, signed(token, bodyS2));
+    await new Promise(r => setTimeout(r, 200));
+    check("even with the settings asking for sound, the card is told none", /EZ_SNDMODE=wav/.test(posted[0] || "") && !/EZ_S=1/.test(posted[0] || ""), posted[0] || "");
+    posted.length = 0;
+    var bodyS3 = JSON.stringify({ camera: "door", text: "motion", sound: false });
+    await post("/notify", bodyS3, signed(token, bodyS3));
+    await new Promise(r => setTimeout(r, 200));
+    check("and a phone that asks for no sound still gets none", /EZ_SNDMODE=wav/.test(posted[0] || ""), posted[0] || "");
+
+    /* v8.9.342: the phone's own switch sends an explicit command, and the TV obeys it for that card */
+    posted.length = 0;
+    var bodyM = JSON.stringify({ camera: "door", text: "motion", sndMode: "none" });
+    var rM = await post("/notify", bodyM, signed(token, bodyM));
+    await new Promise(r => setTimeout(r, 250));
+    check("the phone's command reaches the card", /EZ_SNDMODE=none/.test(posted[0] || ""), posted[0] || "");
+    check("and the answer tells the phone it was taken", /"asked":"none"/.test(rM.body), rM.body);
+    var recM = (api.ezStatus().recent || []).slice(-1)[0] || {};
+    check("and the receive log keeps what the phone asked for", recM.asked === "none", JSON.stringify(recM));
+    check("and the log says the card was silenced on the phone's order", /asked by phone/.test(JSON.stringify(api.ezStatus().last || {})), JSON.stringify(api.ezStatus().last));
+    /* no command at all: the settings decide, as before */
+    posted.length = 0;
+    var bodyN = JSON.stringify({ camera: "door", text: "motion" });
+    var rN = await post("/notify", bodyN, signed(token, bodyN));
+    await new Promise(r => setTimeout(r, 250));
+    check("with no command the settings decide", /EZ_SNDMODE=wav/.test(posted[0] || ""), posted[0] || "");
+    check("and nothing is claimed to have been asked", /"asked":""/.test(rN.body), rN.body);
 
     var asked1 = await post("/pair-request", "");
     check("the phone can ask the screen to show its numbers", asked1.status === 200, asked1.status);
@@ -215,17 +290,156 @@ function signed(token, body, ts, nonce) {
     var cool = await post("/notify", body5, signed(token, body5));
     check("inside the cooldown the card is merged, not drawn", cool.status === 200 && /"suppressed":true/.test(cool.body), cool.body);
 
+    /* v8.9.334: two windows, and they do different things.
+       gap = minutes: a motion inside it is DROPPED - not counted, not shown late.
+       cooldown = the older merge window: a motion inside it is folded into the next card's (+N). */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    posted.length = 0;
+    var gapB1 = JSON.stringify({ camera: "door", text: "gap one" });
+    var gapR1 = await post("/notify", gapB1, signed(token, gapB1));
+    check("with no gap the card shows at once", gapR1.status === 200 && /"accepted":true/.test(gapR1.body), gapR1.body);
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 300, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    var gapB2 = JSON.stringify({ camera: "door", text: "gap two" });
+    var gapR2 = await post("/notify", gapB2, signed(token, gapB2));
+    check("a motion inside a five-minute gap is dropped, not merged", gapR2.status === 200 && /"dropped":true/.test(gapR2.body) && /"why":"gap"/.test(gapR2.body), gapR2.body);
+    check("and no card was posted for it", posted.length === 1, String(posted.length));
+    check("and the drop is counted apart from the merges", api.ezStatus().gapDrops === 1, String(api.ezStatus().gapDrops));
+
+    /* v8.9.336: the same choice down the path the launcher really uses - /cfg, the file and the
+       memory - instead of a config file written by the test. Before the fix the gap was missing from
+       the /cfg key list, so nothing was dropped however the owner set it. */
+    var gapCfgPath = await postCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 2, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    /* two seconds of gap is enough to prove the path and short enough to wait out */
+    await new Promise(r => setTimeout(r, 2300));
+    var gapB4 = JSON.stringify({ camera: "door", text: "through the settings path" });
+    var gapR4 = await post("/notify", gapB4, signed(token, gapB4));
+    check("the first card after the setting goes through", gapCfgPath.status === 200 && gapR4.status === 200 && /"accepted":true/.test(gapR4.body), gapR4.body);
+    var gapB5 = JSON.stringify({ camera: "door", text: "right behind it" });
+    var gapR5 = await post("/notify", gapB5, signed(token, gapB5));
+    check("the next one is dropped by the gap that came through /cfg", gapR5.status === 200 && /"dropped":true/.test(gapR5.body) && /"why":"gap"/.test(gapR5.body), gapR5.body);
+    api.ezSetMem(null);   /* the rest of this test drives the file, not the memory */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 1, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 1200));
+    var gapB3 = JSON.stringify({ camera: "door", text: "after the gap" });
+    var gapR3 = await post("/notify", gapB3, signed(token, gapB3));
+    check("the first motion after the gap ended shows", gapR3.status === 200 && /"accepted":true/.test(gapR3.body), gapR3.body);
+    /* v8.9.336: a card that never appeared must not start the window. ezLast used to be set when the
+       request was taken, so one failed post muted every camera for the whole gap (up to 30 minutes). */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 2, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 2300));
+    failPost = true;
+    var failedB = JSON.stringify({ camera: "door", text: "post fails" });
+    var failedR = await post("/notify", failedB, signed(token, failedB));
+    check("a card whose post fails is still accepted by the request", failedR.status === 200 && /"accepted":true/.test(failedR.body), failedR.body);
+    await new Promise(r => setTimeout(r, 150));
+    failPost = false;
+    var afterFailB = JSON.stringify({ camera: "door", text: "right after the failure" });
+    var afterFailR = await post("/notify", afterFailB, signed(token, afterFailB));
+    check("and the next motion is not dropped by a window that never started", afterFailR.status === 200 && /"accepted":true/.test(afterFailR.body), afterFailR.body);
+
+    /* v8.9.336: the merge counter is cleared only after a card is really posted, so a failed post
+       does not swallow the (+N) of the motions it was meant to carry. Kept short (2 s windows) so
+       the count is unambiguous: one merged motion, one failed post, then one card. */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 2, gap: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 2300));
+    posted.length = 0;
+    var m1 = JSON.stringify({ camera: "door", text: "merge base" });
+    await post("/notify", m1, signed(token, m1));          /* posts, and clears the count */
+    var m2 = JSON.stringify({ camera: "door", text: "merged once" });
+    var m2r = await post("/notify", m2, signed(token, m2));
+    check("a motion inside the merge window is merged, not drawn", /"suppressed":true/.test(m2r.body), m2r.body);
+    await new Promise(r => setTimeout(r, 2300));
+    failPost = true;
+    var m4 = JSON.stringify({ camera: "door", text: "the card fails" });
+    await post("/notify", m4, signed(token, m4));
+    failPost = false;
+    await new Promise(r => setTimeout(r, 2300));
+    var m6 = JSON.stringify({ camera: "door", text: "after the failure" });
+    await post("/notify", m6, signed(token, m6));
+    var lastCmd = posted[posted.length - 1] || "";
+    var textB64 = (/EZ_M=(\S+)/.exec(lastCmd) || [])[1] || "";
+    var cardText = textB64 ? Buffer.from(textB64, "base64").toString("utf8") : "";
+    check("the (+N) count survives a failed post", /\(\+1\)/.test(cardText), cardText + " | " + lastCmd.slice(0, 60));
+
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 1, gap: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 1300));
+    var mergeB1 = JSON.stringify({ camera: "door", text: "merge one" });
+    var mergeR1 = await post("/notify", mergeB1, signed(token, mergeB1));
+    check("the merge window still shows the first card", mergeR1.status === 200 && /"accepted":true/.test(mergeR1.body), mergeR1.body);
+    var mergeB2 = JSON.stringify({ camera: "door", text: "merge two" });
+    var mergeR2 = await post("/notify", mergeB2, signed(token, mergeB2));
+    check("and a motion inside the merge window is merged, not dropped", mergeR2.status === 200 && /"suppressed":true/.test(mergeR2.body), mergeR2.body);
+
     // a picture: the cooldown is off here, so this card is about the picture and nothing else
     var jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 7)]);
     writeCfg({
-        enabled: true, port: PORT, hide: 8, cooldown: 0, image: true, code: code, codeExp: Date.now() + 60000
+        enabled: true, port: PORT, hide: 1, cooldown: 0, image: true, code: code, codeExp: Date.now() + 60000
     });
     posted.length = 0;
     var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
     var pic = await post("/notify", body6, signed(token, body6));
     check("a picture notification is accepted", pic.status === 200, pic.body);
-    check("the picture is written for the viewer", fs.existsSync(path.join(dir, "cam.jpg")), "");
+    check("the picture is written whole for the viewer", fs.existsSync(path.join(dir, "cam.jpg")) && fs.statSync(path.join(dir, "cam.jpg")).size === jpeg.length, "size " + (fs.existsSync(path.join(dir, "cam.jpg")) ? fs.statSync(path.join(dir, "cam.jpg")).size : "missing") + "/" + jpeg.length);
     check("the card points at that picture", (posted[0] || "").indexOf("EZ_I=" + Buffer.from(path.join(dir, "cam.jpg"), "utf8").toString("base64")) > 0, (posted[0] || "").slice(0, 200));
+    /* v8.9.335: the source picture is root's alone, and it does not stay in /tmp */
+    var imgMode = (fs.statSync(path.join(dir, "cam.jpg")).mode & 0o777).toString(8);
+    /* v8.9.349: 0600 is right after all - the card reads the copy ez-notify.awk makes in /tmp (0644 on
+       the copy), never this file. The world-readable copy is the one that has to be readable, and it
+       lives only as long as the card. */
+    check("the source picture is 0600 - the awk copy is the one the viewer reads", imgMode === "600", imgMode);
+
+    /* v8.9.338: the cap is 1.5 MB now, not 400 KB (the phone caps its own at 1.2 MB) - a full 1280-wide frame must not be thrown away.
+       A 410 KB frame is kept and the card carries it; a frame over 1.5 MB is dropped and written down. */
+    posted.length = 0;
+    var big410 = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(410 * 1024, 5)]);
+    var b410 = JSON.stringify({ camera: "door", text: "410 KB", image: big410.toString("base64") });
+    await post("/notify", b410, signed(token, b410));
+    await new Promise(r => setTimeout(r, 250));
+    var rec410 = (api.ezStatus().recent || []).slice(-1)[0] || {};
+    check("a 410 KB picture is kept, and the card carries it", rec410.img > 0 && rec410.result === "posted", JSON.stringify(rec410));
+    check("and its size is written down", rec410.imgWhy === "stored", JSON.stringify(rec410));
+    posted.length = 0;
+    var tooBig = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(1600 * 1024, 5)]);
+    var bBig = JSON.stringify({ camera: "door", text: "too big", image: tooBig.toString("base64") });
+    await post("/notify", bBig, signed(token, bBig));
+    await new Promise(r => setTimeout(r, 250));
+    var recBig = (api.ezStatus().recent || []).slice(-1)[0] || {};
+    check("a picture over 1.5 MB is dropped, and the card still goes", recBig.img === 0 && recBig.result === "posted", JSON.stringify(recBig));
+    check("and the drop is written down", recBig.imgWhy === "sent but dropped", JSON.stringify(recBig));
+
+    /* v8.9.334: a link is fetched only from the phone that sent the request. Without this a paired
+       phone could make the TV GET its own loopback or any device on the Wi-Fi. */
+    check("the sender's own address is allowed", api.ezFetchAllowed("http://192.168.1.50:8080/cam.jpg", "192.168.1.50") === "192.168.1.50");
+    check("and the same address written as an IPv4-mapped IPv6 is allowed too",
+        api.ezFetchAllowed("http://192.168.1.50/cam.jpg", "::ffff:192.168.1.50") === "192.168.1.50");
+    check("loopback is refused even when the sender is on loopback",
+        api.ezFetchAllowed("http://127.0.0.1:8080/cam.jpg", "127.0.0.1") === "" &&
+        api.ezFetchAllowed("http://localhost/cam.jpg", "::1") === "");
+    check("another device on the network is refused",
+        api.ezFetchAllowed("http://192.168.1.1/cam.jpg", "192.168.1.50") === "");
+    var refused = await new Promise(function (ok) { api.ezFetchImage("http://127.0.0.1:" + PORT + "/x.jpg", "192.168.1.50", function (okF, info) { ok({ okF: okF, info: String(info || "") }); }); });
+    check("a loopback link is not fetched at all", refused.okF === false && /refused/.test(refused.info), JSON.stringify(refused));
+    await new Promise(r => setTimeout(r, 1400));
+    check("and it is deleted once the card has had its time", !fs.existsSync(path.join(dir, "cam.jpg")), "still there");
+
+    /* v8.9.335: a card script killed before its own cleanup leaves files; the tick sweeps them */
+    var stale = "/tmp/apl-ez-noti.gv";
+    fs.writeFileSync(stale, "x");
+    var old2 = Date.now() / 1000 - 3600;
+    fs.utimesSync(stale, old2, old2);
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 120));
+    check("an old leftover from a killed script is swept on the tick", !fs.existsSync(stale), "still there");
+
 
     // a picture that is not a JPEG is ignored
     posted.length = 0;
@@ -256,6 +470,14 @@ function signed(token, body, ts, nonce) {
 
     /* The service runs as an ordinary user and cannot write /opt/usr/home/owner/APL (his 8.9.293
        log: EACCES). The settings that arrive over the message port must start the listener anyway. */
+    /* The awk is the last word on the card: no tone, and the delete timeout is the display time. */
+    var AWK = fs.readFileSync(path.join(__dirname, "..", "app", "background", "ez-notify.awk"), "utf8");
+    check("the card script can never ask for a sound", /\bsnd = 0\b/.test(AWK) && !/\bsnd = 1\b/.test(AWK), "awk sound");
+    check("the delete timeout follows the display time, not a fixed 600 s", /64: <%d>/.test(AWK) && !/64: <600>/.test(AWK), "awk delete");
+    check("and auto remove stays on", /67: <1>/.test(AWK), "awk auto remove");
+    /* v8.9.338: key 57 is no longer a constant - the settings choose the silent WAV, no keys at all, or zero */
+    check("key 57 is built from the chosen way, not a constant", /sndpart/.test(AWK) && /EZ_SNDMODE/.test(AWK), "awk fields");
+
     api.ezStop();
     writeCfg({ enabled: false, port: PORT });
     api.ezTick();
@@ -354,6 +576,8 @@ function signed(token, body, ts, nonce) {
     /* A fresh, unpaired screen - his case after the tokens file was deleted. */
     api.ezClearTokens();
     fs.writeFileSync(path.join(dir, "tokens.json"), "[]");
+    /* v8.9.340: the gate reads both token files, so the older one is emptied here too */
+    fs.writeFileSync(path.join(dir, "tokens-old.json"), "[]");
     writeCfg({ enabled: true, port: E2E, hide: 8, cooldown: 0, image: false, code: "246810", codeExp: Date.now() + 300000 });
     api.ezSetMem(null);
     api.ezTick();
@@ -372,8 +596,115 @@ function signed(token, body, ts, nonce) {
         .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
     check("and a card right after pairing is accepted", e2eRes.status === 200 && /accepted/.test(e2eRes.body), e2eRes.body);
 
+    /* ---- v8.9.314: the pairing code belongs to the owner's eyes, not to the network ---- */
+
+    /* It used to ride in the mDNS TXT record while the window was open, so any device on the Wi-Fi
+       read it without ever seeing the screen. The record still says who and where the screen is. */
+    var txt = String(api.ezMdnsAnswer(PORT).toString("latin1"));
+    check("the mDNS record no longer carries the pairing code", txt.indexOf("code=") < 0, txt.replace(/[^\x20-\x7e]/g, "."));
+    check("and it still says the name and the port", txt.indexOf("name=") > 0 && txt.indexOf("port=") > 0, txt.replace(/[^\x20-\x7e]/g, "."));
+
+    /* GET /pair-code from anywhere but the screen itself is refused, exactly like /pair-ask. */
+    api.ezClearTokens();
+    /* A paired screen hands out no code at all, and the list is on disk as well as in memory. */
+    fs.writeFileSync(path.join(dir, "tokens.json"), "[]");
+    try { fs.writeFileSync(path.join(dir, "tokens-old.json"), "[]"); } catch (e) {}
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 300000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 250));
+    var lan = String(api.ezLocalIp() || "");
+    var loopbackCode = await get("/pair-code");
+    check("the screen itself still reads the code over the loopback", loopbackCode.status === 200 && loopbackCode.body.indexOf('"code":"' + code + '"') > 0, loopbackCode.status + " " + loopbackCode.body);
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(lan) && lan.indexOf("127.") !== 0) {
+        var fromLan = null;
+        try {
+            fromLan = await fetch("http://" + lan + ":" + PORT + "/pair-code", { method: "GET" })
+                .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+        } catch (e) { fromLan = { status: 0, body: "unreachable " + (e && e.message || e) }; }
+        /* The phone's own discovery asks this path "is the launcher's receiver here?" and accepts
+           only 200 or 404 (Discovery.receiverThere, TvClient.answers), so a 403 would make it
+           conclude there is no TV at all. It gets 200 - and no code. */
+        check("a device on the Wi-Fi gets an answer but no code", fromLan.status === 200 && fromLan.body.indexOf(code) < 0 && /"code":""/.test(fromLan.body), fromLan.status + " " + fromLan.body);
+        check("and the answer still says the receiver is there", /"ok":true/.test(fromLan.body) && /"port":\d+/.test(fromLan.body), fromLan.body);
+        /* The limit is per address: another address is not locked out by this one's wrong tries. */
+        api.ezResetPairGuard();
+        for (var w0 = 0; w0 < 5; w0++) await post("/pair", JSON.stringify({ code: "000000", name: "x" }));
+        var otherIp = null;
+        try {
+            otherIp = await fetch("http://" + lan + ":" + PORT + "/pair", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: "000000", name: "x" }) })
+                .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+        } catch (e) { otherIp = { status: 0, body: "unreachable" }; }
+        check("another address is not locked out by this one", otherIp.status === 403, otherIp.status + " " + otherIp.body);
+    } else {
+        console.log("SKIP  no non-loopback address on this machine");
+    }
+
+    /* Five wrong tries from one address inside a minute, then 429 - and the right code is refused
+       too, or the limit would mean nothing. */
+    api.ezResetPairGuard();
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 300000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 200));
+    var wrongStatuses = [];
+    for (var w = 0; w < 5; w++) {
+        var rw = await post("/pair", JSON.stringify({ code: "000000", name: "guess" }));
+        wrongStatuses.push(rw.status);
+    }
+    check("five wrong tries are all refused as wrong", wrongStatuses.join(",") === "403,403,403,403,403", wrongStatuses.join(","));
+    var blocked = await post("/pair", JSON.stringify({ code: code, name: "owner" }));
+    check("the sixth try is 429 even with the right code", blocked.status === 429, blocked.status + " " + blocked.body);
+    var stillOpen = await get("/pair-code");
+    check("and the code was not spent by the guesses", stillOpen.status === 200, stillOpen.status);
+
+    /* Ten wrong tries against the same code cancel it: the owner opens the window again. */
+    api.ezResetPairGuard();
+    var lastWrong = null;
+    for (var w2 = 0; w2 < 10; w2++) {
+        api.ezResetPairMinute();         /* the per-minute bucket only: the code's own count must stand */
+        lastWrong = await post("/pair", JSON.stringify({ code: "111111", name: "guess" }));
+    }
+    check("the tenth wrong try is refused", lastWrong && lastWrong.status === 403, lastWrong && lastWrong.status);
+    var afterCancel = await get("/pair-code");
+    check("ten wrong tries cancel the code on the screen", afterCancel.status === 404, afterCancel.status + " " + afterCancel.body);
+    var rightNow = await post("/pair", JSON.stringify({ code: code, name: "owner" }));
+    check("and even the right code no longer pairs", rightNow.status === 403 && /"why":"no code"/.test(rightNow.body), rightNow.status + " " + rightNow.body);
+    api.ezResetPairGuard();
+
+    /* The manual path is untouched: the owner opens a window, types the numbers, and pairs. */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: "909090", codeExp: Date.now() + 300000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 200));
+    var typed = await post("/pair", JSON.stringify({ code: "909090", name: "typed" }));
+    check("a code typed by hand still pairs", typed.status === 200 && /"token":"[a-f0-9]{48}"/.test(typed.body), typed.body);
+
+    /* v8.9.326: forget every paired phone. The screen asks over the loopback; the tokens go from the
+       file and from the receiver's memory, so a token that was only ever held in memory dies too. */
+    var tokU = /"token":"([a-f0-9]{48})"/.exec(typed.body)[1];
+    var beforeU = JSON.parse(fs.readFileSync(path.join(dir, "tokens.json"), "utf8"));
+    check("a paired phone is on disk before the unpair", beforeU.length >= 1, JSON.stringify(beforeU).slice(0, 120));
+    var bodyU = JSON.stringify({ camera: "door", text: "before" });
+    var okBeforeU = await post("/notify", bodyU, signed(tokU, bodyU));
+    check("and its token works before the unpair", okBeforeU.status === 200, okBeforeU.status + " " + okBeforeU.body);
+    var getU = await get("/ez-unpair");
+    check("the unpair is POST only", getU.status === 404, getU.status);
+    var unU = await post("/ez-unpair", "{}");
+    check("the screen can unpair every phone", unU.status === 200 && /"paired":0/.test(unU.body), unU.status + " " + unU.body);
+    var afterU = JSON.parse(fs.readFileSync(path.join(dir, "tokens.json"), "utf8"));
+    check("the token file is emptied", Array.isArray(afterU) && afterU.length === 0, JSON.stringify(afterU).slice(0, 120));
+    var bodyU2 = JSON.stringify({ camera: "door", text: "after" });
+    var refusedU = await post("/notify", bodyU2, signed(tokU, bodyU2));
+    check("and the old token no longer sends anything", refusedU.status === 403, refusedU.status + " " + refusedU.body);
+
     api.ezStop();
-    console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");
+    /* v8.9.350: the proof line is honest, and the branches are checked on the real function (see
+   tests/picture-copy-read.test.js for the five cases). Here: the name, and that no claim about the
+   viewer is left in the source. */
+check("the line is neutral, not a claim about the viewer", SRC.indexOf("opened by the viewer") < 0);
+check("the name is picture copy read", /picture copy read: /.test(SRC));
+check("the copy is the one the card itself named", SRC.indexOf("EZ_ICON=(.*)") > 0 && /pictureCopyLine\(imode, copyFromCard/.test(SRC));
+check("a card with no picture never looks at a file", /var picNote = iconPath \? "" : " · " \+ pictureCopyLine\(imode, "", null/.test(SRC) &&
+    /if \(iconPath\) \{\s*\n\s*setTimeout\(function \(\) \{/.test(SRC));
+console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);
 })().catch(function (e) {
     console.log("FAIL ezviz-receiver threw: " + (e && e.stack || e));

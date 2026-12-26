@@ -18,14 +18,54 @@ public final class Filter {
             "(?i)(code|otp|verification|passcode|رمز|كود).{0,14}\\b\\d{4,8}\\b" +
             "|\\b\\d{4,8}\\b.{0,14}(code|otp|verification|passcode|رمز|كود)");
 
+    /** Words that mark a notification as coming from a camera, used only for the log: an app
+        whose package we did not expect still shows up with its own words. */
+    private static final Pattern CAMERA = Pattern.compile(
+            "(?i)(ezviz|camera|motion|detect|alarm|حركة|كاميرا|تصوير|إنذار)");
+
+    /* Apps whose words are private conversations. A camera word inside one of these is not a
+       camera alert, whatever it says: those are logged, never sent. */
+    private static final String[] PRIVATE = {
+            "com.telegram", "org.telegram", "com.whatsapp", "com.samsung.android.messaging",
+            "com.google.android.apps.messaging", "com.instagram.android", "com.facebook.katana",
+            "com.twitter.android", "com.snapchat.android", "com.viber.voip", "com.discord"
+    };
+
     private Filter() {}
+
+    static boolean privateApp(String pkg) {
+        if (pkg == null) return false;
+        for (String p : PRIVATE) if (pkg.startsWith(p)) return true;
+        return false;
+    }
+
+    /** True when the words of a notification look like a camera's, whatever its package. */
+    public static boolean looksLikeCamera(String title, String text) {
+        return CAMERA.matcher((title == null ? "" : title) + " " + (text == null ? "" : text)).find();
+    }
+
+    /** Any of the packages the owner listed, separated by commas. */
+    public static boolean wanted(String wantPkg, String pkg) {
+        if (wantPkg == null || pkg == null) return false;
+        for (String part : wantPkg.split("[,\\s]+")) {
+            String p = part.trim();
+            if (!p.isEmpty() && p.equals(pkg)) return true;
+        }
+        return false;
+    }
 
     /** Null means "send it"; otherwise the reason it is dropped. */
     public static String skip(String wantPkg, boolean enabled, String pkg, int flags, int ongoingFlag,
                               String category, String serviceCategory, String title, String text) {
         if (!enabled) return "switched off";
         if (wantPkg == null || wantPkg.isEmpty()) return "no package set";
-        if (!wantPkg.equals(pkg)) return "another app";
+        if (!wanted(wantPkg, pkg)) {
+            /* Not the package the owner named, but the words say camera: that is the camera app
+               under a name we did not expect, and it is accepted (his 25 Dec report: no
+               com.ezviz notification was ever seen). A conversation is never accepted. */
+            if (looksLikeCamera(title, text) && !privateApp(pkg)) return null;
+            return "another app";
+        }
         if ((flags & ongoingFlag) != 0) return "ongoing";
         if (serviceCategory != null && serviceCategory.equals(category)) return "service";
         String all = (title == null ? "" : title) + " " + (text == null ? "" : text);

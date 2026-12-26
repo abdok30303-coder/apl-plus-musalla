@@ -68,7 +68,7 @@
         switch (item.type) {
             case "info": return item.get();
             case "action": return (typeof item.get === "function") ? item.get() : "";
-            case "toggle": return onOff(sys.pref(item.key));
+            case "toggle": return onOff(item.get ? item.get() : sys.pref(item.key));   /* v8.9.342: a switch whose default is on */
             case "choice":
                 var v = item.get ? item.get() : sys.pref(item.key);   /* v8.9.120: get/set lets a choice edit a value that is not one plain pref (the iqama minutes) */
                 for (var i = 0; i < item.options.length; i++) if (item.options[i][0] === v) return item.options[i][1];
@@ -364,7 +364,10 @@
                 back();
                 break;
             case "toggle":
-                sys.setPref(item.key, !sys.pref(item.key));
+                /* v8.9.342: flip what the row shows, not the raw pref - with a default-on switch the
+                   two disagree and the first press would turn it on again. */
+                if (item.set) item.set(!(item.get ? item.get() : sys.pref(item.key)));
+                else sys.setPref(item.key, !sys.pref(item.key));
                 refreshRow(row);
                 break;
             case "flag":

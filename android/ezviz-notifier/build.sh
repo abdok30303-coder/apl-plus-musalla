@@ -8,8 +8,9 @@ AJ="$ANDROID_HOME/platforms/android-34/android.jar"
 KS="${KS:-keystore.jks}"
 KSPASS="${KSPASS:-ezcam123}"
 rm -rf out && mkdir -p out/gen out/classes out/dex out/stage
-"$BT/aapt2" link -o out/base.apk --manifest AndroidManifest.xml -I "$AJ" --java out/gen
-javac -encoding UTF-8 -source 8 -target 8 -cp "$AJ" -d out/classes src/com/instinct/ezcam/*.java
+"$BT/aapt2" compile --dir res -o out/res.zip
+"$BT/aapt2" link -o out/base.apk --manifest AndroidManifest.xml -I "$AJ" --java out/gen out/res.zip
+javac -encoding UTF-8 -source 8 -target 8 -cp "$AJ" -d out/classes $(find src out/gen -name "*.java")
 "$BT/d8" --lib "$AJ" --min-api 26 --output out/dex $(find out/classes -name "*.class")
 cp out/base.apk out/unsigned.apk
 cp out/dex/classes.dex out/stage/

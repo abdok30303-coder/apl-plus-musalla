@@ -46,7 +46,10 @@ if (start < 0 || end <= start) {
     process.exit(3);
 }
 
-var block = SRC.slice(start, end)
+/* v8.9.337: the EZVIZ block calls rootExec, which lives in the #root-call block above it, so the
+   receiver takes that block too (same reason as tests/ezviz-receiver.test.js). */
+var rcA = SRC.indexOf("/* #root-call-begin"), rcB = SRC.indexOf("/* #root-call-end */");
+var block = (rcA >= 0 && rcB > rcA ? SRC.slice(rcA, rcB) + "\n" : "") + SRC.slice(start, end)
     /* Matched by variable name: these paths move, and a test that silently stops redirecting
        them is a test that reads the real folder. */
     .replace(/var EZ_CFG = "[^"]+";/, 'var EZ_CFG = "' + CFG + '";')

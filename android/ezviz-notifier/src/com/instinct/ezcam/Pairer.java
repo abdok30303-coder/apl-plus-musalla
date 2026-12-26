@@ -43,22 +43,55 @@ public class Pairer {
 
     /** Asks the TV to put its pairing numbers on the screen. */
     public static String askScreen(String ip, int port) {
-        try {
-            HttpURLConnection c = (HttpURLConnection) new URL("http://" + ip + ":" + port + "/pair-request").openConnection();
-            c.setConnectTimeout(3000);
-            c.setReadTimeout(3000);
-            c.setRequestMethod("POST");
-            c.setDoOutput(true);
-            c.setRequestProperty("Content-Length", "0");
-            c.getOutputStream().close();
-            int code = c.getResponseCode();
-            if (code == 200) return ASKED;
-            if (code == 429) return ASK_TOO_SOON;
-            if (code == 404) return ASK_OLD_TV;
-            return ASK_NO_ANSWER;
-        } catch (Exception e) {
-            return ASK_NO_ANSWER;
+        /* Two tries, and a longer wait than a card: the receiver on this TV answers the card
+           path quickly but can be busy with the card before it, and a three-second wait read as
+           "no answer" when the TV was only slow (his 25 Dec report). */
+        String last = ASK_NO_ANSWER;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL("http://" + ip + ":" + port + "/pair-request").openConnection();
+                c.setConnectTimeout(3000);
+                c.setReadTimeout(10000);
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Length", "0");
+                c.getOutputStream().close();
+                int code = c.getResponseCode();
+                if (code == 200) return ASKED;
+                if (code == 429) return ASK_TOO_SOON;
+                if (code == 404) return ASK_OLD_TV;
+                last = ASK_NO_ANSWER + ":" + code;
+            } catch (Exception e) {
+                last = ASK_NO_ANSWER + ":" + e.getClass().getSimpleName();
+            } finally {
+                try { if (c != null) c.disconnect(); } catch (Exception e2) {}
+            }
+            try { Thread.sleep(700); } catch (InterruptedException e) { return last; }
         }
+        return last;
+    }
+
+    /** The TV forgot this phone (a reinstalled build, a wiped list): ask the screen for its
+        numbers, read them, and pair again - with no tap from the owner. */
+    public static void repair(final Prefs prefs, final Callback cb) {
+        final String host = prefs.ip();
+        if (host == null || host.isEmpty()) { cb.onResult(false, "", "no TV address"); return; }
+        new Thread(new Runnable() {
+            public void run() {
+                for (int i = 0; i < 4; i++) {
+                    String asked = askScreen(host, prefs.port());
+                    if (!ASKED.equals(asked) && !ASK_TOO_SOON.equals(asked)) {
+                        try { Thread.sleep(3000); } catch (InterruptedException e) { return; }
+                        continue;
+                    }
+                    try { Thread.sleep(4000); } catch (InterruptedException e) { return; }
+                    autoPair(prefs, host, prefs.port(), cb);
+                    try { Thread.sleep(6000); } catch (InterruptedException e) { return; }
+                    if (!prefs.token().isEmpty()) return;
+                }
+            }
+        }).start();
     }
 
     /** Reads the code and pairs in one go. Safe to call on any discovered address. */

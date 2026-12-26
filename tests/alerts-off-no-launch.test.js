@@ -16,7 +16,7 @@ function ok(c, m) { if (!c) { fails++; console.log("FAIL: " + m); } else console
 function world(opts) {
     opts = opts || {};
     var store = {}, timers = [], prefs = opts.prefs || {};
-    var added = [], removed = [], removeAll = 0, hidden = 0, exited = 0, shown = [], audioEl = null, prefHooks = {};
+    var added = [], onScreen = [], removed = [], removeAll = 0, hidden = 0, exited = 0, shown = [], audioEl = null, prefHooks = {};
     var list = opts.saved || [];
     if (list.length) store["apl.alarmIds"] = JSON.stringify(list);
 
@@ -54,11 +54,21 @@ function world(opts) {
         ApplicationControlData: function (k, v) { this.key = k; this.value = v; }
     };
     if (!opts.noAlarmApi) {
+        /* the alarms an earlier run registered are on the screen already, so the list shows them */
+        (opts.saved || []).forEach(function (e) {
+            onScreen.push({ id: e.id, ac: { data: [{ key: "apl_alert", value: [e.key || "dhuhr"] }] } });
+        });
         tizen.alarm = {
-            add: function (al, id, ac) { var aid = "al" + (added.length + 1); added.push({ id: aid, app: id, ac: ac }); return aid; },
+            add: function (al, id, ac) { var aid = "al" + (added.length + 1); added.push({ id: aid, app: id, ac: ac }); onScreen.push({ id: aid, ac: ac }); return aid; },
             remove: function (id) { if (opts.removeThrows) throw new Error("remove refused"); removed.push(id); },
             removeAll: opts.noRemoveAll ? undefined : function () { removeAll++; },
-            getAll: opts.getAll ? opts.getAll : undefined
+            /* v8.9.321: the platform's list, as the real one behaves: what has not been removed yet is still
+               there, with its own app control. */
+            getAll: opts.getAll ? opts.getAll : function () {
+                return onScreen.filter(function (a) { return removed.indexOf(a.id) === -1; }).map(function (a) {
+                    return { id: a.id, getAppControl: function () { return a.ac; } };
+                });
+            }
         };
     }
 
@@ -115,7 +125,7 @@ function world(opts) {
     var w = world({ prefs: { prayerAlerts: false }, saved: saved, upcoming: [{ key: "dhuhr", at: new Date(Date.now() + 3600000) }] });
     var n = await w.P.alarmSync();
     ok(n === 0, "with the alerts off the sync registers nothing (got " + n + ")");
-    ok(w.removed.length === 2, "the two alarms it had registered were removed by id (got " + w.removed.length + ")");
+    ok(w.removed.length === 2, "the two alarms it had registered were removed by id (got " + w.removed.length + ": " + JSON.stringify(w.removed) + ")");
     ok(w.removeAll() === 1, "and every alarm this app registered was swept (removeAll)");
     ok(w.added.length === 0, "no alarm was added while the alerts are off (got " + w.added.length + ")");
     ok(!w.store["apl.alarmIds"], "the record is empty, so nothing is left to fire");
@@ -129,10 +139,13 @@ function world(opts) {
     var kept = JSON.parse(w2.store["apl.alarmIds"] || "[]");
     ok(kept.length === 2, "when remove() throws the ids are kept for the next attempt (got " + kept.length + ")");
 
-    /* ---- 3. ...but removeAll settles it even then ---- */
+    /* ---- 3. v8.9.321: a refusal is not a removal. removeAll() returning proves nothing while the screen
+       still lists the alarm, so the record keeps it, marked as a failed attempt ---- */
     var w3 = world({ prefs: { prayerAlerts: false }, saved: saved, removeThrows: true });
     await w3.P.alarmSync();
-    ok(w3.removeAll() === 1 && !w3.store["apl.alarmIds"], "removeAll took them all, so the record is cleared even when remove() threw");
+    var kept3 = JSON.parse(w3.store["apl.alarmIds"] || "[]");
+    ok(w3.removeAll() === 1 && kept3.length === 2 && kept3.every(function (e) { return e.failed === true; }),
+       "a refused removal keeps the ids, marked as failed, for the next attempt");
 
     /* ---- 4. switching the pref off clears at that moment (the onPref wiring) ---- */
     var w4 = world({ prefs: { prayerAlerts: true }, saved: saved });

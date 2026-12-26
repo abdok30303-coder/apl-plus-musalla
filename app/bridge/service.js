@@ -28,11 +28,143 @@ var UI_APP = "APLMusalla.Home";
 var VETRO_PORT = 8099;
 var CHUNK_SIZE = 20000;
 var HEARTBEAT_MS = 60 * 1000;
+/* v8.9.337: his own root test answered twice at ~25,000 ms (25,095 and 25,035). Every root call in this
+   file was given 8 or 20 seconds, so a working root was reported dead - the bridge gave up, the keeper
+   looked gone, and the service stayed off. His decision: a full root command waits 90 s, the light
+   periodic question waits 60 s, and a TOTAL silence is retried once and never chained. */
+/* #root-call-begin  (the receiver's test runs the EZVIZ block on its own; it takes this block with it) */
+var ROOT_TIMEOUT_MS = 90000;
+var LIGHT_PROBE_MS = 60000;
+var SLOW_ANSWER_MS = 20000;      /* an answer slower than this is "slow", not a failure */
+var rootUp = false, rootUpAt = 0, lastRootAnswerAt = 0, lastRootAnswerMs = 0, rootRetries = 0, rootNoAnswer = 0;
+var lastExecOkAt = 0, lastExecMs = 0, heartbeatSlow = 0, heartbeatSlowAt = 0;
+
+/* One root command, with the rules his TV needs:
+   - a full command waits ROOT_TIMEOUT_MS (his root needs ~25 s), the light probe LIGHT_PROBE_MS;
+   - "no answer at all" is retried exactly once, and nothing is chained after that;
+   - a slow answer is not a failure: it is counted as slow and the command is never sent twice;
+   - everything is asynchronous, so a waiting root call never blocks the ports, the relay or the UI.
+   cb(err, status, text, meta) with meta = { ms, noAnswer, slow, tries, light }. */
+var rootInFlight = false, rootQueue = [];
+var rootWatchdog = 0;   /* v8.9.349: how many stuck root calls the watchdog had to release */
+/* v8.9.345: his root test went from 25 s to 90 s (the cap) because the bridge had started sending
+   overlapping root commands: a heartbeat still waiting held the one channel Vetro has, so every new
+   call queued behind it and timed out. Now there is exactly one root command in flight; a second
+   waits in a short queue (two at most) instead of hitting Vetro alongside it, and a command is
+   repeated ONLY when it was the harmless light probe - a full command that timed out may already
+   have run, and sending it twice is what kept the channel busy. */
+function rootExec(cmd, timeout, cb, light) {
+    var job = { cmd: cmd, timeout: timeout, cb: cb, light: !!light, tries: 0 };
+    if (rootInFlight) {
+        if (rootQueue.length >= 2) {
+            if (cb) cb(new Error("busy"), 0, "", { busy: true, ms: 0, noAnswer: false, slow: false, tries: 0, light: !!light });
+            return;
+        }
+        rootQueue.push(job);
+        return;
+    }
+    rootStart(job);
+}
+
+function rootStart(job) {
+    rootInFlight = true;
+    job.tries++;
+    var t0 = Date.now(), settled = false;
+    /* v8.9.349: if forwardToVetro never calls back at all, rootInFlight stayed true for ever and every
+       later call answered "busy" until the bridge restarted. The watchdog is the job's own timeout plus
+       15 s; it releases the channel and answers the caller as "no answer at all", which is what it is. */
+    var guardMs = (Number(job.timeout) || 90000) + 15000;
+    var guard = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        rootInFlight = false;
+        rootNoAnswer++;
+        rootWatchdog++;
+        var msW = Date.now() - t0;
+        try { errorLog.push("root", "watchdog released a stuck call after " + guardMs + " ms", "rootExec"); } catch (eWD) {}
+        if (job.cb) job.cb(new Error("no answer at all"), 0, "", { ms: msW, noAnswer: true, slow: false, tries: job.tries, light: job.light, watchdog: true });
+        var nx = rootQueue.shift();
+        if (nx) rootStart(nx);
+    }, guardMs);
+    try { if (guard.unref) guard.unref(); } catch (eGU) {}
+    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: job.cmd }), job.timeout, function (err, status, text) {
+        if (settled) return;          /* v8.9.349: the watchdog has already answered this job */
+        settled = true;
+        try { clearTimeout(guard); } catch (eCG) {}
+        var ms = Date.now() - t0;
+        var noAnswer = !!err && !status && !text;
+        if (noAnswer && job.light && job.tries < 2) { rootRetries++; rootStart(job); return; }
+        var slow = !noAnswer && ms > SLOW_ANSWER_MS;
+        if (slow) { heartbeatSlow++; heartbeatSlowAt = Date.now(); }
+        if (!err && status && status < 500) {
+            rootUp = true;
+            if (!rootUpAt) rootUpAt = Date.now();
+            lastRootAnswerAt = Date.now();
+            lastRootAnswerMs = ms;
+            lastExecOkAt = Date.now();
+            lastExecMs = ms;
+        } else if (noAnswer) {
+            rootNoAnswer++;
+        }
+        rootInFlight = false;
+        if (job.cb) job.cb(err, status, text, { ms: ms, noAnswer: noAnswer, slow: slow, tries: job.tries, light: job.light });
+        var next = rootQueue.shift();
+        if (next) rootStart(next);
+    });
+}
+function rootExecQueued() { return { inFlight: rootInFlight, queued: rootQueue.length, watchdog: rootWatchdog }; }
+/* #root-call-end */
 
 /* A stray error inside a callback must never take the relay (and the alert supervisor) down. */
 /* v1.2.92: the errors it swallowed are kept (last 30, same one counted) and shown in /bridge-info > errorLog,
    so the launcher's Settings > Performance > Error Log can read them. Nothing else changes. */
 var errorLog = [];
+/* v8.9.319: the last lines the daemon wrote about an alert (its own reads of the screen at that moment).
+   Read-only, and empty when the daemon has not written any. */
+/* v8.9.320: the daemon writes its probe into its own data folder, which is not the app's. Both places are
+   tried, in this order, and the answer says which one it came from - an empty screen must be able to say
+   "the file was not there" instead of "nothing happened". */
+var ALERT_PROBE_PATHS = [
+    "/opt/usr/home/owner/APL/bg/alert-probe.log",              /* where the daemon writes it (daemon.sh DATADIR) */
+    "/opt/usr/home/owner/apps_rw/APLMusalla/alert-probe.log",  /* the app's own folder, kept as a fallback */
+    "/tmp/apl-bg-data/alert-probe.log"                          /* the daemon's fallback data folder */
+];
+var alertProbePath = "", alertProbeAt = 0, alertProbeHow = "";
+/* v8.9.324: the newest file wins, not the first one that has anything in it. A file left over in one folder
+   would otherwise outrank the one the daemon is writing now, and the screen would show old lines as if they
+   were the last alert. The age is the epoch at the start of the file's last line; when no file can be dated,
+   the documented order decides and the answer says so. */
+/* v8.9.325: the daemon writes epoch SECONDS (daemon.sh: date +%s). One unit, everywhere: a value that
+   arrives in milliseconds is brought down to seconds before anything compares or shows it, so two files
+   written by two builds can never be ranked against each other in different units. */
+function probeSeconds(v) {
+    var n = Number(String(v || "").trim());
+    if (!isFinite(n) || n <= 0) return 0;
+    if (n >= 1e12) n = Math.round(n / 1000);      /* milliseconds */
+    if (n < 1e9 || n > 4e9) return 0;             /* not a time this screen could have written */
+    return n;
+}
+function alertProbeRead(n) {
+    var found = [];
+    for (var i = 0; i < ALERT_PROBE_PATHS.length; i++) {
+        try {
+            var t = fs.readFileSync(ALERT_PROBE_PATHS[i], "utf8") || "";
+            var lines = t.split("\n").filter(function (l) { return l.trim(); });
+            if (!lines.length) continue;
+            var first = String(lines[lines.length - 1]).trim().split(/\s+/)[0] || "";
+            found.push({ path: ALERT_PROBE_PATHS[i], lines: lines, at: probeSeconds(first) });
+        } catch (e) {}
+    }
+    if (!found.length) return { path: "", lines: [], at: 0, how: "" };
+    var dated = found.filter(function (c) { return c.at > 0; });
+    if (dated.length) {
+        var newest = dated[0];
+        for (var j = 1; j < dated.length; j++) if (dated[j].at > newest.at) newest = dated[j];
+        return { path: newest.path, lines: newest.lines.slice(-(n || 10)), at: newest.at, how: "newest" };
+    }
+    /* nothing can be dated: the documented order decides, and the answer says that is what happened */
+    return { path: found[0].path, lines: found[0].lines.slice(-(n || 10)), at: 0, how: "order" };
+}
 function noteBridgeError(kind, e) {
     try {
         var m = String((e && (e.stack || e.message)) || e || "").replace(/\s+/g, " ").slice(0, 160);
@@ -155,6 +287,9 @@ var workingHost = null;
 var lastErrors = {};
 var routeOrder = ["trusted", "plain", "attached"];
 var uiInFront = false;
+/* v8.9.323: every start the app reports, with the kind of launch it thinks it is - so "the platform did
+   not start it" and "it started and stayed behind the input" are two different answers. */
+var bootLog = [];
 var heartbeatTimer = null;
 var heartbeatBusy = false;
 var heartbeatStartedAt = 0;
@@ -496,6 +631,18 @@ function handleMessage(data, reply, preferPlain) {
     }
     var timeout = Math.min(Math.max(Number(kv(data, "timeout")) || 15000, 1000), 65000);
 
+    /* v8.9.323: the app says it started, and how it thinks it was started. Read-only record, last ten. */
+    if (basePath === "/boot" && method === "POST") {
+        try {
+            var bB = JSON.parse(body || "{}");
+            bootLog.push({ at: Number(bB.at) || Date.now(), kind: String(bB.kind || "").slice(0, 40),
+                           hidden: !!bB.hidden, v: String(bB.v || "").slice(0, 24) });
+            if (bootLog.length > 10) bootLog = bootLog.slice(-10);
+        } catch (eB2) {}
+        answer(id, 200, JSON.stringify({ ok: true, boots: bootLog.length }), reply, preferPlain);
+        return;
+    }
+
     if (path === "/__vetro-health") {
         /* Live probe: one real /status call, with its time. For the launcher's diagnostics. */
         var t0 = Date.now();
@@ -547,14 +694,32 @@ function handleMessage(data, reply, preferPlain) {
             reached: workingHost || "",
             port: VETRO_PORT,
             front: uiInFront,
+            boots: bootLog,
             lastHeartbeatAt: lastHeartbeatAt,
             lastHeartbeatOkAt: lastHeartbeatOkAt,
             heartbeatFailures: heartbeatFailures,
+            heartbeatSlow: heartbeatSlow, heartbeatSlowAt: heartbeatSlowAt,
+            lastExecOkAt: lastExecOkAt, lastExecMs: lastExecMs,
+            rootUp: rootUp, rootUpAt: rootUpAt, lastRootAnswerAt: lastRootAnswerAt, lastRootAnswerMs: lastRootAnswerMs,
+            rootRetries: rootRetries, rootNoAnswer: rootNoAnswer,
+            rootCall: rootExecQueued(),
+            lastRemoteReq: lastRemoteReq, remoteReqCount: remoteReqCount,
+            rootTimeouts: { full: ROOT_TIMEOUT_MS, light: LIGHT_PROBE_MS },
             lastDaemonOkAt: lastDaemonOkAt,
             daemonState: daemonState,
             errors: lastErrors,
             denied: denied,
             errorLog: errorLog,
+            /* v8.9.319: what the daemon saw at the last alerts - read straight off its own log, so the answer
+               comes from the process that runs in the background and not from the app. */
+            alertProbe: (function () {
+                var p = alertProbeRead(10);
+                alertProbePath = p.path; alertProbeAt = p.at; alertProbeHow = p.how;
+                return p.lines;
+            })(),
+            alertProbePath: alertProbePath,
+            alertProbeAt: alertProbeAt,
+            alertProbeHow: alertProbeHow,
             ezviz: (typeof ezStatus === 'function' ? ezStatus() : null)
         }), reply, preferPlain);
         return;
@@ -669,8 +834,8 @@ function handleShortcutMessage(data, reply) {
     var cmd = shortcutCommand(spec, kv(data, "label"));
     shortcutBusy++;
     var shortcutDone = false;
-    setTimeout(function () { if (!shortcutDone) { shortcutDone = true; if (shortcutBusy > 0) shortcutBusy--; } }, 25000);
-    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), 20000, function (err, status, text) {
+    setTimeout(function () { if (!shortcutDone) { shortcutDone = true; if (shortcutBusy > 0) shortcutBusy--; } }, ROOT_TIMEOUT_MS + 5000);
+    rootExec(cmd, ROOT_TIMEOUT_MS, function (err, status, text) {
         if (!shortcutDone) { shortcutDone = true; if (shortcutBusy > 0) shortcutBusy--; }
         if (err || !status) {
             shortcutAnswer(id, 503, JSON.stringify({ ok: false, error: String((err && (err.message || err)) || "Vetro unavailable") }), reply);
@@ -735,12 +900,18 @@ function backgroundTick() {
     /* A message port that could not open at start (the platform was not ready yet) is retried here,
        once a minute, so the launcher never stays cut off from the bridge until the next restart. */
     openPorts();
+    /* v8.9.337: once root has answered, the bridge does not keep asking heavy questions to find out
+       whether it is still there. It stored rootUp on the first success and asks a light one ("true")
+       every 5 minutes; the number is refreshed by every real root command too. */
+    if (!rootInFlight && (!rootUp || Date.now() - lastRootAnswerAt > 5 * 60 * 1000)) {
+        rootExec("true", LIGHT_PROBE_MS, function () {}, true);
+    }
     /* A heartbeat that never came back must not block every later one. */
-    if (heartbeatBusy && Date.now() - heartbeatStartedAt < 30000) return;
+    if (heartbeatBusy && Date.now() - heartbeatStartedAt < ROOT_TIMEOUT_MS + 5000) return;
     heartbeatBusy = true;
     heartbeatStartedAt = Date.now();
     var cmd = heartbeatCommand();
-    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), 8000, function (err, status, text) {
+    rootExec(cmd, ROOT_TIMEOUT_MS, function (err, status, text, meta) {
         heartbeatBusy = false;
         if (!err && status && status < 500) {
             var st = "";
@@ -886,6 +1057,7 @@ var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";
 var EZ_TOKENS = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-tokens.json";
 var EZ_TOKENS_OLD = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";
 var EZ_IMG = "/tmp/apl-ez-cam.jpg";
+var EZ_SILENT = "/tmp/apl-ez-silent.wav";   // 44-byte WAV header and no samples: a sound file that is silence          // the phone's picture, always a JPEG
 var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request";
 var EZ_PAIR_REQ_OLD = "/opt/usr/home/owner/APL/ezviz-pair-request";
 var EZ_MAX_BODY = 4194304;                // 4 MB: a phone photo, base64, must never be the reason a card fails
@@ -896,8 +1068,44 @@ var ezMemTokens = [], ezBindError = "", ezSockets = [], ezListening = false, ezL
    message port is kept here and used as it is; the file is only a fallback. */
 var ezMemCfg = null;
 var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0, ezLastSkewNote = 0;
+/* v8.9.314: a 6-digit code has 900,000 answers and /pair had no limit, so a device on the same
+   Wi-Fi could walk it inside the five-minute window. Wrong tries are counted per address for one
+   minute (five, then 429), and ten wrong tries against the same code cancel it outright. */
+var ezPairFails = {}, ezPairWrongN = 0, ezPairWrongCode = "";
 var ezLastResult = { at: 0, ok: false, note: "" };
 var ezCount = 0;
+var ezGapDrops = 0;      /* v8.9.334: motions dropped inside the gap, not merged */
+var ezImgStamp = 0;      /* v8.9.335: which write the cleanup timer belongs to */
+var IMG_KEEP_EXTRA_MS = Number((typeof global !== "undefined" && global && global.APL_EZ_IMG_EXTRA_MS) || 0) || 3000;
+
+/* The picture is deleted once the card has had its time on screen. A newer card moves the stamp,
+   so an older timer never deletes the picture of a card that is still up. */
+/* v8.9.335: a card script killed before its own cleanup leaves its files behind. They are swept
+   here, on the tick, and only when they are old enough that no card can be using them. */
+var EZ_TMP = ["/tmp/apl-ez-noti.raw", "/tmp/apl-ez-noti.gv", "/tmp/apl-ez-noti.out", "/tmp/apl-ez-noti.vout",
+              "/tmp/apl-ez-noti.try", "/tmp/apl-ez-post.sh", "/tmp/apl-ez-noti.sres"];
+function ezSweepTmp() {
+    var now = Date.now();
+    for (var i = 0; i < EZ_TMP.length; i++) {
+        try {
+            var st = fs.statSync(EZ_TMP[i]);
+            if (now - st.mtimeMs > 600000) { fs.unlinkSync(EZ_TMP[i]); ezNote(true, "swept " + EZ_TMP[i]); }
+        } catch (e) {}
+    }
+}
+
+function ezImgCleanup(hideSec) {
+    var mine = ezImgStamp;
+    var wait = (Math.max(1, parseInt(hideSec, 10) || 10) * 1000) + IMG_KEEP_EXTRA_MS;
+    setTimeout(function () {
+        if (mine !== ezImgStamp) return;
+        try { fs.unlinkSync(EZ_IMG); } catch (e) {}
+    }, wait);
+}
+/* v8.9.327: what arrived, last eight. The card is drawn by the TV's own service, so the only way
+   to see from the screen whether the phone sent a picture, whether the words reached the card, and
+   which bundle layout was posted is to keep what was received next to what the card was built with. */
+var ezRecent = [];
 
 function ezNote(ok, note) {
     ezLastResult = { at: Date.now(), ok: !!ok, note: String(note || "").slice(0, 200) };
@@ -956,6 +1164,18 @@ function ezWriteTokens(list) {
 }
 /* Is this request from the TV itself? The settings route and the pairing ask are only for the
    launcher's own page, which runs on this screen. */
+/* v8.9.338: every request that arrives from the network (not from the TV itself) is written down
+   with its time, source address, path and the answer we gave. Without this line there is no way to
+   tell "the phone's request never reached the TV" (network) from "it reached us and we refused"
+   (code) - and that is the question every one of his reports turns on. */
+var lastRemoteReq = null, remoteReqCount = 0;
+
+function ezClientIp(req) {
+    var a = "";
+    try { a = String((req.socket && (req.socket.remoteAddress || "")) || ""); } catch (e) { a = ""; }
+    return a.replace(/^::ffff:/, "") || "?";
+}
+
 function ezLocal(req) {
     var a = "";
     try { a = String((req.socket && (req.socket.remoteAddress || "")) || ""); } catch (e) { a = ""; }
@@ -967,6 +1187,12 @@ function ezReply(res, code, obj) {
        !uv__is_closing(handle) failed") - a response closed twice takes the whole process down
        mid-request, and the phone sees the socket die: "unexpected end of stream". */
     try { if (res.__replied) { ezNote(false, "second answer refused (" + code + ")"); return; } res.__replied = true; } catch (e0) {}
+    try {
+        if (res.__ezRemote) {
+            res.__ezRemote.code = code;
+            ezNote(code < 400, "remote " + res.__ezRemote.ip + " " + res.__ezRemote.method + " " + res.__ezRemote.path + " -> " + code);
+        }
+    } catch (eR) {}
     var body = JSON.stringify(obj || {});
     try {
         res.writeHead(code, {
@@ -991,27 +1217,189 @@ function ezClean(s, max) {
 }
 
 /* Posts one card through the same awk script the test row uses, so there is one code path. */
-function ezPost(title, message, iconPath, hide, done) {
+/* A silent WAV, written once. Some firmwares take a sound *file* where they take a flag, and a
+   file with no samples is the only way to be sure nothing rings. */
+function ezSilentWav() {
+    try {
+        var h = Buffer.alloc(44);
+        h.write("RIFF", 0); h.writeUInt32LE(36, 4); h.write("WAVE", 8);
+        h.write("fmt ", 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+        h.writeUInt32LE(8000, 24); h.writeUInt32LE(8000, 28); h.writeUInt16LE(1, 32); h.writeUInt16LE(8, 34);
+        h.write("data", 36); h.writeUInt32LE(0, 40);
+        fs.writeFileSync(EZ_SILENT, h);
+        try { fs.chmodSync(EZ_SILENT, 420); } catch (e) {}
+        return EZ_SILENT;
+    } catch (e) { return ""; }
+}
+
+/* v8.9.327: a picture that arrives as a link instead of bytes. The TV fetches it itself, with a
+   short timeout and a size cap, and the answer is written down either way - "it failed with 403"
+   is the fact that says whether the camera app's link needs a token or had already expired. */
+/* v8.9.334: the link is fetched only when its host is the phone that sent this request. Before this
+   any paired phone could make the TV GET any address at all - its own loopback, the router's admin
+   page, another device on the Wi-Fi - and the answer was written into the receive log. */
+function ezFetchHostIp(ip) {
+    var s = String(ip || "").trim().toLowerCase();
+    if (s.indexOf("::ffff:") === 0) s = s.slice(7);
+    if (!s || s === "::1" || s === "0.0.0.0" || s === "localhost") return "";
+    if (/^127\./.test(s)) return "";        /* the TV talking to itself is never the phone's picture */
+    return s;
+}
+function ezFetchAllowed(url, senderIp) {
+    var host = "";
+    try { host = String(require("url").parse(String(url || "")).hostname || ""); } catch (eP) { return ""; }
+    host = host.replace(/^\[|\]$/g, "").toLowerCase();
+    var want = ezFetchHostIp(senderIp);
+    if (!host || !want) return "";
+    if (/^127\./.test(host) || host === "::1" || host === "localhost" || host === "0.0.0.0") return "";
+    return host === want ? host : "";
+}
+
+function ezFetchImage(url, senderIp, cb) {
+    var fin = false;
+    function done(ok, info, buf) { if (fin) return; fin = true; cb(ok, info, buf); }
+    var allowed = ezFetchAllowed(url, senderIp);
+    if (!allowed) { done(false, "refused: host is not the sender (" + String(senderIp || "?") + ")"); return; }
+    try {
+        var mod = null;
+        try { mod = /^https:/i.test(url) ? require("https") : require("http"); } catch (eM) { mod = require("http"); }
+        var rq = mod.get(url, { timeout: 6000, headers: { "user-agent": "SalahLauncher" } }, function (rs) {
+            if (rs.statusCode !== 200) { try { rs.resume(); } catch (eR) {} done(false, "http " + rs.statusCode); return; }
+            var parts = [], size = 0;
+            rs.on("data", function (c) {
+                size += c.length;
+                if (size > 1500000) { try { rq.destroy(); } catch (eD) {} done(false, "too large"); return; }
+                parts.push(c);
+            });
+            rs.on("end", function () { done(true, "ok " + size + " bytes", Buffer.concat(parts)); });
+            rs.on("error", function (e2) { done(false, String((e2 && (e2.code || e2.message)) || e2)); });
+        });
+        rq.on("timeout", function () { try { rq.destroy(); } catch (eT) {} done(false, "timeout"); });
+        rq.on("error", function (e3) { done(false, String((e3 && (e3.code || e3.message)) || e3)); });
+    } catch (e4) { done(false, String((e4 && e4.message) || e4)); }
+}
+
+/* The picture's real pixel size, read from the JPEG itself, so the log carries numbers instead of
+   "the card looks small". Returns "?" when the bytes are not a JPEG the reader understands. */
+function ezJpegSize(buf) {
+    try {
+        if (!buf || buf.length < 4 || buf[0] !== 0xFF || buf[1] !== 0xD8) return "?";
+        var i = 2;
+        while (i < buf.length - 9) {
+            if (buf[i] !== 0xFF) { i++; continue; }
+            var mk = buf[i + 1];
+            if (mk === 0xD8 || mk === 0xD9 || (mk >= 0xD0 && mk <= 0xD7)) { i += 2; continue; }
+            var len = buf.readUInt16BE(i + 2);
+            if (mk >= 0xC0 && mk <= 0xCF && mk !== 0xC4 && mk !== 0xC8 && mk !== 0xCC) {
+                return buf.readUInt16BE(i + 7) + "x" + buf.readUInt16BE(i + 5);
+            }
+            i += 2 + len;
+        }
+        return "?";
+    } catch (e) { return "?"; }
+}
+
+/* #picture-copy-begin */
+/* v8.9.350: one place decides what the proof line may say, so all five branches can be tested:
+   - inline mode: n/a. The picture travels as base64 and no viewer copy is involved.
+   - a card with no picture: unknown, and no file is looked at.
+   - the copy the card named is missing, or was replaced by another card: unknown.
+   - yes only when both times are readable and the access time is clearly later than the write.
+   - everything else: "not yet" - the copy is there and unchanged, and nothing has read it. */
+function pictureCopyLine(imode, copyPath, base, statOf, iconMissing) {
+    /* v8.9.352: a lost copy is checked FIRST. In inline mode the script still copies the picture, and if
+       that copy failed it prints EZ_ICON_MISSING and drops the icon - so the card carries no picture at
+       all. Answering "n/a, it goes as base64" there was a claim about a picture that was not sent. */
+    if (!copyPath && iconMissing) return "picture copy read: unknown (the card's picture was not copied: " + iconMissing + ")";
+    if (imode === "inline") return "picture copy read: n/a (inline - the picture goes as base64, no copy)";
+    /* "no copy" has two different causes: a card that never had a picture, and one whose copy was lost
+       (handled above, with the source named). */
+    if (!copyPath) return "picture copy read: unknown (this card has no picture)";
+    var st = null;
+    try { st = statOf(copyPath); } catch (e) { st = null; }
+    if (!st) return "picture copy read: unknown (" + copyPath + " is not there)";
+    if (!base || (st.mtimeMs || 0) !== (base.mtimeMs || 0) || (st.size || 0) !== (base.size || 0)) {
+        return "picture copy read: unknown (" + copyPath + " changed after this card)";
+    }
+    var at = st.atimeMs || 0, mt = st.mtimeMs || 0;
+    if (!at || !mt) return "picture copy read: unknown (times unreadable on " + copyPath + ")";
+    var read = at > mt + 500;
+    return "picture copy read: " + (read ? "yes" : "not yet") + " · atime=" + Math.round(at) + " mtime=" + Math.round(mt) + " mode=" + ((st.mode & 511) || 0).toString(8);
+}
+/* #picture-copy-end */
+
+function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
     var roots = packageRoots();
     /* How the picture travels: the settings choose, so one build answers which way this firmware
        reads it (his 8.9.302 report: the card had no picture). */
+    /* v8.9.329: key 34 is an ICON slot and the viewer reads it as a file path in a label it can
+       read (the reference project's doc, 05-notifications.md). A data URI there is not documented
+       and draws an empty box - which is what an "empty" card looked like. Path is the default now;
+       the other modes stay for a firmware that answers differently. */
     var imode = (ezCfg && /^(path|inline|native)$/.test(String(ezCfg.imageMode))) ? String(ezCfg.imageMode) : "path";
-    var env = "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
+    /* Silent unless the phone asked for a sound: the launcher's own toggle is not consulted for
+       a card that came from the phone (his 25 Dec report: a tone he could not switch off). */
+    /* off unless the phone asked; "silent" hands the service a file with no samples */
+    /* v8.9.329: a camera card never makes a sound, full stop - the owner's final decision. The
+       phone's request is written down (it is part of the receive log) and then ignored here, so
+       no setting and no phone can put a tone on the screen. */
+    var snd = "0";
+    /* v8.9.338: the ring is Samsung's notification service playing its own tone - the reference method
+       (docs/05-notifications.md) documents keys 1,2,6,7,30,34,46,47,49,53,63,64,67,71 and has no sound key,
+       so key 57 = 0 does not silence it. Two ways are built in and each is testable on its own, chosen by
+       the settings' sndMode: "wav" sends key 57 as the path of a WAV with no samples, "none" leaves 57 and
+       58 out of the payload entirely, "flag0" is the old key 57 = 0. Nothing changes the TV's own audio
+       settings: that needs his permission first. */
+    /* v8.9.342: the phone may send an explicit command with a notification (its own mute switch). That
+       command is obeyed for that card and written down as coming from the phone; with no command the
+       settings' own choice is used, exactly as before. */
+    var askedBy = "settings";
+    var sndMode = (ezCfg && /^(wav|none|flag0)$/.test(String(ezCfg.sndMode))) ? String(ezCfg.sndMode) : "wav";
+    if (phoneMode && /^(wav|none|flag0)$/.test(String(phoneMode))) { sndMode = String(phoneMode); askedBy = "phone"; }
+    var silentWav = "";
+    if (sndMode === "wav") {
+        silentWav = ezSilentWav();
+        if (!silentWav) sndMode = "flag0";
+    }
+    snd = sndMode === "wav" ? silentWav : "0";
+    var env = "EZ_S=" + snd + " EZ_SNDMODE=" + sndMode + " EZ_VIB=0 " +
+              "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
               " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +
               " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_IMGMODE=" + imode + " EZ_DIR=$r " +
               (iconPath ? "EZ_I=" + Buffer.from(String(iconPath), "utf8").toString("base64") + " " : "");
     var cmd = "for r in " + roots.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
               env + "awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
-    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), 20000, function (err, status, text) {
+    rootExec(cmd, ROOT_TIMEOUT_MS, function (err, status, text) {
         var out = String(text || "");
         var m = /EZ_ID=(\d+)/.exec(out);
         if (err || status !== 200 || !m) {
             ezNote(false, "post failed: " + (err ? String(err.message || err) : out.replace(/\s+/g, " ").slice(0, 160)));
-            done(false, out);
+            done(false, out, out);
             return;
         }
-        ezNote(true, "posted " + m[1]);
-        done(true, m[1]);
+        /* v8.9.350: a card with no picture says so in the same line - no file is looked at, and the line
+           still carries who asked for the silence. */
+        var picNote = iconPath ? "" : " · " + pictureCopyLine(imode, "", null, function () { return null; });
+        ezNote(true, "posted " + m[1] + " · notification forced silent (57=" + (sndMode === "wav" ? "silent wav" : sndMode === "none" ? "left out" : "0") + ", asked by " + askedBy + ")" + picNote);
+        /* v8.9.350: what the proof line may say. It reads the copy the card itself named (EZ_ICON in the
+           script's own answer), never an assumed .jpg, and it is decided in one small function so each
+           branch can be tested on its own. */
+        var copyFromCard = "";
+        var mIc = /EZ_ICON=(.*)/.exec(out);
+        if (mIc) copyFromCard = String(mIc[1]).trim();
+        var mMiss = /EZ_ICON_MISSING=(.*)/.exec(out);
+        var iconMissing = mMiss ? String(mMiss[1]).trim().slice(0, 80) : "";
+        var baseCopy = null;
+        try { var b0 = fs.statSync(copyFromCard); baseCopy = { mtimeMs: b0.mtimeMs || 0, size: b0.size || 0 }; } catch (eB0) { baseCopy = null; }
+        if (iconPath) {
+            setTimeout(function () {
+                var line = "";
+                try { line = pictureCopyLine(imode, copyFromCard, baseCopy, function (p) { return fs.statSync(p); }, iconMissing); }
+                catch (eA) { line = "picture copy read: unknown (" + String(eA && eA.message || eA) + ")"; }
+                ezNote(true, line);
+            }, 4000);
+        }
+        done(true, m[1], out);
     });
 }
 
@@ -1021,6 +1409,20 @@ function ezHandle(req, res) {
     try {
         try { res.on("error", function () {}); } catch (e0) {}
         try { req.on("error", function () {}); } catch (e1) {}
+        try { req.__ezBody = ""; } catch (eB0) {}
+        try {
+            req.on("data", function (c) { try { if (req.__ezBody.length < 4000000) req.__ezBody += c.toString("utf8"); } catch (eBD) {} });
+        } catch (eB1) {}
+        try {
+            if (!ezLocal(req)) {
+                remoteReqCount++;
+                lastRemoteReq = {
+                    at: Date.now(), ip: ezClientIp(req), method: String(req.method || ""),
+                    path: String(req.url || "").split("?")[0], code: 0, n: remoteReqCount
+                };
+                res.__ezRemote = lastRemoteReq;
+            }
+        } catch (eR) {}
         ezHandleInner(req, res);
     } catch (e) {
         ezNote(false, "handler: " + String(e && e.message || e));
@@ -1032,6 +1434,13 @@ function ezHandleInner(req, res) {
     /* GET /pair-code is the one read the phone needs: while the launcher has a pairing window
        open, it says the code and the port, so the phone pairs with no typing at all. Outside
        that window it answers 404 and nothing is exposed. */
+    /* v8.9.338: the phone's "test" button asks this. It needs no token and no state, so the answer
+       separates the three cases the phone's status screen must show: no network, reached but slow
+       (the phone times it), reached and answered. */
+    if (req.method === "GET" && (String(req.url || "").split("?")[0] === "/" || String(req.url || "").split("?")[0] === "/ping")) {
+        ezReply(res, 200, { ok: true, ts: Date.now(), from: ezClientIp(req) });
+        return;
+    }
     if (req.method === "GET") {
         var urlG = String(req.url || "").split("?")[0];
         /* The launcher's own poll: has the phone asked for the pairing window? Answered here
@@ -1049,7 +1458,22 @@ function ezHandleInner(req, res) {
             return;
         }
         if (urlG === "/pair-code") {
-            var cfgG = ezReadCfg() || {}, nowG = Date.now();
+            /* v8.9.314: the code is for the owner's eyes, not for the network. Only the screen
+               itself - the loopback - is handed the numbers. A device on the Wi-Fi still gets an
+               answer, because the phone uses this path to recognise the launcher's receiver
+               (Discovery.receiverThere and TvClient.answers accept 200 or 404 and nothing else);
+               its answer says "here I am, paired or not", never a code. Refusing it with 403 would
+               have made the phone conclude there is no receiver at all and stop finding the TV. */
+            var cfgG = ezReadCfg() || {}, nowG = Date.now(), localG = ezLocal(req);
+            if (!localG) {
+                ezNote(false, "pair-code: no code handed to " + ezClientIp(req));
+                ezReply(res, 200, {
+                    ok: true, paired: ezReadTokens().length > 0, code: "",
+                    port: ezPort || parseInt(cfgG.port, 10) || 8931,
+                    name: String(cfgG.name || "Salah Launcher"), expires: 0
+                });
+                return;
+            }
             /* The code is spent the moment a phone pairs with it: it is cleared then, and it is
                never shown again. A paired screen says so instead of handing out a dead code. */
             if (ezReadTokens().length) { ezReply(res, 404, { ok: false, paired: true }); return; }
@@ -1061,6 +1485,21 @@ function ezHandleInner(req, res) {
             return;
         }
         ezReply(res, 404, { ok: false });
+        return;
+    }
+    if (req.method === "POST" && String(req.url || "").split("?")[0] === "/ez-unpair") {
+        /* v8.9.326: forget every paired phone. The screen only - a device on the Wi-Fi must not be
+           able to unpair the owner's phone. The copy held in memory goes too, or a token that was
+           only ever written there would keep working after the file was cleared. */
+        if (!ezLocal(req)) { ezNote(false, "unpair refused: not the screen (" + ezClientIp(req) + ")"); ezReply(res, 403, { ok: false, why: "not the screen" }); return; }
+        ezMemTokens = [];
+        var clearedU = 0;
+        [EZ_TOKENS, EZ_TOKENS_OLD].forEach(function (pU) {
+            try { fs.writeFileSync(pU, "[]"); clearedU++; }
+            catch (eU) { try { fs.unlinkSync(pU); clearedU++; } catch (eU2) {} }
+        });
+        ezNote(true, "unpaired every phone: " + clearedU + " file(s) cleared");
+        ezReply(res, 200, { ok: true, paired: ezReadTokens().length });
         return;
     }
     if (req.method === "POST" && String(req.url || "").split("?")[0] === "/pair-request") {
@@ -1112,8 +1551,12 @@ function ezHandleInner(req, res) {
                 port: parseInt(want.port, 10) || 8931,
                 hide: Math.min(120, Math.max(1, parseInt(want.hide, 10) || 10)),
                 cooldown: Math.min(3600, Math.max(0, parseInt(want.cooldown, 10) || 0)),
+                /* v8.9.336: the gap between cards. It was missing from this list, so the launcher's
+                   "no gap" or "10 minutes" never reached the file or the memory the receiver reads,
+                   and every card fell through with gap 0 - the feature was on screen only. */
+                gap: Math.min(1800, Math.max(0, parseInt(want.gap, 10) || 0)),
                 image: !!want.image, sound: !!want.sound, vib: !!want.vib,
-                imageMode: /^(path|inline|native)$/.test(String(want.imageMode || "")) ? String(want.imageMode) : "path",
+                imageMode: /^(path|inline|native)$/.test(String(want.imageMode || "")) ? String(want.imageMode) : "inline",
                 code: /^\d{6}$/.test(String(want.code || "")) ? String(want.code) : "",
                 codeExp: parseInt(want.codeExp, 10) || 0,
                 name: ezClean(want.name, 60) || "Salah Launcher"
@@ -1134,6 +1577,11 @@ function ezHandleInner(req, res) {
             var cfg = ezReadCfg() || {};
             var mem = ezMemCfg || {};
             var code = ezClean(p && p.code, 6);
+            /* v8.9.314: five wrong tries from one address inside a minute, then 429 until the
+               minute is out - the right code is refused too, or the limit would mean nothing. */
+            var ipP = ezClientIp(req), nowP = Date.now(), failP = ezPairFails[ipP];
+            if (failP && nowP - failP.at > 60000) { delete ezPairFails[ipP]; failP = null; }
+            if (failP && failP.n >= 5) { ezNote(false, "pair refused: too many wrong codes from " + ipP); ezReply(res, 429, { ok: false, why: "too many tries" }); return; }
             /* The code may be in the file or only in the settings held in memory (the launcher
                wrote it over the loopback and the file write was refused). Either is the same
                code, and the reason a pairing is refused is written down: no code, expired, or a
@@ -1142,7 +1590,25 @@ function ezHandleInner(req, res) {
             var exp = parseInt(cfg.codeExp || mem.codeExp || 0, 10) || 0;
             if (!have) { ezNote(false, "pair refused: no code on this screen"); ezReply(res, 403, { ok: false, why: "no code" }); return; }
             if (!(exp > now)) { ezNote(false, "pair refused: the code expired"); ezReply(res, 403, { ok: false, why: "expired" }); return; }
-            if (!ezSame(code, have)) { ezNote(false, "pair refused: the code does not match"); ezReply(res, 403, { ok: false, why: "mismatch" }); return; }
+            if (!ezSame(code, have)) {
+                var fP = ezPairFails[ipP];
+                if (!fP || nowP - fP.at > 60000) { fP = { n: 0, at: nowP }; }
+                fP.n++;
+                ezPairFails[ipP] = fP;
+                /* Ten wrong tries against the same code cancel it: the owner opens the window
+                   again for a fresh one. A new code starts the count over. */
+                if (ezPairWrongCode !== have) { ezPairWrongCode = have; ezPairWrongN = 0; }
+                ezPairWrongN++;
+                if (ezPairWrongN >= 10) {
+                    cfg.code = ""; cfg.codeExp = 0;
+                    if (ezMemCfg) { ezMemCfg.code = ""; ezMemCfg.codeExp = 0; }
+                    ezWriteCfg(cfg);
+                    ezNote(false, "pair code cancelled after " + ezPairWrongN + " wrong tries");
+                }
+                ezNote(false, "pair refused: the code does not match");
+                ezReply(res, 403, { ok: false, why: "mismatch" });
+                return;
+            }
             var token = crypto.randomBytes(24).toString("hex");
             var list = ezReadTokens();
             list.push({ token: token, name: ezClean(p && p.name, 40) || "phone", at: now });
@@ -1153,11 +1619,48 @@ function ezHandleInner(req, res) {
             if (ezMemCfg) { ezMemCfg.code = ""; ezMemCfg.codeExp = 0; }
             ezWriteCfg(cfg);
             ezNote(true, "paired " + (ezClean(p && p.name, 40) || "phone") + ", code cleared");
+            /* v8.9.340: the pairing is what turns the listener on, so it starts now and not 15 s later. */
+            try { ezTick(); } catch (eTk) {}
             ezReply(res, 200, { ok: true, token: token, paired: true });
             return;
         }
 
         /* ---- one notification ---- */
+        /* v8.9.346: the TV's own test card. The launcher's notifications screen asks this, so the card can
+           be checked with no phone and no camera; it goes through ezPost - the same function, the same awk
+           script, the same keys - so what is tested is what a real motion produces. Local only: it is the
+           screen's own page, never the network. */
+        if (url === "/test-card") {
+            if (!ezLocal(req)) { ezReply(res, 403, { ok: false, why: "local only" }); return; }
+            var cfgT = ezReadCfg() || {};
+            var nowT = new Date();
+            var hhT = ("0" + nowT.getHours()).slice(-2) + ":" + ("0" + nowT.getMinutes()).slice(-2);
+            ezNote(true, "test card requested from the screen");
+            /* v8.9.347: the screen may send the picture itself (a canvas drawn at the chosen width), so the
+               card can be tested at 640/1280/1920/2560 without a camera. Written to its own file, 0644 like
+               the camera picture, and used for this card only. */
+            var iconT = "";
+            try {
+                var tbObj = null;
+                try { tbObj = req.__ezBody ? JSON.parse(String(req.__ezBody)) : null; } catch (eTJ) { tbObj = null; }
+                var tbImg = tbObj && typeof tbObj.image === "string" ? tbObj.image : "";
+                if (tbImg.length > 200) {
+                    var bufT = Buffer.from(tbImg.replace(/^data:image\/jpeg;base64,/, ""), "base64");
+                    if (bufT.length > 120 && bufT[0] === 0xFF && bufT[1] === 0xD8) {
+                        var pT = "/tmp/apl-ez-test-" + (parseInt(tbObj && tbObj.w, 10) || 0) + ".jpg";
+                        fs.writeFileSync(pT, bufT);
+                        try { fs.chmodSync(pT, 420); } catch (eCT) {}
+                        iconT = pT;
+                        ezNote(true, "test card picture from the screen: " + ezJpegSize(bufT) + ", " + bufT.length + " bytes");
+                    }
+                }
+            } catch (eT2) { ezNote(false, "test card picture: " + String(eT2 && eT2.message || eT2)); }
+            if (!iconT) { try { if (fs.existsSync(EZ_IMG)) iconT = EZ_IMG; } catch (eI) { iconT = ""; } }
+            ezPost("اختبار · كارت تجريبي", "اختبار من الشاشة · " + hhT, iconT, cfgT.hide, function (okT, idT, outT) {
+                ezReply(res, okT ? 200 : 502, { ok: !!okT, id: String(idT || ""), ms: 0, why: okT ? "" : String(outT || "").slice(0, 120) });
+            });
+            return;
+        }
         if (url !== "/notify") { ezReply(res, 404, { ok: false }); return; }
         var auth = String(req.headers["authorization"] || "");
         var token = /^Bearer ([a-f0-9]{48})$/.exec(auth) ? auth.slice(7) : "";
@@ -1193,8 +1696,23 @@ function ezHandleInner(req, res) {
         var msg;
         try { msg = JSON.parse(body); } catch (e) { ezReply(res, 400, { ok: false }); return; }
         var cfg2 = ezReadCfg() || {};
+        /* Two windows, both measured from the last card that was really shown:
+           - gap (v8.9.334): minutes. A motion inside it is DROPPED - not counted, not shown late.
+           - cooldown: the older, short merge window. A motion inside it is folded into the next
+             card's "(+N)", so nothing is lost silently. The gap is checked first. */
+        /* v8.9.346: a test card is not a motion. It must reach the screen even inside the gap, and it says
+           in the log that it was a test - so a person checking the card is never lied to by the gap. */
+        var isTest = !!(msg && msg.test === true);
+        if (isTest) ezNote(true, "test card: the gap and the cooldown are bypassed");
+        var gapMs = Math.max(0, parseInt(cfg2.gap, 10) || 0) * 1000;
+        if (!isTest && gapMs && now - ezLast < gapMs) {
+            ezGapDrops++;
+            ezNote(true, "dropped inside the gap (" + Math.round((now - ezLast) / 1000) + "s of " + (gapMs / 1000) + "s)");
+            ezReply(res, 200, { ok: true, dropped: true, why: "gap" });
+            return;
+        }
         var cool = Math.max(0, parseInt(cfg2.cooldown, 10) || 0) * 1000;
-        if (cool && now - ezLast < cool) {
+        if (!isTest && cool && now - ezLast < cool) {
             ezSuppressed++;
             ezReply(res, 200, { ok: true, suppressed: true });
             return;
@@ -1203,30 +1721,122 @@ function ezHandleInner(req, res) {
         var camera = ezClean(msg && msg.camera, 40) || "Camera";
         var text = ezClean(msg && msg.text, 90) || "Motion detected";
         var extra = ezSuppressed ? " (+" + ezSuppressed + ")" : "";
-        var icon = "";
-        if (cfg2.image && msg && typeof msg.image === "string" && msg.image.length > 100) {
+        var icon = "", imgBytes = 0, imgMode = "";
+        /* v8.9.346: the first question about a card with no picture is whether a picture was sent at all.
+           This line answers it before anything else is blamed. */
+        try {
+            var hasImg = !!(msg && msg.image && String(msg.image).length > 0);
+            ezNote(true, "request " + (hasImg ? "carries a picture (" + String(msg.image).length + " base64 chars)" : "carries NO picture"));
+        } catch (eH) {}
+        /* The picture the phone sent is used because the phone sent it: the launcher's own
+           snapshot toggle is a setting for the launcher's test card, not a veto on a camera
+           picture (his 25 Dec report: a card that said "Motion detected" with no picture).
+           The cap is 400 KB so a full 1280-wide frame is never thrown away, and a picture that
+           is too big or is not a JPEG leaves the card without one instead of losing the card. */
+        /* v8.9.327: the picture may arrive as bytes or as a link. Both are recorded by kind. */
+        var imgKind = "none", imgUrl = "", imgFetch = "";
+        if (msg && typeof msg.image === "string" && /^https?:\/\//i.test(msg.image)) { imgKind = "url"; imgUrl = msg.image.slice(0, 400); }
+        else if (msg && typeof msg.image === "string" && msg.image.length > 100) { imgKind = "base64"; }
+        if (imgKind === "base64") {
             try {
                 var buf = Buffer.from(msg.image, "base64");
-                if (buf.length > 120 && buf.length <= 90000 && buf[0] === 0xFF && buf[1] === 0xD8) {
+                if (buf.length > 120 && buf.length <= 1500000 && buf[0] === 0xFF && buf[1] === 0xD8) {
                     fs.writeFileSync(EZ_IMG, buf);
-                    try { fs.chmodSync(EZ_IMG, 420); } catch (e1) {}
-                    icon = EZ_IMG;
+                    /* v8.9.335: only root reads this file (the card script copies it), so it is 0600
+                       and it is deleted when the card has had its time - it used to stay in /tmp. */
+                    /* v8.9.349: back to 0600. The card never reads this file: ez-notify.awk copies it to
+                       /tmp/apl-ez-icon.jpg (or .png) and puts 0644 on the COPY, and the copy is what goes
+                       out in field 34 - so the original needs no reader but this process. */
+                    try { fs.chmodSync(EZ_IMG, 384); } catch (e1) {}
+                    ezImgStamp++;
+                    /* v8.9.333: the path is handed to the card only when the file is really there
+                       and whole. A path to nothing draws an empty box - which is what "an empty
+                       card" was - so it is checked here and again by the card script. */
+                    var back = 0;
+                    try { back = fs.statSync(EZ_IMG).size; } catch (eB) { back = 0; }
+                    if (back === buf.length) {
+                        icon = EZ_IMG;
+                        imgBytes = buf.length;
+                        imgMode = (ezCfg && String(ezCfg.imageMode)) || "path";
+                        /* v8.9.339: the pixels that arrived, read from the JPEG itself, so the log
+                           answers "what size is the picture" with a number instead of an impression */
+                        try { ezNote(true, "picture " + ezJpegSize(buf) + ", " + buf.length + " bytes"); } catch (eJ) {}
+                    } else {
+                        ezNote(false, "picture written but not readable back: " + back + "/" + buf.length);
+                    }
+                } else {
+                    ezNote(false, "picture dropped: " + buf.length + " bytes, jpeg=" + (buf[0] === 0xFF && buf[1] === 0xD8));
                 }
             } catch (e2) { icon = ""; }
         }
         /* The cooldown starts now, when the request is taken: the card itself takes twenty to
            thirty seconds to appear, and a second camera must merge into it, not queue behind it.
            The counter is raised once, when the card really is posted (below). */
-        ezLast = now;
-        ezSuppressed = 0;
+        /* v8.9.336: ezLast and the merge counter are moved only when the card is really posted, in
+           postNow below. Setting them here muted every camera for the whole window even when the
+           post failed, and threw away the (+N) of a card that was never drawn. */
+        if (gapMs) ezNote(true, "gap " + Math.round(gapMs / 1000) + "s is checked before the merge window, so with a gap set a merged (+N) cannot appear");
         /* Answer first, draw after: on this screen the card takes twenty to thirty seconds (the
            D-Bus call goes through the root daemon), and a phone that waits for it gives up with
            "timeout" although the card is on its way. The reply says the request was taken; the
            result of the drawing is kept for the status screen and the error log. */
-        ezReply(res, 200, { ok: true, accepted: true });
-        ezPost(camera, text + extra, icon, cfg2.hide, function (ok) {
-            if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
-        });
+        /* v8.9.327: what this request carried, and (below) what the card was really built with */
+        var recR = {
+            at: now, camera: String(camera).slice(0, 40), textLen: String(text || "").length,
+            img: imgBytes || 0, imgMode: imgMode || "", imgKind: imgKind, imgUrl: imgUrl ? "yes" : "",
+            imgFetch: "", imgWhy: icon ? "stored" : (imgKind === "none" ? "none" : "sent but dropped"),
+            sound: (msg && msg.sound === true) ? "on" : "off",
+            /* v8.9.342: what the phone's own switch asked for, so the screen can show the command arrived */
+            asked: /^(wav|none|flag0)$/.test(String((msg && msg.sndMode) || "")) ? String(msg.sndMode) : "",
+            result: "waiting", id: "", card: "", why: ""
+        };
+        ezRecent.push(recR);
+        if (ezRecent.length > 8) ezRecent = ezRecent.slice(-8);
+        if (recR.asked) ezNote(true, "phone asked for sound mode \"" + recR.asked + "\" - obeyed");
+        ezReply(res, 200, { ok: true, accepted: true, sound: (msg && msg.sound === true) ? "on" : "off", asked: recR.asked,
+                            image: (icon ? "ok, " + imgBytes + " bytes, mode=" + imgMode : "none"),
+                            got: { camera: recR.camera, textLen: recR.textLen, image: recR.img, imageWhy: recR.imgWhy } });
+        function postNow(iconPath, bytes, whyNote) {
+            recR.img = bytes || 0;
+            recR.imgWhy = whyNote || "none";
+            ezPost(camera, text + extra, iconPath, cfg2.hide, function (ok, id, out) {
+                if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
+                try {
+                    var o = String(out || "");
+                    function gv2(k) { var m2 = new RegExp("^" + k + "=([^\\n]*)$", "m").exec(o); return m2 ? m2[1].trim() : ""; }
+                    recR.result = ok ? "posted" : "not posted";
+                    recR.id = String(id || gv2("EZ_ID") || "");
+                    /* the card's own numbers: the title and text lengths the TV was handed, and the layout */
+                    recR.card = "title=" + (gv2("EZ_TITLE_LEN") || "?") + " msg=" + (gv2("EZ_MSG_LEN") || "?") +
+                                " v=" + (gv2("EZ_V") || "?") + " icon=" + (gv2("EZ_ICON") ? "yes" : "no");
+                    var tr = /^EZ_TRY=(.*)$/m.exec(o);
+                    if (tr) recR.try1 = tr[1].trim().slice(0, 90);
+                    /* the one answer that matters when the card came up blank: were there words at all */
+                    if (!ok) recR.why = "not posted";
+                    else if (gv2("EZ_TITLE_LEN") === "0" && gv2("EZ_MSG_LEN") === "0") recR.why = "the words never reached the card";
+                } catch (eR) {}
+            }, msg && msg.sound === true, recR.asked);
+            if (iconPath) ezImgCleanup(cfg2.hide);
+        }
+        if (imgKind === "url") {
+            /* answer the phone first, then fetch and draw: a link that takes seconds must not hold the reply */
+            ezFetchImage(imgUrl, (req.socket && req.socket.remoteAddress) || "", function (okF, info, buf) {
+                recR.imgFetch = String(info || "").slice(0, 60);
+                if (okF && buf && buf.length > 120 && buf[0] === 0xFF && buf[1] === 0xD8) {
+                    try {
+                        fs.writeFileSync(EZ_IMG, buf);
+                        try { fs.chmodSync(EZ_IMG, 384); } catch (e1b) {}   /* v8.9.349: 0600 - the awk copy carries 0644 */
+                        ezImgStamp++;
+                        recR.imgMode = (ezCfg && String(ezCfg.imageMode)) || "inline";
+                        postNow(EZ_IMG, buf.length, "stored from the link");
+                    } catch (e5) { postNow("", 0, "the link answered but the file could not be written"); }
+                } else {
+                    postNow("", 0, okF ? "the link is not a JPEG" : "the link did not give a picture");
+                }
+            });
+            return;
+        }
+        postNow(icon, imgBytes, recR.imgWhy);
         } catch (eEnd) {
             /* Whatever went wrong, the phone gets an answer instead of a dropped connection. */
             ezNote(false, "notify: " + String(eEnd && eEnd.message || eEnd));
@@ -1284,8 +1894,10 @@ function ezMdnsAnswer(port) {
     var ip = ezLocalIp();
     var srv = Buffer.alloc(6);
     srv.writeUInt16BE(0, 0); srv.writeUInt16BE(0, 2); srv.writeUInt16BE(port, 4);
+    /* v8.9.314: the pairing code is no longer announced here. It used to travel in this TXT record
+       while the window was open, so any device on the Wi-Fi could read it without seeing the
+       screen. The record says who and where the screen is, nothing secret. */
     var txt = ["name=" + String(cfg.name || "Salah Launcher"), "port=" + port];
-    if (cfg.code && cfg.codeExp > Date.now()) txt.push("code=" + String(cfg.code));
     var txtRr = Buffer.concat(txt.map(function (s) {
         return Buffer.concat([Buffer.from([s.length]), Buffer.from(s, "utf8")]);
     }));
@@ -1434,9 +2046,24 @@ function ezStop() {
 }
 /* Read the launcher's settings and follow them. Cheap: one small file every 15 s. */
 function ezTick() {
+    try { ezSweepTmp(); } catch (eSw) {}
     var cfg = ezMemCfg || ezReadCfg();
+    if (!cfg) cfg = {};          /* v8.9.340: a missing settings file is "on by default", not a crash */
     ezCfg = cfg;
-    if (!cfg || !cfg.enabled) { if (ezServer) { ezStop(); ezNote(true, "stopped"); } return; }
+    /* v8.9.340: the feature is on by default (his decision) - only an explicit "enabled: false" stops it.
+       A settings file that is not there yet means "on", with the default port. */
+    var on = !cfg || typeof cfg.enabled === "undefined" ? true : !!cfg.enabled;
+    if (!on) { if (ezServer) { ezStop(); ezNote(true, "stopped"); } return; }
+    /* v8.9.340: and it only listens when a phone is paired OR the launcher has a pairing window open.
+       No pairing and no window means no listener, no root calls, no timer work - a TV nobody paired
+       stays at zero load. The window is the exception because it is the only way a first phone can
+       reach this TV at all: the code it is given is answered on this port. The promise is checked
+       here, in the one function that starts the listener, not in the launcher's own screen. */
+    var pairWindow = !!(cfg && cfg.code && parseInt(cfg.codeExp, 10) > Date.now());
+    if (!ezReadTokens().length && !pairWindow) {
+        if (ezServer) { ezStop(); ezNote(true, "stopped: no phone paired"); }
+        return;
+    }
     var port = parseInt(cfg.port, 10);
     if (!(port >= 1024 && port <= 65535)) port = 8931;
     /* Do not fight a port that just refused us: the launcher may still be writing the old one
@@ -1448,13 +2075,15 @@ function ezTick() {
 function ezStatus() {
     /* `why` answers the one question the owner's screen asks when the receiver is silent:
        the feature is off, the settings file is not there, or the listener itself failed. */
-    var why = ezServer ? "" : (!ezCfg ? "no settings" : (!ezCfg.enabled ? "the feature is off" : "the listener did not start"));
+    var onNow = !ezCfg || typeof ezCfg.enabled === "undefined" ? true : !!ezCfg.enabled;
+    var pairWin = !!(ezCfg && ezCfg.code && parseInt(ezCfg.codeExp, 10) > Date.now());
+    var why = ezServer ? "" : (!onNow ? "the feature is off" : ((!ezReadTokens().length && !pairWin) ? "no phone paired" : "the listener did not start"));
     return {
         running: !!ezServer, listening: !!(ezServer && ezListening), port: ezPort,
-        enabled: !!(ezCfg && ezCfg.enabled),
+        enabled: onNow,
         cfgPresent: !!ezCfg, why: why, bindError: ezBindError,
         paired: ezReadTokens().length,
-        count: ezCount, last: ezLastResult
+        count: ezCount, gapDrops: ezGapDrops, last: ezLastResult, recent: ezRecent.slice(-8)
     };
 }
 
