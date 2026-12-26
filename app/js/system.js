@@ -1967,6 +1967,13 @@
                     setPref("gameWanted", !!on);
                     return { available: false, on: !!on, pending: !!on };
                 }
+                /* v8.9.315: the screen already says what was asked for, so nothing is sent. Every HDMI
+                   switch asked for Game Mode again - and on this screen each of those is a shell call
+                   through Vetro that can take 12-30 s or be refused, landing right after the input
+                   hand-off. Opening an input whose Game Mode is already on now sends nothing at all;
+                   the report from his screen is the input not opening while Game Mode is on, and this
+                   is the only thing the launcher still writes to the TV in that moment. */
+                if (g.on === !!on) { setPref("gameWanted", false); return { available: true, on: !!on }; }
                 return tvExec(AVOC + "SetGameMode ii 1 " + (on ? 1 : 0) + " 2>&1; sleep 1; " + AVOC + "GetGameMode i 0 2>&1").then(function (r) {
                     var lines = String(r.output || "").trim().split("\n");
                     var now = answerValue(lines[lines.length - 1]) === 1;

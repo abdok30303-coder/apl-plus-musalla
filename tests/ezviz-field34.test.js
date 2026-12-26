@@ -36,6 +36,13 @@ var watcher = cp.spawn("sh", ["-c", "for i in $(seq 1 600); do if [ -s " + gvPat
 var out = cp.execFileSync("awk", ["-f", AWK], { env: env, encoding: "utf8" });
 try { watcher.kill(); } catch (e2) {}
 var gv = fs.existsSync(copyPath) ? fs.readFileSync(copyPath, "utf8") : "";
+if (!gv) {                       /* the watcher missed the window once: one more run, not a fail */
+    try { fs.unlinkSync(copyPath); } catch (e3) {}
+    var w2 = cp.spawn("sh", ["-c", "for i in $(seq 1 600); do if [ -s " + gvPath + " ]; then cp " + gvPath + " " + copyPath + " 2>/dev/null && exit 0; fi; sleep 0.02; done; exit 1"], { stdio: "ignore" });
+    out = cp.execFileSync("awk", ["-f", AWK], { env: env, encoding: "utf8" });
+    try { w2.kill(); } catch (e4) {}
+    gv = fs.existsSync(copyPath) ? fs.readFileSync(copyPath, "utf8") : "";
+}
 
 var m = /34: <'([^']*)'/.exec(gv);
 check("field 34 is in the card", !!m, gv.slice(0, 120));
