@@ -1306,8 +1306,11 @@ function ezJpegSize(buf) {
    - the copy the card named is missing, or was replaced by another card: unknown.
    - yes only when both times are readable and the access time is clearly later than the write.
    - everything else: "not yet" - the copy is there and unchanged, and nothing has read it. */
-function pictureCopyLine(imode, copyPath, base, statOf) {
+function pictureCopyLine(imode, copyPath, base, statOf, iconMissing) {
     if (imode === "inline") return "picture copy read: n/a (inline - the picture goes as base64, no copy)";
+    /* v8.9.350: "no copy" has two very different causes. EZ_ICON_MISSING is the script saying the card
+       HAD a picture and the copy could not be made; saying "this card has no picture" there was a lie. */
+    if (!copyPath && iconMissing) return "picture copy read: unknown (the card's picture was not copied: " + iconMissing + ")";
     if (!copyPath) return "picture copy read: unknown (this card has no picture)";
     var st = null;
     try { st = statOf(copyPath); } catch (e) { st = null; }
@@ -1381,12 +1384,14 @@ function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
         var copyFromCard = "";
         var mIc = /EZ_ICON=(.*)/.exec(out);
         if (mIc) copyFromCard = String(mIc[1]).trim();
+        var mMiss = /EZ_ICON_MISSING=(.*)/.exec(out);
+        var iconMissing = mMiss ? String(mMiss[1]).trim().slice(0, 80) : "";
         var baseCopy = null;
         try { var b0 = fs.statSync(copyFromCard); baseCopy = { mtimeMs: b0.mtimeMs || 0, size: b0.size || 0 }; } catch (eB0) { baseCopy = null; }
         if (iconPath) {
             setTimeout(function () {
                 var line = "";
-                try { line = pictureCopyLine(imode, copyFromCard, baseCopy, function (p) { return fs.statSync(p); }); }
+                try { line = pictureCopyLine(imode, copyFromCard, baseCopy, function (p) { return fs.statSync(p); }, iconMissing); }
                 catch (eA) { line = "picture copy read: unknown (" + String(eA && eA.message || eA) + ")"; }
                 ezNote(true, line);
             }, 4000);

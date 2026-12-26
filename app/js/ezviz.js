@@ -1214,9 +1214,18 @@
     /* v8.9.350: one press means one card. While a request is on its way, another press does nothing at
        all - no second card, no second answer. The guard is cleared on every ending: the answer, the
        timeout (both come back through the promise) and an exception inside the chain. */
-    var testCardBusy = false;
+    var testCardBusy = false, testCardGen = 0, testCardXhr = null;
+    /* v8.9.350: pagehide releases the guard, but the request it was waiting for may still answer. Each
+       request carries a generation; an answer from an older one says nothing, alerts nothing and never
+       touches the guard of a newer request. */
     try {
-        if (global.addEventListener) global.addEventListener("pagehide", function () { testCardBusy = false; busyLine(false, ""); });
+        if (global.addEventListener) global.addEventListener("pagehide", function () {
+            testCardGen++;                 /* the request in the air is now an abandoned one */
+            testCardBusy = false;
+            busyLine(false, "");
+            try { if (testCardXhr && testCardXhr.abort) testCardXhr.abort(); } catch (eAB) {}
+            testCardXhr = null;
+        });
     } catch (ePH) {}
     function busyLine(on, text) {
         try {
@@ -1239,6 +1248,8 @@
     function testCard(width) {
         if (testCardBusy) return Promise.resolve({ ok: false, why: "a test card is already on its way", skipped: true });
         testCardBusy = true;
+        var gen = ++testCardGen;
+        function mine() { return gen === testCardGen; }
         var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931), t0 = Date.now();
         /* v8.9.347: the picture is drawn here, at the width he chose (640/1280/1920/2560), so the same
            card can be tested at four sizes and the answer to "does the card grow with the content" comes
@@ -1263,7 +1274,7 @@
         /* v8.9.349: no picture drawn means nothing is sent. Sending anyway and saying "the card was not
            sent" was a lie - the bridge would post the saved picture and the card would show up. */
         if (!img) {
-            testCardBusy = false;
+            if (mine()) testCardBusy = false;
             say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فمفيش طلب اتبعت خالص." : "The picture could not be drawn on this screen, so nothing was sent at all.");
             return Promise.resolve({ ok: false, why: "the picture could not be drawn", ms: 0 });
         }
@@ -1271,6 +1282,7 @@
         return new Promise(function (done) {
             try {
                 var x = new global.XMLHttpRequest();
+                testCardXhr = x;
                 x.open("POST", "http://127.0.0.1:" + port + "/test-card", true);
                 x.timeout = 95000;      /* the card is posted by a root command; his TV answers in ~25 s */
                 x.onload = function () {
@@ -1283,6 +1295,8 @@
                 x.send(JSON.stringify({ image: img, w: w }));
             } catch (e) { done({ ok: false, why: String((e && e.message) || e), ms: Date.now() - t0 }); }
         }).then(function (r) {
+            if (!mine()) return r;     /* a request that was abandoned: no words, and no touching the guard */
+            testCardXhr = null;
             testCardBusy = false;      /* the answer and the 95 s timeout both land here */
             busyLine(false, "");
             say(r.ok
@@ -1292,8 +1306,7 @@
                 : (ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")));
             return r;
         }, function (eTC) {
-            testCardBusy = false;
-            busyLine(false, "");
+            if (mine()) { testCardBusy = false; busyLine(false, ""); }
             throw eTC;
         });
     }

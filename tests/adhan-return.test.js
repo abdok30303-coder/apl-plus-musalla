@@ -185,6 +185,11 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var t5 = r5.api.backTarget();
     assert(t5 && t5.input === "15" && t5.how === "switch-record", "the HDMI tile's own record is the fallback");
 
+    /* 5a. v8.9.350: an assumed switch opened the input too - it is a place to come back to */
+    var r5a = rig({ store: { "apl.hdmiSwitch": JSON.stringify({ at: 900, stage: "assumed-open", input: "14", route: "app-launcher" }) } });
+    var t5a = r5a.api.backTarget();
+    assert(t5a && t5a.input === "14" && t5a.how === "switch-record", "an assumed switch is used as the way back");
+
     /* 5b. a record is good for a day, and no longer */
     var r5b = rig({ store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: 1000 - 20 * 3600 * 1000, how: "hidden" }) } });
     assert.strictEqual(r5b.api.backTarget().input, "13", "a record from 20 hours ago still says where the TV was left");

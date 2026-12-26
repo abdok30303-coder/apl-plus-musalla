@@ -45,6 +45,12 @@ var l2 = line("path", "", null, function () { called++; return { atimeMs: 1, mti
 check("a card with no picture says unknown", /^picture copy read: unknown \(this card has no picture\)/.test(l2), l2);
 check("and no file is looked at", called === 0, called);
 
+/* 2b. the card had a picture and the copy could not be made - a different reason, said differently */
+var l2b = line("path", "", null, stat, "/tmp/src/cam.jpg");
+check("a copy that could not be made says so, and names the source", /^picture copy read: unknown \(the card's picture was not copied: .*cam\.jpg\)/.test(l2b), l2b);
+var l2c = line("path", "", null, stat);
+check("no picture at all is its own reason", /^picture copy read: unknown \(this card has no picture\)/.test(l2c), l2c);
+
 /* 3. the copy the card named is not there */
 stat.table = {};
 var l3 = line("path", copy, base, stat);

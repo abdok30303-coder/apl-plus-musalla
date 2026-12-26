@@ -680,7 +680,9 @@
         if (fresh(rec) && rec.type === "HDMI") return rec;
         /* 2) the last input this app itself opened, while that is recent enough to be what is on screen */
         var hd = hdmiRecord();
-        if (hd && hd.stage === "opened" && hd.input != null && (!hd.at || (Date.now() - Number(hd.at)) <= BACK_MAX_MS)) {
+        /* v8.9.350: an assumed switch opened the input too (the page went away, the screen named another
+           input). Leaving it out made the app come back to an older input, or stay on the launcher. */
+        if (hd && (hd.stage === "opened" || hd.stage === "assumed-open") && hd.input != null && (!hd.at || (Date.now() - Number(hd.at)) <= BACK_MAX_MS)) {
             /* v8.9.141 (review D3): the stored number is an input number, 13-16 for HDMI or "0" for the tuner. Anything
                else is a value this app never wrote, and it must not be turned into a silent jump to the TV tuner. */
             var num = String(hd.input), got = null;
