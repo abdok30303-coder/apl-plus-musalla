@@ -1830,6 +1830,8 @@ window.APL_LANG_AR_EXTRA = {
     "picture": "صورة",
     "KB": "ك.ب",
     "none": "مفيش",
+    "• Alert engine: running (pid {p})": "• محرك التنبيهات: شغال (pid {p})",
+    "• Alert probe: the daemon's log could not be read": "• قياس التنبيه: تعذّرت قراءة لوج الديمون",
     "starting (the port is not open yet)": "بيبدأ — البورت لسه مفتحش",
     "failed": "فشل",
     "the words never reached the card": "الكلام ماوصلش للكارت",

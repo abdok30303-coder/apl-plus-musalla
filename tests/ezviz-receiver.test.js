@@ -31,6 +31,7 @@ block = block
 var posted = [];
 var slowMs = 0;          /* how long the card takes on this screen (his: 20-30 s) */
 var ctx = {
+    APL_EZ_IMG_EXTRA_MS: 50,     /* v8.9.335: the picture's cleanup timer, short enough to test */
     setTimeout: setTimeout,
     require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,
     setInterval: setInterval, clearInterval: clearInterval, console: console,
@@ -44,8 +45,8 @@ var ctx = {
     }
 };
 ctx.global = ctx;
-vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};this.ezClearTokens=function(){ezMemTokens=[];};this.ezMdnsAnswer=ezMdnsAnswer;this.ezResetPairGuard=function(){ezPairFails={};ezPairWrongN=0;ezPairWrongCode='';};this.ezResetPairMinute=function(){ezPairFails={};};", ctx);
-var api = { ezMdnsAnswer: ctx.ezMdnsAnswer, ezResetPairGuard: ctx.ezResetPairGuard, ezResetPairMinute: ctx.ezResetPairMinute, ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezClearTokens: ctx.ezClearTokens, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
+vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};this.ezClearTokens=function(){ezMemTokens=[];};this.ezMdnsAnswer=ezMdnsAnswer;this.ezResetPairGuard=function(){ezPairFails={};ezPairWrongN=0;ezPairWrongCode='';};this.ezResetPairMinute=function(){ezPairFails={};};this.ezFetchImage=ezFetchImage;this.ezFetchAllowed=ezFetchAllowed;", ctx);
+var api = { ezFetchImage: ctx.ezFetchImage, ezFetchAllowed: ctx.ezFetchAllowed, ezMdnsAnswer: ctx.ezMdnsAnswer, ezResetPairGuard: ctx.ezResetPairGuard, ezResetPairMinute: ctx.ezResetPairMinute, ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezClearTokens: ctx.ezClearTokens, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
 
 var PORT = 18831 + Math.floor(Math.random() * 200);
 var code = "123456";
@@ -245,10 +246,44 @@ function signed(token, body, ts, nonce) {
     var cool = await post("/notify", body5, signed(token, body5));
     check("inside the cooldown the card is merged, not drawn", cool.status === 200 && /"suppressed":true/.test(cool.body), cool.body);
 
+    /* v8.9.334: two windows, and they do different things.
+       gap = minutes: a motion inside it is DROPPED - not counted, not shown late.
+       cooldown = the older merge window: a motion inside it is folded into the next card's (+N). */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    posted.length = 0;
+    var gapB1 = JSON.stringify({ camera: "door", text: "gap one" });
+    var gapR1 = await post("/notify", gapB1, signed(token, gapB1));
+    check("with no gap the card shows at once", gapR1.status === 200 && /"accepted":true/.test(gapR1.body), gapR1.body);
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 300, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    var gapB2 = JSON.stringify({ camera: "door", text: "gap two" });
+    var gapR2 = await post("/notify", gapB2, signed(token, gapB2));
+    check("a motion inside a five-minute gap is dropped, not merged", gapR2.status === 200 && /"dropped":true/.test(gapR2.body) && /"why":"gap"/.test(gapR2.body), gapR2.body);
+    check("and no card was posted for it", posted.length === 1, String(posted.length));
+    check("and the drop is counted apart from the merges", api.ezStatus().gapDrops === 1, String(api.ezStatus().gapDrops));
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 1, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 1200));
+    var gapB3 = JSON.stringify({ camera: "door", text: "after the gap" });
+    var gapR3 = await post("/notify", gapB3, signed(token, gapB3));
+    check("the first motion after the gap ended shows", gapR3.status === 200 && /"accepted":true/.test(gapR3.body), gapR3.body);
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 1, gap: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 1300));
+    var mergeB1 = JSON.stringify({ camera: "door", text: "merge one" });
+    var mergeR1 = await post("/notify", mergeB1, signed(token, mergeB1));
+    check("the merge window still shows the first card", mergeR1.status === 200 && /"accepted":true/.test(mergeR1.body), mergeR1.body);
+    var mergeB2 = JSON.stringify({ camera: "door", text: "merge two" });
+    var mergeR2 = await post("/notify", mergeB2, signed(token, mergeB2));
+    check("and a motion inside the merge window is merged, not dropped", mergeR2.status === 200 && /"suppressed":true/.test(mergeR2.body), mergeR2.body);
+
     // a picture: the cooldown is off here, so this card is about the picture and nothing else
     var jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 7)]);
     writeCfg({
-        enabled: true, port: PORT, hide: 8, cooldown: 0, image: true, code: code, codeExp: Date.now() + 60000
+        enabled: true, port: PORT, hide: 1, cooldown: 0, image: true, code: code, codeExp: Date.now() + 60000
     });
     posted.length = 0;
     var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
@@ -256,6 +291,34 @@ function signed(token, body, ts, nonce) {
     check("a picture notification is accepted", pic.status === 200, pic.body);
     check("the picture is written whole for the viewer", fs.existsSync(path.join(dir, "cam.jpg")) && fs.statSync(path.join(dir, "cam.jpg")).size === jpeg.length, "size " + (fs.existsSync(path.join(dir, "cam.jpg")) ? fs.statSync(path.join(dir, "cam.jpg")).size : "missing") + "/" + jpeg.length);
     check("the card points at that picture", (posted[0] || "").indexOf("EZ_I=" + Buffer.from(path.join(dir, "cam.jpg"), "utf8").toString("base64")) > 0, (posted[0] || "").slice(0, 200));
+    /* v8.9.335: the source picture is root's alone, and it does not stay in /tmp */
+    var imgMode = (fs.statSync(path.join(dir, "cam.jpg")).mode & 0o777).toString(8);
+    check("the source picture is 0600, not world-readable", imgMode === "600", imgMode);
+
+    /* v8.9.334: a link is fetched only from the phone that sent the request. Without this a paired
+       phone could make the TV GET its own loopback or any device on the Wi-Fi. */
+    check("the sender's own address is allowed", api.ezFetchAllowed("http://192.168.1.50:8080/cam.jpg", "192.168.1.50") === "192.168.1.50");
+    check("and the same address written as an IPv4-mapped IPv6 is allowed too",
+        api.ezFetchAllowed("http://192.168.1.50/cam.jpg", "::ffff:192.168.1.50") === "192.168.1.50");
+    check("loopback is refused even when the sender is on loopback",
+        api.ezFetchAllowed("http://127.0.0.1:8080/cam.jpg", "127.0.0.1") === "" &&
+        api.ezFetchAllowed("http://localhost/cam.jpg", "::1") === "");
+    check("another device on the network is refused",
+        api.ezFetchAllowed("http://192.168.1.1/cam.jpg", "192.168.1.50") === "");
+    var refused = await new Promise(function (ok) { api.ezFetchImage("http://127.0.0.1:" + PORT + "/x.jpg", "192.168.1.50", function (okF, info) { ok({ okF: okF, info: String(info || "") }); }); });
+    check("a loopback link is not fetched at all", refused.okF === false && /refused/.test(refused.info), JSON.stringify(refused));
+    await new Promise(r => setTimeout(r, 1400));
+    check("and it is deleted once the card has had its time", !fs.existsSync(path.join(dir, "cam.jpg")), "still there");
+
+    /* v8.9.335: a card script killed before its own cleanup leaves files; the tick sweeps them */
+    var stale = "/tmp/apl-ez-noti.gv";
+    fs.writeFileSync(stale, "x");
+    var old2 = Date.now() / 1000 - 3600;
+    fs.utimesSync(stale, old2, old2);
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 120));
+    check("an old leftover from a killed script is swept on the tick", !fs.existsSync(stale), "still there");
+
 
     // a picture that is not a JPEG is ignored
     posted.length = 0;

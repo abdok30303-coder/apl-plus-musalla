@@ -377,7 +377,29 @@
     var lastCfgJson = "";
 
     function prefBool(k) { return !!sys.pref(k); }
-    function prefNum(k, d) { var v = parseInt(sys.pref(k), 10); return v > 0 ? v : d; }
+    /* v8.9.335: 0 is a real choice for the windows - "no gap" and a merge window that is off - so
+       only an absent or unreadable value falls back to the default. Before this, prefNum answered
+       the default for every value <= 0, and the owner's "no gap" never left the settings screen. */
+    function prefNum(k, d) {
+        var raw = sys.pref(k);
+        if (raw === undefined || raw === null || raw === "") return d;
+        var v = parseInt(raw, 10);
+        return isFinite(v) && v >= 0 ? v : d;
+    }
+    /* a port is the one number where 0 is not an answer */
+    function prefPort(k, d) { var v = prefNum(k, d); return v >= 1024 && v <= 65535 ? v : d; }
+    /* v8.9.334: the gap between cards is chosen in MINUTES (5/10/15/20/30, or none) and handed to
+       the receiver in seconds, the unit it has always used. 0 is a real choice here, so prefNum -
+       which treats 0 as "unset" - cannot be used. */
+    function gapSeconds() {
+        /* v8.9.334: the gap is a SECOND, longer window and it starts at "none" so nothing changes
+           until the owner picks one. 0 is a real choice, so prefNum (0 = unset) cannot be used. */
+        var raw = sys.pref("ezvizGap");
+        if (raw === undefined || raw === null || raw === "") return 0;
+        var m = parseInt(raw, 10);
+        if (!isFinite(m) || m < 0) return 0;
+        return Math.min(30, m) * 60;
+    }
     function storedCode() {
         try {
             var c = global.localStorage.getItem("apl.ezvCode") || "", e = parseInt(global.localStorage.getItem("apl.ezvCodeExp"), 10) || 0;
@@ -388,11 +410,14 @@
         var c = storedCode();
         return {
             enabled: prefBool("ezvizOn"),
-            port: prefNum("ezvizPort", 8931),
+            port: prefPort("ezvizPort", 8931),
             hide: prefNum("ezvizHide", 10),
-            cooldown: prefNum("ezvizCool", 30),
+            cooldown: prefNum("ezvizCool", 30),     /* the merge window, unchanged in meaning */
+            gap: gapSeconds(),                      /* the drop window, in seconds, 0 = none */
             image: prefBool("ezvizImg"),
-            imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "inline"); return /^(path|inline|native)$/.test(m) ? m : "inline"; })(),
+            /* v8.9.334: the default is the documented path, not a data URI - the app was writing
+               "inline" here and overriding the default that 329 fixed in the bridge. */
+            imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "path"); return /^(path|inline|native)$/.test(m) ? m : "path"; })(),
             sound: false,     /* v8.9.329: a camera card is silent, always */
             vib: prefBool("ezvizVib"),
             code: c.code,
@@ -419,7 +444,7 @@
         return hex;
     }
 
-    function localPort() { return prefNum("ezvizPort", 8931); }
+    function localPort() { return prefPort("ezvizPort", 8931); }
 
     /* POST the settings straight to the receiver on this screen. No shell, no Vetro, no waiting:
        this is the route that failed with "EZ_WAIT=no answer within 20 s" (his 8.9.298 report). */
@@ -694,7 +719,7 @@
     /* The TV's own address, as one line anyone can read from across the room. An address that
        could not be read is said in words, never left blank: the phone cannot pair with nothing. */
     function addressLine(addr) {
-        return t("TV address") + ": " + (addr ? addr + ":" + prefNum("ezvizPort", 8931) : t("not connected to the network"));
+        return t("TV address") + ": " + (addr ? addr + ":" + prefPort("ezvizPort", 8931) : t("not connected to the network"));
     }
 
     /* Copying is offered only where the screen has a clipboard; otherwise the line above is
@@ -721,7 +746,7 @@
     function adoptPort(st) {
         try {
             var p = st && st.ezviz && parseInt(st.ezviz.port, 10);
-            if (p >= 1024 && p <= 65535 && p !== prefNum("ezvizPort", 8931)) {
+            if (p >= 1024 && p <= 65535 && p !== prefPort("ezvizPort", 8931)) {
                 try { sys.setPref("ezvizPort", String(p)); } catch (e) {}
                 lastCfgJson = "";
             }
@@ -819,7 +844,7 @@
 
     function pageCheck() {
         return new Promise(function (done) {
-            var port = prefNum("ezvizPort", 8931), xhr;
+            var port = prefPort("ezvizPort", 8931), xhr;
             try {
                 xhr = new global.XMLHttpRequest();
                 xhr.open("GET", "http://127.0.0.1:" + port + "/page-status", true);
@@ -837,7 +862,7 @@
     }
 
     function pageStart() {
-        var port = prefNum("ezvizPort", 8931);
+        var port = prefPort("ezvizPort", 8931);
         var roots = ROOTS.join(",");
         var cfgPath = CFG_PATH;
         var script = "d=" + PAGE_DIR + "; mkdir -p $d 2>/dev/null; " +
@@ -865,7 +890,7 @@
     var ROOT_DIR = "/tmp/apl-ez-root", receiverMode = "", rootStartedAt = 0, lastWhy = "";
 
     function startRoot(force) {
-        var port = prefNum("ezvizPort", 8931);
+        var port = prefPort("ezvizPort", 8931);
         /* His 8.9.296 report: dozens of receivers alive at once, one holding the port and the
            rest half-dead, so the phone kept landing on a process that never answered. One
            receiver, one pid file, and never a second start while the first is alive. */
@@ -917,7 +942,7 @@
 
     /* Which receiver answers on the port right now: "page" (python), "root" (node), or "". */
     function receiverProbe() {
-        var port = prefNum("ezvizPort", 8931);
+        var port = prefPort("ezvizPort", 8931);
         return pageCheck().then(function (pageUp) {
             if (pageUp) return "page";
             return new Promise(function (done) {
@@ -1104,7 +1129,7 @@
     /* What is on the port: an answer, nothing, or something that took the connection and stayed
        silent (a dead process's socket). */
     function portState() {
-        var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931);
+        var ar = APL.lang === "ar", port = prefPort("ezvizPort", 8931);
         return new Promise(function (done) {
             try {
                 var x = new global.XMLHttpRequest();
@@ -1174,7 +1199,7 @@
        memory, so the receiver clears both; this side only asks, over the loopback, and reports what
        it answered. Read-only for everything else: no settings are touched. */
     function unpairAll() {
-        var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931);
+        var ar = APL.lang === "ar", port = prefPort("ezvizPort", 8931);
         function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
         return new Promise(function (done) {
             try {
@@ -1374,7 +1399,7 @@
     try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {}
 
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
-                  diagnose: diagnose, unpairAll: unpairAll, recent: recent, recentText: recentText, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
+                  diagnose: diagnose, unpairAll: unpairAll, recent: recent, recentText: recentText, settings: settings, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
                   stateText: function () { return lastStateText; },

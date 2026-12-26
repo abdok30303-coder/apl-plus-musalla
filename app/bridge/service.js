@@ -975,6 +975,34 @@ var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0, ez
 var ezPairFails = {}, ezPairWrongN = 0, ezPairWrongCode = "";
 var ezLastResult = { at: 0, ok: false, note: "" };
 var ezCount = 0;
+var ezGapDrops = 0;      /* v8.9.334: motions dropped inside the gap, not merged */
+var ezImgStamp = 0;      /* v8.9.335: which write the cleanup timer belongs to */
+var IMG_KEEP_EXTRA_MS = Number((typeof global !== "undefined" && global && global.APL_EZ_IMG_EXTRA_MS) || 0) || 3000;
+
+/* The picture is deleted once the card has had its time on screen. A newer card moves the stamp,
+   so an older timer never deletes the picture of a card that is still up. */
+/* v8.9.335: a card script killed before its own cleanup leaves its files behind. They are swept
+   here, on the tick, and only when they are old enough that no card can be using them. */
+var EZ_TMP = ["/tmp/apl-ez-noti.raw", "/tmp/apl-ez-noti.gv", "/tmp/apl-ez-noti.out", "/tmp/apl-ez-noti.vout",
+              "/tmp/apl-ez-noti.try", "/tmp/apl-ez-post.sh", "/tmp/apl-ez-noti.sres"];
+function ezSweepTmp() {
+    var now = Date.now();
+    for (var i = 0; i < EZ_TMP.length; i++) {
+        try {
+            var st = fs.statSync(EZ_TMP[i]);
+            if (now - st.mtimeMs > 600000) { fs.unlinkSync(EZ_TMP[i]); ezNote(true, "swept " + EZ_TMP[i]); }
+        } catch (e) {}
+    }
+}
+
+function ezImgCleanup(hideSec) {
+    var mine = ezImgStamp;
+    var wait = (Math.max(1, parseInt(hideSec, 10) || 10) * 1000) + IMG_KEEP_EXTRA_MS;
+    setTimeout(function () {
+        if (mine !== ezImgStamp) return;
+        try { fs.unlinkSync(EZ_IMG); } catch (e) {}
+    }, wait);
+}
 /* v8.9.327: what arrived, last eight. The card is drawn by the TV's own service, so the only way
    to see from the screen whether the phone sent a picture, whether the words reached the card, and
    which bundle layout was posted is to keep what was received next to what the card was built with. */
@@ -1096,9 +1124,31 @@ function ezSilentWav() {
 /* v8.9.327: a picture that arrives as a link instead of bytes. The TV fetches it itself, with a
    short timeout and a size cap, and the answer is written down either way - "it failed with 403"
    is the fact that says whether the camera app's link needs a token or had already expired. */
-function ezFetchImage(url, cb) {
+/* v8.9.334: the link is fetched only when its host is the phone that sent this request. Before this
+   any paired phone could make the TV GET any address at all - its own loopback, the router's admin
+   page, another device on the Wi-Fi - and the answer was written into the receive log. */
+function ezFetchHostIp(ip) {
+    var s = String(ip || "").trim().toLowerCase();
+    if (s.indexOf("::ffff:") === 0) s = s.slice(7);
+    if (!s || s === "::1" || s === "0.0.0.0" || s === "localhost") return "";
+    if (/^127\./.test(s)) return "";        /* the TV talking to itself is never the phone's picture */
+    return s;
+}
+function ezFetchAllowed(url, senderIp) {
+    var host = "";
+    try { host = String(require("url").parse(String(url || "")).hostname || ""); } catch (eP) { return ""; }
+    host = host.replace(/^\[|\]$/g, "").toLowerCase();
+    var want = ezFetchHostIp(senderIp);
+    if (!host || !want) return "";
+    if (/^127\./.test(host) || host === "::1" || host === "localhost" || host === "0.0.0.0") return "";
+    return host === want ? host : "";
+}
+
+function ezFetchImage(url, senderIp, cb) {
     var fin = false;
     function done(ok, info, buf) { if (fin) return; fin = true; cb(ok, info, buf); }
+    var allowed = ezFetchAllowed(url, senderIp);
+    if (!allowed) { done(false, "refused: host is not the sender (" + String(senderIp || "?") + ")"); return; }
     try {
         var mod = null;
         try { mod = /^https:/i.test(url) ? require("https") : require("http"); } catch (eM) { mod = require("http"); }
@@ -1385,6 +1435,17 @@ function ezHandleInner(req, res) {
         var msg;
         try { msg = JSON.parse(body); } catch (e) { ezReply(res, 400, { ok: false }); return; }
         var cfg2 = ezReadCfg() || {};
+        /* Two windows, both measured from the last card that was really shown:
+           - gap (v8.9.334): minutes. A motion inside it is DROPPED - not counted, not shown late.
+           - cooldown: the older, short merge window. A motion inside it is folded into the next
+             card's "(+N)", so nothing is lost silently. The gap is checked first. */
+        var gapMs = Math.max(0, parseInt(cfg2.gap, 10) || 0) * 1000;
+        if (gapMs && now - ezLast < gapMs) {
+            ezGapDrops++;
+            ezNote(true, "dropped inside the gap (" + Math.round((now - ezLast) / 1000) + "s of " + (gapMs / 1000) + "s)");
+            ezReply(res, 200, { ok: true, dropped: true, why: "gap" });
+            return;
+        }
         var cool = Math.max(0, parseInt(cfg2.cooldown, 10) || 0) * 1000;
         if (cool && now - ezLast < cool) {
             ezSuppressed++;
@@ -1410,7 +1471,10 @@ function ezHandleInner(req, res) {
                 var buf = Buffer.from(msg.image, "base64");
                 if (buf.length > 120 && buf.length <= 400000 && buf[0] === 0xFF && buf[1] === 0xD8) {
                     fs.writeFileSync(EZ_IMG, buf);
-                    try { fs.chmodSync(EZ_IMG, 420); } catch (e1) {}
+                    /* v8.9.335: only root reads this file (the card script copies it), so it is 0600
+                       and it is deleted when the card has had its time - it used to stay in /tmp. */
+                    try { fs.chmodSync(EZ_IMG, 384); } catch (e1) {}
+                    ezImgStamp++;
                     /* v8.9.333: the path is handed to the card only when the file is really there
                        and whole. A path to nothing draws an empty box - which is what "an empty
                        card" was - so it is checked here and again by the card script. */
@@ -1470,15 +1534,17 @@ function ezHandleInner(req, res) {
                     else if (gv2("EZ_TITLE_LEN") === "0" && gv2("EZ_MSG_LEN") === "0") recR.why = "the words never reached the card";
                 } catch (eR) {}
             }, msg && msg.sound === true);
+            if (iconPath) ezImgCleanup(cfg2.hide);
         }
         if (imgKind === "url") {
             /* answer the phone first, then fetch and draw: a link that takes seconds must not hold the reply */
-            ezFetchImage(imgUrl, function (okF, info, buf) {
+            ezFetchImage(imgUrl, (req.socket && req.socket.remoteAddress) || "", function (okF, info, buf) {
                 recR.imgFetch = String(info || "").slice(0, 60);
                 if (okF && buf && buf.length > 120 && buf[0] === 0xFF && buf[1] === 0xD8) {
                     try {
                         fs.writeFileSync(EZ_IMG, buf);
-                        try { fs.chmodSync(EZ_IMG, 420); } catch (e1b) {}
+                        try { fs.chmodSync(EZ_IMG, 384); } catch (e1b) {}
+                        ezImgStamp++;
                         recR.imgMode = (ezCfg && String(ezCfg.imageMode)) || "inline";
                         postNow(EZ_IMG, buf.length, "stored from the link");
                     } catch (e5) { postNow("", 0, "the link answered but the file could not be written"); }
@@ -1698,6 +1764,7 @@ function ezStop() {
 }
 /* Read the launcher's settings and follow them. Cheap: one small file every 15 s. */
 function ezTick() {
+    try { ezSweepTmp(); } catch (eSw) {}
     var cfg = ezMemCfg || ezReadCfg();
     ezCfg = cfg;
     if (!cfg || !cfg.enabled) { if (ezServer) { ezStop(); ezNote(true, "stopped"); } return; }
@@ -1718,7 +1785,7 @@ function ezStatus() {
         enabled: !!(ezCfg && ezCfg.enabled),
         cfgPresent: !!ezCfg, why: why, bindError: ezBindError,
         paired: ezReadTokens().length,
-        count: ezCount, last: ezLastResult, recent: ezRecent.slice(-8)
+        count: ezCount, gapDrops: ezGapDrops, last: ezLastResult, recent: ezRecent.slice(-8)
     };
 }
 

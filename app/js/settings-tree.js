@@ -1665,8 +1665,8 @@
                                        (sys.bridge ? sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
                                            var o = null;
                                            try { o = JSON.parse(String((r && (r.body || r.text)) || "{}")); } catch (e) { o = null; }
-                                           return { lines: (o && o.alertProbe) || [], path: (o && o.alertProbePath) || "", boots: (o && o.boots) || [] };
-                                       }, function () { return { lines: [], path: "" }; }) : Promise.resolve({ lines: [], path: "" }))]).then(function (both) {
+                                           return { lines: (o && o.alertProbe) || [], path: (o && o.alertProbePath) || "", boots: (o && o.boots) || [], failed: !o };
+                                       }, function () { return { lines: [], path: "", boots: [], failed: true }; }) : Promise.resolve({ lines: [], path: "", boots: [], failed: true }))]).then(function (both) {
                             var st = both[0], soundsGood = !!both[1], route = both[2];
                             var probeLog = (both[3] && both[3].lines) || [], probePath = (both[3] && both[3].path) || "";
                             var boots = (both[3] && both[3].boots) || [];
@@ -1696,6 +1696,7 @@
                                 var out = "";
                                 /* v8.9.319: the screen shows what the daemon wrote; it does not read the screen itself. */
                                 var pl = probeLog.length ? String(probeLog[probeLog.length - 1]) : "";
+                            var probeFailed = !!(both[3] && both[3].failed);
                                 /* v8.9.323: the last start the app reported, and how it thinks it was started */
                                 if (boots.length) {
                                     var bl = boots[boots.length - 1], bt = "";
@@ -1704,7 +1705,10 @@
                                     var kt = (APL.prayerAlert && APL.prayerAlert.bootKindText) ? APL.prayerAlert.bootKindText(bl.kind) : String(bl.kind || "?");
                                     out += APL.t("• Last launcher start: {k} at {t}", { k: kt, t: bt }) + "\n";
                                 }
-                                if (!pl) out += APL.t("• Alert probe: no line from the daemon yet") + "\n";
+                                /* v8.9.335: a bridge that could not be read is a different fact from a
+                                   daemon that has written nothing. Both said "no line" before. */
+                                if (probeFailed) out += APL.t("• Alert probe: the daemon's log could not be read") + "\n";
+                                else if (!pl) out += APL.t("• Alert probe: no line from the daemon yet") + "\n";
                                 if (pl) {
                                     var t0 = "", rest = pl;
                                     var sp = pl.indexOf(" ");
@@ -1756,7 +1760,10 @@
                                       (al && al.last ? APL.t("Last alert: {k} · was playing: {p} · resumed after: {r}", { k: alertName(al.last.key),
                                           p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(SEP) : APL.t("nothing"),
                                           r: (al.last.resumed && al.last.resumed.length) ? al.last.resumed.map(srcName).join(SEP) : APL.t("nothing") }) + "\n" : "") +
-                                      APL.t("• Alert Engine Status: Standby (Active 24/7)") + "\n" +
+                                      /* v8.9.335: no status without a measurement. "Standby (24/7)" was a
+                                         sentence printed whether or not anything was running; the keeper's
+                                         own pid says the same thing and can be checked. */
+                                      (st && st.keeper ? APL.t("• Alert engine: running (pid {p})", { p: String(st.keeper) }) + "\n" : "") +
                                       probeLines() +
                                       APL.t("• HDMI Audio Route: Recovers automatically on switch") +
                                       /* a system value keeps its own line: never inside an Arabic sentence */
@@ -1955,12 +1962,28 @@
                             [20, APL.lang === "ar" ? "٢٠ ثانية" : TX("20 seconds")],
                             [30, APL.lang === "ar" ? "٣٠ ثانية" : TX("30 seconds")]
                         ], APL.lang === "ar" ? "المدة التي يبقى فيها الإشعار على الشاشة." : TX("How long the notification stays on screen.")),
-                        choice(APL.lang === "ar" ? "فترة الانتظار بين الإشعارات" : TX("Minimum time between notifications"), "ezvizCool", [
+                        /* The two windows are different things and both stay:
+                           - "merging": a short window (seconds) where a burst becomes ONE card that
+                             says how many others came with it ("(+3)"). It never loses a motion
+                             silently; it folds it into the next card's count.
+                           - "the gap": minutes. A motion inside it is DROPPED - not counted, not shown
+                             late - and the first motion after it is the one that shows.
+                           Keeping them as one setting would have changed the meaning of a row the
+                           owner already uses, so they are two rows with two explanations. */
+                        choice(APL.lang === "ar" ? "دمج الإشعارات المتقاربة" : TX("Merge close notifications"), "ezvizCool", [
                             [15, APL.lang === "ar" ? "١٥ ثانية" : TX("15 seconds")],
                             [30, APL.lang === "ar" ? "٣٠ ثانية" : TX("30 seconds")],
                             [60, APL.lang === "ar" ? "دقيقة واحدة" : TX("1 minute")],
                             [120, APL.lang === "ar" ? "دقيقتان" : TX("2 minutes")]
-                        ], APL.lang === "ar" ? "خلال هذه الفترة تُدمج الإشعارات: يظهر الأخير ومعه عدد الإشعارات الأخرى." : TX("Inside this window notifications are merged: the latest one is shown with a count of the rest.")),
+                        ], APL.lang === "ar" ? "خلال هذه الفترة تُدمج الإشعارات: يظهر الأخير ومعه عدد الإشعارات الأخرى، فمفيش حركة بتضيع." : TX("Inside this window notifications are merged: the latest one is shown with a count of the rest, so no motion is lost.")),
+                        choice(APL.lang === "ar" ? "الفاصل بين الإشعارات" : TX("Gap between notifications"), "ezvizGap", [
+                            [0, APL.lang === "ar" ? "بدون فاصل" : TX("No gap")],
+                            [5, APL.lang === "ar" ? "٥ دقائق" : TX("5 minutes")],
+                            [10, APL.lang === "ar" ? "١٠ دقائق" : TX("10 minutes")],
+                            [15, APL.lang === "ar" ? "١٥ دقيقة" : TX("15 minutes")],
+                            [20, APL.lang === "ar" ? "٢٠ دقيقة" : TX("20 minutes")],
+                            [30, APL.lang === "ar" ? "٣٠ دقيقة" : TX("30 minutes")]
+                        ], APL.lang === "ar" ? "أي حركة جوه الفاصل بتتلغي ومابتظهرش متأخرة، وأول حركة بعده هي اللي بتظهر. الإعداد لكل الكاميرات، ولو الفاصل خلص والإشعار لسه على الشاشة الجديد يظهر عادي." : TX("A motion inside the gap is dropped, never shown late; the first one after it is the one that shows. One setting for every camera, and a card that is still on screen does not block the next one.")),
                         toggle(APL.lang === "ar" ? "اهتزاز الموبايل" : TX("Phone vibration"), "ezvizVib",
                             APL.lang === "ar" ? "اهتزاز الموبايل عند وصول الإشعار، إذا كان يدعمه. معطّل افتراضيًا." : TX("The phone vibrates with the notification when it is supported. Off by default.")),
                         choice(APL.lang === "ar" ? "طريقة الصورة" : TX("Picture method"), "ezvizImgMode",

@@ -119,12 +119,16 @@ BEGIN {
         print "EZ_IMG_BYTES=" (img == "" ? 0 : length(img))
     }
 
+    # v8.9.335: these files carry the card's picture and text. Only this script needs them, so they
+    # are 0600 from the moment they exist - not whatever the umask happens to be.
+    system("chmod 600 " raw " 2>/dev/null")
     printf "<{1: <0>, 2: <1>, 3: <-1>, 4: <0>, 5: <0>, 6: <'%s'>, 7: <'%s'>, " \
            "30: <'%s'>, 34: <'%s'>, 36: <-1>, 39: <-1>, 42: <-1>, 46: <%d>, 47: <%d>, 49: <17>, " \
            "53: <'%s'>, 57: <%d>, 58: <%d>, 59: <0>, 60: <0>, 61: <0>, 62: <0>, " \
            "63: <%d>, 64: <%d>, 65: <0>, 66: <0>, 67: <1>, 68: <0>, 69: <0>, 70: <0>, 71: <5001>}>", \
            pkg, appid, text, img, now, now, label, snd, vib, hide, hide > gv
     close(gv)
+    system("chmod 600 " gv " 2>/dev/null")
 
     print "EZ_PKG=" pkg
     print "EZ_APP=" appid
@@ -205,6 +209,12 @@ BEGIN {
     print "EZ_DLOG=" oneLine(system1("command -v dlogutil >/dev/null 2>&1 && dlogutil -d 2>/dev/null | grep -i noti | tail -n 6"))
 
     system("rm -f " raw " " gv " " out " " vout " " tr)
+}
+
+# v8.9.335: whatever way this script ends - including an early exit - its own files go with it.
+# (A kill -9 cannot be caught here; the launcher's receiver sweeps what is older than a few minutes.)
+END {
+    system("rm -f /tmp/apl-ez-noti.raw /tmp/apl-ez-noti.gv /tmp/apl-ez-noti.out /tmp/apl-ez-noti.vout /tmp/apl-ez-noti.try /tmp/apl-ez-post.sh /tmp/apl-ez-noti.sres 2>/dev/null")
 }
 
 # One label candidate, once.

@@ -33,7 +33,11 @@ function load(opts) {
             alert: function (o) { alerts.push(o); },
             toast: function () {},
             sys: {
-                pref: function (k) { return (opts.prefs && opts.prefs[k]) || null; },
+                pref: function (k) {
+                    /* v8.9.334: 0 is a real choice (no gap), so a stored 0 must not read as "unset" */
+                    var pr = opts.prefs || {};
+                    return Object.prototype.hasOwnProperty.call(pr, k) ? pr[k] : null;
+                },
                 setPref: function () {},
                 exec: function () { return Promise.resolve({ output: "python3=/usr/bin/python3 httpd=- nc=/bin/nc busybox=/bin/busybox " }); },
                 bridge: opts.bridge,
@@ -195,6 +199,24 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
     await tick(); await tick();
     var msgF = String((failedBind.alerts[0] && failedBind.alerts[0].message) || "");
     check("a failed bind says so, with its reason", /failed: EADDRINUSE/.test(msgF), msgF);
+
+    /* v8.9.334: the gap is chosen in minutes and handed to the receiver in seconds */
+    var base = { apps: [{ id: "APLMusalla.Bridge" }], launch: function (ok) { ok(); }, trusted: function () { return {}; }, plain: function () { return {}; }, bridge: body({}) };
+    function withPrefs(pr) { var o = {}; for (var k in base) o[k] = base[k]; o.prefs = pr; return load(o); }
+    check("ten minutes becomes a 600-second gap", withPrefs({ ezvizGap: "10" }).APL.ezviz.settings().gap === 600, String(withPrefs({ ezvizGap: "10" }).APL.ezviz.settings().gap));
+    check("no gap is a real choice, not an unset one", withPrefs({ ezvizGap: 0 }).APL.ezviz.settings().gap === 0, String(withPrefs({ ezvizGap: 0 }).APL.ezviz.settings().gap));
+    check("and with nothing chosen there is no gap, so nothing changes by itself", withPrefs({}).APL.ezviz.settings().gap === 0, String(withPrefs({}).APL.ezviz.settings().gap));
+    check("the merge window keeps its own key and its own seconds", withPrefs({ ezvizCool: 60 }).APL.ezviz.settings().cooldown === 60, String(withPrefs({ ezvizCool: 60 }).APL.ezviz.settings().cooldown));
+    check("and its default is still 30 seconds", withPrefs({}).APL.ezviz.settings().cooldown === 30, String(withPrefs({}).APL.ezviz.settings().cooldown));
+    /* v8.9.335: 0 is a real answer for the windows. prefNum used to return the default for any
+       value <= 0, so "no gap" from the settings screen never reached the receiver. */
+    check("a merge window of 0 is kept, not replaced by the default", withPrefs({ ezvizCool: 0 }).APL.ezviz.settings().cooldown === 0, String(withPrefs({ ezvizCool: 0 }).APL.ezviz.settings().cooldown));
+    check("and 0 written as a string is kept too", withPrefs({ ezvizCool: "0" }).APL.ezviz.settings().cooldown === 0, String(withPrefs({ ezvizCool: "0" }).APL.ezviz.settings().cooldown));
+    check("an absent value still takes the default", withPrefs({}).APL.ezviz.settings().cooldown === 30, String(withPrefs({}).APL.ezviz.settings().cooldown));
+    check("a port of 0 is not an answer and falls back", withPrefs({ ezvizPort: 0 }).APL.ezviz.settings().port === 8931, String(withPrefs({ ezvizPort: 0 }).APL.ezviz.settings().port));
+    check("a real port still passes", withPrefs({ ezvizPort: 8944 }).APL.ezviz.settings().port === 8944, String(withPrefs({ ezvizPort: 8944 }).APL.ezviz.settings().port));
+    check("the picture mode default is the documented path", withPrefs({}).APL.ezviz.settings().imageMode === "path", withPrefs({}).APL.ezviz.settings().imageMode);
+    check("and it can still be switched to inline", withPrefs({ ezvizImgMode: "inline" }).APL.ezviz.settings().imageMode === "inline", withPrefs({ ezvizImgMode: "inline" }).APL.ezviz.settings().imageMode);
 
     console.log((fail ? "FAIL " : "") + "ezviz-diagnose: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);

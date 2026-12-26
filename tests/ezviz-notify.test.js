@@ -157,6 +157,12 @@ const out8 = run(d8, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(iconSrc), EZ_IM
 const gv8 = fs.readFileSync(path.join(d8, "gv.txt"), "utf8");
 check("an existing picture is copied and its path is what the card carries", /34: <'[^']{20,}'>/.test(gv8) && field(out8, "EZ_ICON") === "/tmp/apl-ez-icon.jpg", field(out8, "EZ_ICON"));
 check("and the copy's own label is reported", /EZ_ICON_SMACK=/.test(out8), field(out8, "EZ_ICON_SMACK"));
+check("the card script leaves no bundle or output file behind", !fs.existsSync("/tmp/apl-ez-noti.raw") && !fs.existsSync("/tmp/apl-ez-noti.gv"), "leftover");
+check("and it makes them private before it uses them", /chmod 600 " raw/.test(fs.readFileSync(AWK, "utf8")) && /chmod 600 " gv/.test(fs.readFileSync(AWK, "utf8")), "no chmod 600");
+/* v8.9.334: the icon copy stays 0644 on purpose - the viewer is a separate process and reads it
+   from /tmp; at 0600 it cannot open it and the card loses its picture. The camera picture and the
+   raw card files are private instead. */
+check("the icon copy stays readable by the viewer (0644)", /chmod 644 " tmp/.test(fs.readFileSync(AWK, "utf8")), "icon mode");
 const d9 = sandbox("(32,)");
 const out9 = run(d9, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc("/tmp/apl-ez-missing-" + Date.now() + ".jpg"), EZ_IMGMODE: "path" });
 const gv9 = fs.readFileSync(path.join(d9, "gv.txt"), "utf8");
