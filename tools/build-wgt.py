@@ -154,6 +154,18 @@ def main():
     mv = _manifest_version()
     if mv != version:
         sys.exit("build-wgt: js/build.js version %r does not match config.xml %r - the TV installer would refuse the package (wrong-version-in-package)" % (mv, version))
+    # v8.9.324: the daemon text the TV actually runs is the copy embedded in the launcher, not
+    # app/background/daemon.sh. That copy drifted unnoticed from 8.9.319 to 8.9.322, so every
+    # daemon change in those builds never reached the TV. The build now refuses to package a
+    # launcher whose embedded daemon is not the current daemon.sh (tools/check-daemon-embed.py --fix
+    # rewrites it, then rebuild the bundle with tools/make-bundle.py).
+    emb = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "check-daemon-embed.py")],
+                         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if emb.returncode != 0:
+        sys.exit("build-wgt: the embedded daemon does not match app/background/daemon.sh, "
+                 "so the TV would run an old daemon - run\n"
+                 "  python3 tools/check-daemon-embed.py --fix && python3 tools/make-bundle.py\n"
+                 "and build again.\n%s" % (emb.stdout or "").strip())
     if not os.path.isfile(os.path.join(APP, "config.xml")):
         sys.exit("build-wgt: app/config.xml is missing")
     os.makedirs(RELEASES, exist_ok=True)

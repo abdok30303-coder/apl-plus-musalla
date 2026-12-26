@@ -85,7 +85,9 @@ function check(name, cond, detail) {
        busy port must not stop the receiver - it takes the next free one and says so. */
     var blocker = net.createServer(function (s) { s.end(); });
     var port2 = PORT + 200;
-    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: true, port: port2, hide: 8, cooldown: 0, image: false }));
+    /* v8.9.340: the listener only opens with a paired phone or an open pairing window, so the window
+       is kept here - the point of this step is the busy port, not the pairing gate. */
+    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: true, port: port2, hide: 8, cooldown: 0, image: false, code: CODE, codeExp: Date.now() + 600000 }));
     await new Promise(r => blocker.listen(port2, "0.0.0.0", r));
     var d = spawnReceiver();
     var movedUp = await waitFor(function () { return answers(port2 + 1); }, 10000);
@@ -101,7 +103,8 @@ function check(name, cond, detail) {
        not exit() while they are still closing. */
     await new Promise(r => blocker.close(r)).catch(function () {});
     var port3 = PORT + 300;
-    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: true, port: port3, hide: 8, cooldown: 0, image: false }));
+    /* same reason as above: the pairing window keeps the listener allowed under v8.9.340 */
+    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: true, port: port3, hide: 8, cooldown: 0, image: false, code: CODE, codeExp: Date.now() + 600000 }));
     var e = spawnReceiver();
     var up = await waitFor(function () { return answers(port3); }, 8000);
     check("a receiver starts on the third port", up, e.out.slice(-200));

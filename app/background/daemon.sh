@@ -376,8 +376,11 @@ is_hdmi_fg() {
     fg=""
     if [ "${FGSNAP_SET:-0}" = "1" ]; then
         fg="$FGSNAP"
-    elif command -v vconftool >/dev/null 2>&1; then
-        fg=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)
+    else
+        # v8.9.353: the same three keys foreground_app_read already tries. One key (current_fullscreen_appid)
+        # answers empty or Error on this firmware while an input is in front, and the old single read turned
+        # that into "not HDMI" - which is how the guard came to relaunch the launcher over an HDMI picture.
+        fg=$(foreground_app_read 2>/dev/null)
     fi
     case "$fg" in
         *tv-viewer*|*tvviewer*|*live-tv*|*live_tv*|*source*) return 0 ;;
@@ -1431,6 +1434,23 @@ cleanup_alert_worker() {
     rmdir "$ALERTLOCK" 2>/dev/null || rm -rf "$ALERTLOCK"
 }
 
+# v8.9.319: one line of what the screen looked like at an alert, written by the process that is running
+# in the background - not by the app, which is exactly the thing that may be suspended. Read-only: three
+# vconftool reads and two looks at the process table, nothing changed. Kept short, newest last.
+ALERTPROBE="$DATADIR/alert-probe.log"
+alert_probe() {
+    stage="$1"; key="$2"
+    f1=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)
+    f2=$(vconftool get memory/appfw/current_appid 2>/dev/null)
+    f3=$(vconftool get memory/appfw/foreground_appid 2>/dev/null)
+    kp=$(cat "$GUARDPID" 2>/dev/null); [ -n "$kp" ] && alive "$kp" && kp=1 || kp=0
+    lu=0; app_ui_alive && lu=1
+    printf '%s src=daemon stage=%s key=%s fullscreen=%s current=%s foreground=%s keeper=%s launcher=%s\n' \
+        "$(date +%s)" "$stage" "${key:-}" "${f1:-}" "${f2:-}" "${f3:-}" "$kp" "$lu" >> "$ALERTPROBE" 2>/dev/null
+    # newest last, at most 40 lines
+    tail -n 40 "$ALERTPROBE" > "$ALERTPROBE.tmp" 2>/dev/null && mv "$ALERTPROBE.tmp" "$ALERTPROBE" 2>/dev/null
+}
+
 run_alert_worker() {
     key="$1"; vol="$2"; pause_rad="$3"
     if ! mkdir "$ALERTLOCK" 2>/dev/null; then
@@ -1443,6 +1463,8 @@ run_alert_worker() {
     echo $$ > "$ALERTPID"
     trap 'cleanup_alert_worker; exit 1' HUP INT TERM
     load_alert_cfg
+    alert_probe before "$key"
+    ( sleep 8; alert_probe after "$key" ) >/dev/null 2>&1 &
     [ -z "$vol" ] && vol="$ALERT_VOL"
     [ -z "$pause_rad" ] && pause_rad="$PAUSE_RADIO"
 
@@ -1752,8 +1774,26 @@ airplay_deactivate_pkgs() {
     if [ "$rc2" = 0 ]; then guard_mark_ok airplayw; else guard_mark_bad airplayw "airplay-widget-disable-failed rc=$rc2"; fi
 }
 
+# v8.9.323: whether the launcher's process is there, written down the moment it changes. The guard already
+# looks at the process table every pass, so this costs one read of a one-character file. It answers the
+# question a start that shows nothing cannot: did the app process appear at all?
+launcher_transition() {
+    lu=0; app_ui_alive && lu=1
+    prev=$(cat "$DATADIR/launcher.state" 2>/dev/null)
+    case "$prev" in 0|1) ;; *) prev="" ;; esac
+    if [ "$prev" != "$lu" ]; then
+        if [ "$lu" = "1" ]; then
+            log_msg "launcher-appeared pid=$(ps -eo args 2>/dev/null | grep -v grep | grep -E '(^|/)APLMusalla[.]Home([[:space:]]|$)' | head -n 1 | awk '{print $1}')"
+        else
+            log_msg "launcher-gone"
+        fi
+        echo "$lu" > "$DATADIR/launcher.state" 2>/dev/null
+    fi
+}
+
 guard_check() {
     [ -f "$GUARDOFF" ] && return 1
+    launcher_transition
     if [ -f "$AIRPLAYOFF" ]; then
         apids=$(airplay_pids)
         if [ -n "$apids" ]; then
@@ -1794,9 +1834,16 @@ guard_check() {
         if is_hdmi_fg; then
             guard_mark_bad launcher "launcher-held why=hdmi-foreground"
         else
+            # #guard-launcher-begin
             fg=$(foreground_app_read 2>/dev/null)
             case "$fg" in
-                ''|*APLMusalla*|*APLauncher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
+                # v8.9.353: a read that names nothing is "unknown", not "nothing is in front". The old code
+                # treated it as licence to relaunch, which put the launcher over an HDMI picture (his 26 Dec
+                # report). Nothing is started on an unreadable foreground; the next pass reads again.
+                ''|*Error*|*error*)
+                    guard_mark_bad launcher "launcher-held why=fg-unknown"
+                    ;;
+                *APLMusalla*|*APLauncher*|*apl-launcher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
                     # An empty read can be a mid-transition glimpse while another app is
                     # still going fullscreen: only relaunch when a second read, taken a
                     # moment later and with HDMI re-checked, agrees nothing else is up.
@@ -1806,7 +1853,13 @@ guard_check() {
                     else
                         fg2=$(foreground_app_read 2>/dev/null)
                         case "$fg2" in
-                            ''|*APLMusalla*|*APLauncher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
+                            ''|*Error*|*error*)
+                                guard_mark_bad launcher "launcher-held why=fg-unknown"
+                                ;;
+                            *APLMusalla*|*APLauncher*|*apl-launcher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
+                                # v8.9.353: the shape app_ui_alive did not recognise, written down before the
+                                # start, so the next report says which args string it was looking at.
+                                guard_mark_bad launcher "launcher-args-before-start $(ps -eo pid,args 2>/dev/null | grep -v grep | grep -i aplmusalla | head -n 3 | tr '\n' ' ' | cut -c1-200)"
                                 ( oom_child app_launcher -s APLMusalla.Home ) >/dev/null 2>&1 || true
                                 guard_mark_bad launcher "launcher-relaunched fg=${fg2:-none}"
                                 ;;
@@ -1820,6 +1873,7 @@ guard_check() {
                     guard_mark_bad launcher "launcher-held why=foreground-busy fg=$fg"
                     ;;
             esac
+            # #guard-launcher-end
         fi
     fi
     return 0

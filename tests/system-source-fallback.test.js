@@ -28,7 +28,9 @@ assert(/return \(quiet \? Promise\.resolve\(""\) : releaseMediaForSource\(\)\)\.
 /* ---- 3. a route that never calls back cannot leave the tile dead ---- */
 assert(sys.indexOf("function within(ms, run)") > 0, "every route is given a deadline");
 assert(/attempt\("app-control", viaAppControl, 2500\)/.test(sys), "app-control is given 2.5 s, then it is over");
-assert(/return used \? used : \(quiet \? null : attempt\("app-launcher", viaVetro, 6000\)\)/.test(sys),
+/* v8.9.341: 90 s, like every other root route - his own root test measured 25,095 ms, so 6 s
+   threw away a route that was working. */
+assert(/return used \? used : \(quiet \? null : attempt\("app-launcher", viaVetro, 90000\)\)/.test(sys),
     "the root app_launcher call follows when app-control failed or timed out (never on the quiet way back)");
 /* v8.9.139: the switch writes through one note function, so the quiet way back keeps its own record */
 assert(sys.indexOf('var note = quiet ? backNote : hdmiNote;') > 0, "the switch picks the record it writes into");
@@ -202,7 +204,10 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var ok6 = await drive(r6.api.switchSource(14, "USB-C"), r6);
     assert.strictEqual(ok6, true, "an input the screen names differently is not reported as refused while the page is hidden");
     assert(r6.log.indexOf("app-launcher") < 0, "and no second route is fired for it");
-    assert.strictEqual(r6.record().stage, "opened", "the record says the input opened");
+    /* v8.9.349: the page going away is not proof the input opened - the old picture can still be on the
+       screen. It counts as an assumed switch: no second route, but no tint and no Game Mode call either. */
+    assert.strictEqual(r6.record().stage, "assumed-open", "the record says the switch is assumed, not confirmed");
+    assert.deepStrictEqual(r6.applied, [], "and Game Mode is never written to an input that was not confirmed");
 
     /* the same answer with the page still in front is a switch that did not happen */
     var r7 = rig({ appControl: "ok", tvSource: { type: "DP", number: 1 }, hidden: false });

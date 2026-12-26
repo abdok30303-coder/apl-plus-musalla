@@ -149,6 +149,26 @@ const dPath = sandbox("(11,)");
 const outPath = run(dPath, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(icon) });
 check("path stays the default when nothing says otherwise", field(outPath, "EZ_IMG_MODE") === "path", field(outPath, "EZ_IMG_MODE"));
 
+// 3b. v8.9.333: the icon path is only handed to the card when the copy really exists
+const iconSrc = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ezicon-")), "cam.jpg");
+fs.writeFileSync(iconSrc, Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(200, 3)]));
+const d8 = sandbox("(31,)");
+const out8 = run(d8, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(iconSrc), EZ_IMGMODE: "path" });
+const gv8 = fs.readFileSync(path.join(d8, "gv.txt"), "utf8");
+check("an existing picture is copied and its path is what the card carries", /34: <'[^']{20,}'>/.test(gv8) && field(out8, "EZ_ICON") === "/tmp/apl-ez-icon.jpg", field(out8, "EZ_ICON"));
+check("and the copy's own label is reported", /EZ_ICON_SMACK=/.test(out8), field(out8, "EZ_ICON_SMACK"));
+check("the card script leaves no bundle or output file behind", !fs.existsSync("/tmp/apl-ez-noti.raw") && !fs.existsSync("/tmp/apl-ez-noti.gv"), "leftover");
+check("and it makes them private before it uses them", /chmod 600 " raw/.test(fs.readFileSync(AWK, "utf8")) && /chmod 600 " gv/.test(fs.readFileSync(AWK, "utf8")), "no chmod 600");
+/* v8.9.334: the icon copy stays 0644 on purpose - the viewer is a separate process and reads it
+   from /tmp; at 0600 it cannot open it and the card loses its picture. The camera picture and the
+   raw card files are private instead. */
+check("the icon copy stays readable by the viewer (0644)", /chmod 644 " tmp/.test(fs.readFileSync(AWK, "utf8")), "icon mode");
+const d9 = sandbox("(32,)");
+const out9 = run(d9, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc("/tmp/apl-ez-missing-" + Date.now() + ".jpg"), EZ_IMGMODE: "path" });
+const gv9 = fs.readFileSync(path.join(d9, "gv.txt"), "utf8");
+check("a picture path that leads nowhere leaves key 34 out", /34: <''>/.test(gv9), gv9.slice(-280));
+check("and it is written down as missing", /EZ_ICON_MISSING=/.test(out9), "no EZ_ICON_MISSING");
+
 // 4. defaults
 const d3 = sandbox("(9,)");
 const out3 = run(d3, { EZ_T: enc("x"), EZ_M: enc("y") });
@@ -157,13 +177,15 @@ const gv3 = fs.readFileSync(path.join(d3, "gv.txt"), "utf8");
 check("the card is silent and still by default", /57: <0>, 58: <0>/.test(gv3), gv3.slice(0, 300));
 check("the default is reported as off", field(out3, "EZ_SOUND") === "off" && field(out3, "EZ_VIB") === "off", field(out3, "EZ_SOUND") + "/" + field(out3, "EZ_VIB"));
 
-// 7. the sound and vibration switches reach the card's own fields
+// 7. v8.9.329: a camera card is silent always - EZ_S=1 changes nothing, 57 stays 0
 const d7 = sandbox("(21,)");
 const out7 = run(d7, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_S: "1", EZ_VIB: "1" });
 const gv7 = fs.readFileSync(path.join(d7, "gv.txt"), "utf8");
-check("sound on sets the card's sound field", /57: <1>/.test(gv7), gv7.slice(0, 300));
+check("a request for sound is ignored: the card's sound field stays 0", /57: <0>/.test(gv7), gv7.slice(0, 300));
 check("vibration on sets the card's vibration field", /58: <1>/.test(gv7), gv7.slice(0, 300));
-check("the two switches are reported as on", field(out7, "EZ_SOUND") === "on" && field(out7, "EZ_VIB") === "on", field(out7, "EZ_SOUND") + "/" + field(out7, "EZ_VIB"));
+check("the card is reported silent whatever was asked", field(out7, "EZ_SOUND") === "off" && field(out7, "EZ_VIB") === "on", field(out7, "EZ_SOUND") + "/" + field(out7, "EZ_VIB"));
+var dt7 = /63: <(\d+)>, 64: <(\d+)>/.exec(gv7) || [];
+check("the delete timeout equals the display time", dt7[1] && dt7[1] === dt7[2], String(dt7[1]) + "/" + String(dt7[2]));
 check("the card still carries its text with sound on", /30: <'[^']{40,}'>/.test(gv7), gv7.slice(0, 200));
 check("a missing label falls back to the label 8.9.282 posted from",
     field(out3, "EZ_SMACK") === "User::Pkg::APLMusalla" && field(out3, "EZ_ID") === "9", field(out3, "EZ_SMACK"));
@@ -189,5 +211,24 @@ check("all labels refused keeps the real refusal text", /AccessDenied/.test(fiel
 check("all labels refused opens no viewer", !fs.existsSync(path.join(d6, "launch.txt")));
 check("the script route is tried and reported when the labels fail", /^EZ_SCRIPT=rc=/m.test(out6), field(out6, "EZ_SCRIPT"));
 
+/* v8.9.350 (a reviewer's own sequence): PNG, then JPG, then PNG, then a card with no picture.
+   After each picture card exactly one extension is on disk and it is the right one; after the card with
+   no picture there is no file at all. Before this, a JPG after a PNG left both, and a card with no
+   picture left the previous copy - and the bridge measured the stale one. */
+function wipe() { try { fs.unlinkSync("/tmp/apl-ez-icon.jpg"); } catch (e) {} try { fs.unlinkSync("/tmp/apl-ez-icon.png"); } catch (e) {} }
+var png = path.join(os.tmpdir(), "ez-seq.png"), jpg = path.join(os.tmpdir(), "ez-seq.jpg");
+fs.writeFileSync(png, Buffer.from("89504e470d0a1a0a", "hex"));
+fs.writeFileSync(jpg, Buffer.from("ffd8ffe000104a464946", "hex"));
+var dSeq = sandbox("(11,)");
+wipe();
+run(dSeq, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(png) });
+check("after a PNG card only the PNG copy is there", fs.existsSync("/tmp/apl-ez-icon.png") && !fs.existsSync("/tmp/apl-ez-icon.jpg"));
+run(dSeq, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(jpg) });
+check("after a JPG card only the JPG copy is there", fs.existsSync("/tmp/apl-ez-icon.jpg") && !fs.existsSync("/tmp/apl-ez-icon.png"));
+run(dSeq, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(png) });
+check("PNG again: only the PNG copy is there", fs.existsSync("/tmp/apl-ez-icon.png") && !fs.existsSync("/tmp/apl-ez-icon.jpg"));
+run(dSeq, { EZ_T: enc("x"), EZ_M: enc("y") });
+check("a card with no picture leaves no copy at all", !fs.existsSync("/tmp/apl-ez-icon.png") && !fs.existsSync("/tmp/apl-ez-icon.jpg"));
+wipe();
 console.log((fail ? "FAIL " : "") + "ezviz-notify: " + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

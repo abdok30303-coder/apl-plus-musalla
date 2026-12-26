@@ -23,7 +23,9 @@ assert(/switchSource\(rec\.input, rec\.name, \{ quiet: true \}\)/.test(sys), "it
 assert(sys.indexOf("function switchSource(type, label, opts)") > 0, "switchSource takes the quiet option");
 assert(/return \(quiet \? Promise\.resolve\(""\) : releaseMediaForSource\(\)\)\.then/.test(sys),
     "the launcher's own sound is left alone on the way back");
-assert(sys.indexOf('(quiet ? null : attempt("app-launcher", viaVetro, 6000))') > 0,
+/* v8.9.341: the fallback route waits 90 s, like every other root route - his own root test measured
+   25,095 ms, so the old 6 s threw away a working route. */
+assert(sys.indexOf('(quiet ? null : attempt("app-launcher", viaVetro, 90000))') > 0,
     "no Vetro on the way back: this screen has no root");
 assert(sys.indexOf("if (!quiet && pref(\"gameWanted\"))") > 0, "Game Mode is not applied on the way back");
 assert(sys.indexOf("if (!quiet) restoreMedia()") > 0, "a failed way back does not restart the radio");
@@ -182,6 +184,11 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var r5 = rig({ store: { "apl.hdmiSwitch": JSON.stringify({ at: 900, stage: "opened", input: "15", route: "app-control" }) } });
     var t5 = r5.api.backTarget();
     assert(t5 && t5.input === "15" && t5.how === "switch-record", "the HDMI tile's own record is the fallback");
+
+    /* 5a. v8.9.350: an assumed switch opened the input too - it is a place to come back to */
+    var r5a = rig({ store: { "apl.hdmiSwitch": JSON.stringify({ at: 900, stage: "assumed-open", input: "14", route: "app-launcher" }) } });
+    var t5a = r5a.api.backTarget();
+    assert(t5a && t5a.input === "14" && t5a.how === "switch-record", "an assumed switch is used as the way back");
 
     /* 5b. a record is good for a day, and no longer */
     var r5b = rig({ store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: 1000 - 20 * 3600 * 1000, how: "hidden" }) } });

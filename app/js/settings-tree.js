@@ -161,6 +161,10 @@
     function menu(label, icon, children, desc) { return { type: "menu", label: label, icon: icon, children: children, desc: desc }; }
     function info(label, get, desc) { return { type: "info", label: label, get: get, desc: desc }; }
     function toggle(label, key, desc) { return { type: "toggle", label: label, key: key, desc: desc }; }
+    /* v8.9.342: a toggle whose value is not the raw pref (the camera switch is ON when the pref is
+       absent, and only an explicit false turns it off). Without this the row showed "off" while the
+       feature was on, so the first press turned it ON again instead of off. */
+    function toggleFn(label, get, set, desc) { return { type: "toggle", label: label, get: get, set: set, desc: desc }; }
     function choice(label, key, options, desc, apply) { return { type: "choice", label: label, key: key, options: options, desc: desc, apply: apply }; }
     /* v8.9.120: a choice that reads and writes through functions instead of one pref (the per-prayer iqama minutes) */
     function choiceFn(label, get, set, options, desc) { return { type: "choice", label: label, get: get, set: set, options: options, desc: desc }; }
@@ -180,7 +184,9 @@
                     });
                     return;
                 }
-                APL.ezviz[name]();
+                /* v8.9.347: the test card is sent at the width chosen in the row above it. */
+                if (name === "testCard") APL.ezviz[name](parseInt((APL.sys && APL.sys.pref ? APL.sys.pref("ezvizTestW") : 0), 10) || 1280);
+                else APL.ezviz[name]();
             } catch (e) {
                 try {
                     APL.alert({ title: "EZVIZ", message: started + "\nEZ_THROW=" + String((e && e.message) || e), buttons: [{ label: "OK" }] });
@@ -349,7 +355,10 @@
             "airplay-keepoff-enabled": APL.t("AirPlay keep-off switched on"),
             "airplay-keepoff-disabled": APL.t("AirPlay keep-off switched off")
         };
-        return m[1] + ": " + (map[m[2]] || (m[2] + m[3]));
+        /* v8.9.316: the tail after the reason carries what actually decided it - why=hdmi-foreground or
+           why=foreground-busy fg=<app> - and the screen used to throw it away, so two very different
+           events read as the same sentence. The tail stays in Latin: it is a technical value. */
+        return m[1] + ": " + (map[m[2]] || m[2]) + (m[3] ? " ·" + m[3] : "");
     }
     function runState(v) { return v === "1" ? APL.t("Running") : APL.t("Stopped"); }
     /* v8.9.186: a count inside an Arabic sentence is written in Arabic-Indic digits (٠١٢٣…), whatever the Digits
@@ -1252,6 +1261,33 @@
             /* -------- Gaming -------- */
             menu(APL.t("Gaming"), "gamepad", [
                 { type: "game", label: APL.t("Game Mode"), desc: APL.t("Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.") },
+                /* v8.9.341: a Game Mode call that failed during an input switch used to vanish in an
+                   empty catch. Here it says which input, when, and why - and says nothing when all is well. */
+                /* v8.9.342: which route opened Samsung's own screen, or why none did - the same answer
+                   the press itself shows, kept so it can be read later. */
+                info(APL.t("Samsung screen: last attempt"), function () {
+                    var r = null;
+                    try { r = JSON.parse(global.localStorage.getItem("apl.samsungHome") || "null"); } catch (eR) { r = null; }
+                    if (!r) return APL.t("none yet");
+                    /* v8.9.344: an attempt that is still running says so; a failure names how many
+                       routes were tried, and a route that answered late turns the record to success. */
+                    if (r.pending && Date.now() - (r.at || 0) < 45000) return APL.t("opening…");
+                    if (r.ok) return APL.t("opened via {route}", { route: String(r.route || "") });
+                    var n = (r.tries || []).length;
+                    if (n) return APL.t("did not open after {n} routes: {why}", { n: n, why: String(r.why || "").slice(0, 120) });
+                    return APL.t("did not open: {why}", { why: String(r.why || "").slice(0, 120) });
+                }, APL.t("Which route opened Samsung's own screen, and why none did when it failed.")),
+                info(APL.t("Last Game Mode error"), function () {
+                    var e = null;
+                    /* v8.9.342: the copy on the screen's own storage first, so the row still answers
+                       after a reload; the in-memory one is the fallback. */
+                    try { e = JSON.parse(global.localStorage.getItem("apl.gameErr") || "null"); } catch (eG) { e = null; }
+                    if (!e) { try { e = global.__aplGameError || null; } catch (eG2) { e = null; } }
+                    if (!e) return APL.t("none");
+                    var t = "";
+                    try { t = new Date(e.at).toTimeString().slice(0, 8); } catch (eT) {}
+                    return "IN" + e.input + " · " + t + " · " + String(e.why || "").slice(0, 80);
+                }, APL.t("Shown only when switching the input failed to apply Game Mode.")),
             ], APL.t("Game Mode.")),
 
             /* -------- Sound -------- */
@@ -1434,6 +1470,12 @@
                                 if (bsig && bsig.keys && !keysShown) L.push("Root keys: " + bsig.keys);
                             }
                             L.push("Last good answer: " + ago(info.vetroLastOkAt));
+                            /* v8.9.337: the root's own state, and the difference between silence and slowness */
+                            if (info.rootUp) L.push("Root: answered" + (info.rootUpAt ? " since " + ago(info.rootUpAt) : "") + (info.lastRootAnswerMs ? " · last " + (info.lastRootAnswerMs || 0) + " ms" : ""));
+                            else L.push("Root: has not answered yet" + (info.rootTimeouts ? " (waiting " + Math.round(info.rootTimeouts.full / 1000) + " s per command)" : ""));
+                            if (info.rootNoAnswer) L.push("Root silence: " + info.rootNoAnswer + " time(s), each retried once");
+                            if (info.rootRetries) L.push("Root retries: " + info.rootRetries);
+                            if (info.lastRemoteReq) L.push("Last request from the network: " + ago(info.lastRemoteReq.at) + " · " + info.lastRemoteReq.ip + " " + info.lastRemoteReq.method + " " + info.lastRemoteReq.path + " → " + info.lastRemoteReq.code + " (" + (info.remoteReqCount || 0) + " total)");
                             L.push("Heartbeat failures in a row: " + (info.heartbeatFailures || 0));
                             L.push("Replies lost: " + (info.replyDrops || 0));
                             if (info.recovery) L.push("Auto-recovery: " + info.recovery.attempts + " attempt(s), last " + ago(info.recovery.lastAt) + (info.recovery.target ? " → " + info.recovery.target : ""));
@@ -1468,15 +1510,30 @@
                 }, APL.t("Clears the launcher's remembered Vetro state and checks the link again. Changes nothing on the screen."), "info"),
 
                 vetro(action(APL.t("Root Access Test"), function () {
+                    /* v8.9.345: this is the explicit "test now" button. It runs the live command once and
+                       reports the three outcomes apart: root answered, root answered as a normal user, and
+                       no answer inside the wait. A timeout is never shown as "root works". */
                     APL.toast(APL.t("Testing root access…"), true);
+                    var t0 = Date.now();
                     sys.rootTest().then(function (d) {
                         var root = String(d.uid) === "0";
                         var msg = (root ? APL.t("✓ Root access confirmed (uid 0)") : APL.t("✗ Commands do not run as root (uid {u})", { u: d.uid || "?" })) + "\n" +
                                   APL.t("Kernel:") + " " + (d.kernel || "?") + "\n" +
                                   APL.t("Answer time:") + " " + (d.ms || 0) + " ms";
                         APL.alert({ title: APL.t("Root Access Test"), message: msg, buttons: [{ label: APL.t("OK") }] });
-                    }, function (e) { APL.toast((e && e.message) || APL.t("Vetro is not responding")); });
-                }, APL.t("Runs one harmless read-only command through Vetro to confirm it really has root."), "shield")),
+                    }, function (e) {
+                        var why = (e && e.message) || "";
+                        var timedOut = /timeout|no answer/i.test(why);
+                        var secs = Math.round((Date.now() - t0) / 1000);
+                        APL.alert({
+                            title: APL.t("Root Access Test"),
+                            message: timedOut
+                                ? APL.t("No answer in {s} seconds. This does not mean root works - it means the command did not come back.", { s: secs })
+                                : APL.t("The test did not run: {e}", { e: why || "?" }),
+                            buttons: [{ label: APL.t("OK") }]
+                        });
+                    });
+                }, APL.t("Runs one harmless read-only command through Vetro to confirm it really has root. It is the only place that runs a live test; the status line shows the last recorded answer."), "shield")),
 
                 vetro(action(APL.t("Vetro Apps Overview"), function () {
                     APL.toast(APL.t("Reading Vetro's app list…"), true);
@@ -1731,8 +1788,17 @@
                         /* v8.9.101: a stopped keeper is started again here, then the result is shown */
                         Promise.all([(APL.bgAudio.ensureRunning || APL.bgAudio.health)(), APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true),
                                        /* v8.9.124: measure the alert route now, so the lines below say which one is actually in use */
-                                       (APL.prayerAlert && APL.prayerAlert.routeCheck) ? APL.prayerAlert.routeCheck() : Promise.resolve("alarm")]).then(function (both) {
+                                       (APL.prayerAlert && APL.prayerAlert.routeCheck) ? APL.prayerAlert.routeCheck() : Promise.resolve("alarm"),
+                                       /* v8.9.319: the probe is the daemon's, not this screen's: the bridge hands over the lines the
+                                          daemon wrote at the last alerts. Read-only, and an empty list is a fine answer. */
+                                       (sys.bridge ? sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
+                                           var o = null;
+                                           try { o = JSON.parse(String((r && (r.body || r.text)) || "{}")); } catch (e) { o = null; }
+                                           return { lines: (o && o.alertProbe) || [], path: (o && o.alertProbePath) || "", boots: (o && o.boots) || [], failed: !o };
+                                       }, function () { return { lines: [], path: "", boots: [], failed: true }; }) : Promise.resolve({ lines: [], path: "", boots: [], failed: true }))]).then(function (both) {
                             var st = both[0], soundsGood = !!both[1], route = both[2];
+                            var probeLog = (both[3] && both[3].lines) || [], probePath = (both[3] && both[3].path) || "";
+                            var boots = (both[3] && both[3].boots) || [];
                             var al = (APL.prayerAlert && APL.prayerAlert.alarmState) ? APL.prayerAlert.alarmState() : null;
                             if (al) al.route = route;
                             /* v8.9.136: the last alert in words, so the manager can see on the TV what was playing and what came back */
@@ -1749,6 +1815,58 @@
                                route (js/prayer-alert.js alarmSyncSystem), so with the root daemon in charge none is
                                registered and none is needed - while on the alarm route zero registered means the alert
                                cannot fire at all, and that is a warning, not a tick. */
+                            /* v8.9.317: what the last alert saw from the inside - the three raw foreground values, whether
+                               the input's own app was among them, that app's own row in the screen's inventory, the keeper's
+                               state, the daemon's last line and who started the launcher. Technical values stay Latin. */
+                            function probeLines() {
+                                var d = {};
+                                try { d = JSON.parse(global.localStorage.getItem("apl.alarmDiag") || "{}") || {}; } catch (e) { d = {}; }
+                                var al = d.alarms || {}, adds = d.alarmAdds || [];
+                                var out = "";
+                                /* v8.9.319: the screen shows what the daemon wrote; it does not read the screen itself. */
+                                var pl = probeLog.length ? String(probeLog[probeLog.length - 1]) : "";
+                            var probeFailed = !!(both[3] && both[3].failed);
+                                /* v8.9.323: the last start the app reported, and how it thinks it was started */
+                                if (boots.length) {
+                                    var bl = boots[boots.length - 1], bt = "";
+                                    try { bt = new Date(bl.at).toTimeString().slice(0, 8); } catch (e) {}
+                                    /* v8.9.326: the kind in words, not the raw value */
+                                    var kt = (APL.prayerAlert && APL.prayerAlert.bootKindText) ? APL.prayerAlert.bootKindText(bl.kind) : String(bl.kind || "?");
+                                    out += APL.t("• Last launcher start: {k} at {t}", { k: kt, t: bt }) + "\n";
+                                }
+                                /* v8.9.335: a bridge that could not be read is a different fact from a
+                                   daemon that has written nothing. Both said "no line" before. */
+                                if (probeFailed) out += APL.t("• Alert probe: the daemon's log could not be read") + "\n";
+                                else if (!pl) out += APL.t("• Alert probe: no line from the daemon yet") + "\n";
+                                if (pl) {
+                                    var t0 = "", rest = pl;
+                                    var sp = pl.indexOf(" ");
+                                    if (sp > 0) {
+                                        rest = pl.slice(sp + 1);
+                                        try {
+                                            /* v8.9.325: seconds on the wire; a millisecond value is brought down, never shown wrong */
+                                            var sec = Number(pl.slice(0, sp));
+                                            if (sec >= 1e12) sec = Math.round(sec / 1000);
+                                            t0 = new Date(sec * 1000).toTimeString().slice(0, 8);
+                                        } catch (e) {}
+                                    }
+                                    out += APL.t("• Last alert probe (from the daemon) at {t}", { t: t0 }) + "\n  " + rest.slice(0, 200) + "\n";
+                                    if (probePath) out += "  " + APL.t("read from:") + " " + String(probePath) + "\n";
+                                }
+                                /* v8.9.318: what the alarm list itself said - "none", a number, or "this screen does
+                                   not say" - and whether the count came back after a zero. */
+                                if (al.still === "unknown") out += APL.t("• Alarm list: this screen does not say which alarms are ours") + (al.why ? " (" + String(al.why) + ")" : "") + "\n";
+                                else if (al.still > 0) out += APL.t("• Alarm list: {n} of our alarms are still on the screen", { n: arN(al.still) }) + "\n";
+                                if (al.cameBack === true) out += APL.t("• Alarm list: the count came back after it was zero — an alarm was added again") + "\n";
+                                else if (al.cameBack === "unknown") out += APL.t("• Alarm list: the count was zero and this pass could not read it — not known whether an alarm came back") + "\n";
+                                if (al.periods && al.periods.length && al.periods.some(function (x) { return x > 0; })) out += "  " + APL.t("periods:") + " " + al.periods.join(", ") + "\n";
+                                if (adds.length) {
+                                    var last = adds[adds.length - 1], whenA = "";
+                                    try { whenA = new Date(last.at).toTimeString().slice(0, 8); } catch (e) {}
+                                    out += "  " + APL.t("last alarm added:") + " " + String(last.key || "") + " " + APL.t("by") + " " + String(last.src || "") + " " + APL.t("at") + " " + whenA + "\n";
+                                }
+                                return out;
+                            }
                             var SEP = APL.lang === "ar" ? "، " : ", ";
                             var alarmLine = !al ? "" :
                                 !al.api ? APL.t("✗ System Alarm API: not on this TV") :
@@ -1771,7 +1889,11 @@
                                       (al && al.last ? APL.t("Last alert: {k} · was playing: {p} · resumed after: {r}", { k: alertName(al.last.key),
                                           p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(SEP) : APL.t("nothing"),
                                           r: (al.last.resumed && al.last.resumed.length) ? al.last.resumed.map(srcName).join(SEP) : APL.t("nothing") }) + "\n" : "") +
-                                      APL.t("• Alert Engine Status: Standby (Active 24/7)") + "\n" +
+                                      /* v8.9.335: no status without a measurement. "Standby (24/7)" was a
+                                         sentence printed whether or not anything was running; the keeper's
+                                         own pid says the same thing and can be checked. */
+                                      (st && st.keeper ? APL.t("• Alert engine: running (pid {p})", { p: String(st.keeper) }) + "\n" : "") +
+                                      probeLines() +
                                       APL.t("• HDMI Audio Route: Recovers automatically on switch") +
                                       /* a system value keeps its own line: never inside an Arabic sentence */
                                       (st.why ? "\n\n" + APL.t("Why:") + "\n" + String(st.why).slice(0, 120) : "") +
@@ -1968,22 +2090,49 @@
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")
                     ], "\u0643\u0644 \u0645\u064a\u0632\u0629 \u0644\u0648\u062d\u062f\u0647\u0627\u060c \u0648\u0643\u0644\u0647\u0627 \u0645\u0642\u0641\u0648\u0644\u0629 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u064b\u0627."),
                     menu(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"), "shield", [
-                        toggle(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"), "ezvizOn",
-                            APL.lang === "ar" ? "عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل يظهر إشعار صغير أعلى يمين الشاشة فوق أي تطبيق، من دون فتح أي تطبيق. معطّل افتراضيًا." : TX("When the EZVIZ app on the phone reports motion, a small notification appears top right over whatever is on screen, without opening anything. Off by default.")),
+                        toggleFn(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"),
+                            function () {
+                                var v = sys.pref("ezvizOn");
+                                return (v === undefined || v === null || v === "") ? true : !!v;
+                            },
+                            function (on) { sys.setPref("ezvizOn", !!on); },
+                            APL.lang === "ar" ? "عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل يظهر إشعار صغير أعلى يمين الشاشة فوق أي تطبيق، من دون فتح أي تطبيق. مفعّل افتراضيًا، ومايشتغلش غير لما يكون فيه موبايل مقترن." : TX("When the EZVIZ app on the phone reports motion, a small notification appears top right over whatever is on screen, without opening anything. On by default, and idle until a phone is paired.")),
                         choice(APL.lang === "ar" ? "مدة عرض الإشعار" : TX("Display duration"), "ezvizHide", [
                             [10, APL.lang === "ar" ? "١٠ ثوانٍ" : TX("10 seconds")],
                             [15, APL.lang === "ar" ? "١٥ ثانية" : TX("15 seconds")],
                             [20, APL.lang === "ar" ? "٢٠ ثانية" : TX("20 seconds")],
                             [30, APL.lang === "ar" ? "٣٠ ثانية" : TX("30 seconds")]
                         ], APL.lang === "ar" ? "المدة التي يبقى فيها الإشعار على الشاشة." : TX("How long the notification stays on screen.")),
-                        choice(APL.lang === "ar" ? "فترة الانتظار بين الإشعارات" : TX("Minimum time between notifications"), "ezvizCool", [
-                            [15, APL.lang === "ar" ? "١٥ ثانية" : TX("15 seconds")],
-                            [30, APL.lang === "ar" ? "٣٠ ثانية" : TX("30 seconds")],
-                            [60, APL.lang === "ar" ? "دقيقة واحدة" : TX("1 minute")],
-                            [120, APL.lang === "ar" ? "دقيقتان" : TX("2 minutes")]
-                        ], APL.lang === "ar" ? "خلال هذه الفترة تُدمج الإشعارات: يظهر الأخير ومعه عدد الإشعارات الأخرى." : TX("Inside this window notifications are merged: the latest one is shown with a count of the rest.")),
-                        toggle(APL.lang === "ar" ? "صوت الإشعار" : TX("Notification sound"), "ezvizSound",
-                            APL.lang === "ar" ? "صوت الإشعار نفسه، وليس صوت التلفزيون. معطّل افتراضيًا." : TX("Sound of the notification itself, not the TV's volume. Off by default.")),
+                        /* The two windows are different things and both stay:
+                           - "merging": a short window (seconds) where a burst becomes ONE card that
+                             says how many others came with it ("(+3)"). It never loses a motion
+                             silently; it folds it into the next card's count.
+                           - "the gap": minutes. A motion inside it is DROPPED - not counted, not shown
+                             late - and the first motion after it is the one that shows.
+                           Keeping them as one setting would have changed the meaning of a row the
+                           owner already uses, so they are two rows with two explanations. */
+                        /* v8.9.336: the smallest gap is 5 minutes and the longest merge window is 2,
+                           so the two can never both apply. With a gap on, the merge row is not shown
+                           at all and one line says why - the code still accepts both values, but the
+                           screen never presents a pair that cannot work together. */
+                        ((parseInt(sys.pref("ezvizGap"), 10) || 0) > 0
+                            ? info(APL.lang === "ar" ? "الفاصل شغال — دمج الإشعارات مش بيتطبق" : TX("Gap is on - notification merging does not apply"),
+                                   function () { return APL.lang === "ar" ? "مش بيتطبق" : TX("Not applied"); },
+                                   APL.lang === "ar" ? "لما «الفاصل بين الإشعارات» يكون أي مدة، الحركة جوّه الفاصل بتتلغي خالص، فمفيش دمج أصلاً. اختار «بدون فاصل» لو عايز الدمج يرجع." : TX("While a gap is set, a motion inside it is dropped outright, so there is nothing to merge. Choose \"No gap\" to bring merging back."))
+                            : choice(APL.lang === "ar" ? "دمج الإشعارات المتقاربة" : TX("Merge close notifications"), "ezvizCool", [
+                                [15, APL.lang === "ar" ? "١٥ ثانية" : TX("15 seconds")],
+                                [30, APL.lang === "ar" ? "٣٠ ثانية" : TX("30 seconds")],
+                                [60, APL.lang === "ar" ? "دقيقة واحدة" : TX("1 minute")],
+                                [120, APL.lang === "ar" ? "دقيقتان" : TX("2 minutes")]
+                            ], APL.lang === "ar" ? "خلال هذه الفترة تُدمج الإشعارات: يظهر الأخير ومعه عدد الإشعارات الأخرى، فمفيش حركة بتضيع." : TX("Inside this window notifications are merged: the latest one is shown with a count of the rest, so no motion is lost."))),
+                        choice(APL.lang === "ar" ? "الفاصل بين الإشعارات" : TX("Gap between notifications"), "ezvizGap", [
+                            [0, APL.lang === "ar" ? "بدون فاصل" : TX("No gap")],
+                            [5, APL.lang === "ar" ? "٥ دقائق" : TX("5 minutes")],
+                            [10, APL.lang === "ar" ? "١٠ دقائق" : TX("10 minutes")],
+                            [15, APL.lang === "ar" ? "١٥ دقيقة" : TX("15 minutes")],
+                            [20, APL.lang === "ar" ? "٢٠ دقيقة" : TX("20 minutes")],
+                            [30, APL.lang === "ar" ? "٣٠ دقيقة" : TX("30 minutes")]
+                        ], APL.lang === "ar" ? "أي حركة جوه الفاصل بتتلغي ومابتظهرش متأخرة، وأول حركة بعده هي اللي بتظهر. الإعداد لكل الكاميرات، ولو الفاصل خلص والإشعار لسه على الشاشة الجديد يظهر عادي. الفاصل بيلغي الدمج: طول ما الفاصل مش «بدون فاصل» مفيش عدّاد +N خالص." : TX("A motion inside the gap is dropped, never shown late; the first one after it is the one that shows. One setting for every camera, and a card that is still on screen does not block the next one. The gap cancels merging: while a gap is set there is no (+N) count at all.")),
                         toggle(APL.lang === "ar" ? "اهتزاز الموبايل" : TX("Phone vibration"), "ezvizVib",
                             APL.lang === "ar" ? "اهتزاز الموبايل عند وصول الإشعار، إذا كان يدعمه. معطّل افتراضيًا." : TX("The phone vibrates with the notification when it is supported. Off by default.")),
                         choice(APL.lang === "ar" ? "طريقة الصورة" : TX("Picture method"), "ezvizImgMode",
@@ -2012,10 +2161,25 @@
                         ezAction(APL.lang === "ar" ? "اختبار قناة الروت" : TX("Root channel test"), "channelTest",
                             APL.lang === "ar" ? "أمر واحد بسيط (id) بمهلة ٣٠ ثانية على كل طريق: القناة المباشرة، والجسر، والصفحة. بيقول إذا كان أي طريق بيشغّل أمر على الشاشة." : TX("One simple command (id) with a 30-second limit on every route: the direct channel, the bridge, and the page. It says whether any route can run a command on this screen."),
                             APL.lang === "ar" ? "اضغط" : TX("Press OK")),
+                        ezAction(APL.lang === "ar" ? "آخر الإشعارات الواصلة" : TX("Notifications received"), "recent",
+                            APL.lang === "ar" ? "آخر ٥ إشعارات وصلت من الموبايل: الوقت، والكاميرا، وطول النص، ونوع الصورة وحجمها، ونتيجة تحميلها لو كانت رابط، ونتيجة الكارت، وليه طلع فاضي." : TX("The last five notifications from the phone: time, camera, text length, picture kind and size, the link's answer when there was one, the card's result, and why it came up empty."),
+                            function () { return (APL.ezviz && APL.ezviz.recentText) ? APL.ezviz.recentText() : (APL.lang === "ar" ? "اضغط" : TX("Press OK")); }),
+                        choice(APL.lang === "ar" ? "عرض الكارت التجريبي" : TX("Test card width"), "ezvizTestW", [
+                            [640, "640"],
+                            [1280, "1280"],
+                            [1920, "1920"],
+                            [2560, "2560"]
+                        ], APL.lang === "ar" ? "عرض الصورة اللي الكارت التجريبي بيبعتها. دوس الأربعة وصوّر الشاشة، ونعرف إذا الكارت بيكبر مع المحتوى." : TX("The width of the picture the test card sends. Try all four and photograph the screen: that answers whether the card grows with the content.")),
+                        ezAction(APL.lang === "ar" ? "كارت تجريبي (بدون موبايل)" : TX("Test card (no phone)"), "testCard",
+                            APL.lang === "ar" ? "يبعت كارت من الشاشة نفسها بنفس مسار إشعار الكاميرا بالظبط، ولو فيه صورة محفوظة بيستخدمها. الفاصل مايمنعوش، واللوج بيسجل إنه تجريبي." : TX("Posts a card from this screen through exactly the same path a camera alert takes, and uses the saved picture when there is one. The gap never blocks it, and the log says it was a test."),
+                            APL.lang === "ar" ? "اضغط" : TX("Press OK")),
+                        ezAction(APL.lang === "ar" ? "إلغاء كل الموبايلات المقترنة" : TX("Unpair every phone"), "unpairAll",
+                            APL.lang === "ar" ? "بيمسح كل التوكنات المحفوظة، فأي موبايل مقترن لازم يقترن من جديد بكود جديد." : TX("Clears every saved token, so a paired phone has to pair again with a new code."),
+                            APL.lang === "ar" ? "اضغط" : TX("Press OK")),
                         ezAction(APL.lang === "ar" ? "تشخيص الجسر" : TX("Bridge diagnostics"), "diagnose",
                             APL.lang === "ar" ? "ثلاث حاجات: هل خدمة الجسر مثبتة، وهل تقوم، وهل بورت الاتصال يفتح — ومع كل واحدة سببها لو فشلت." : TX("Three things: whether the bridge service is installed, whether it starts, and whether its port opens - each with its reason when it fails."),
                             APL.lang === "ar" ? "اضغط" : TX("Press OK"))
-                    ], APL.lang === "ar" ? "إشعار صغير فوق أي تطبيق عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل. الشبكة المحلية فقط، ومعطّل افتراضيًا." : TX("A small notification over any app when the EZVIZ app on the phone reports motion. Home network only, off by default.")),
+                    ], APL.lang === "ar" ? "إشعار صغير فوق أي تطبيق عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل. الشبكة المحلية فقط، ومفعّل افتراضيًا، ومايشتغلش غير لما يكون فيه موبايل مقترن." : TX("A small notification over any app when the EZVIZ app on the phone reports motion. Home network only, on by default, and idle until a phone is paired.")),
                     action(APL.lang === "ar" ? "إرسال إشعار تجريبي" : TX("Send a test notification"), ezRow("test"),
                         APL.lang === "ar" ? "يرسل إشعارًا تجريبيًا واحدًا ويخبرك بنتيجة الإرسال. جرّبه واللانشر مفتوح، ثم جرّبه ويوتيوب يعمل." : TX("Sends one test notification and reports the result. Try it here, then again with YouTube playing."), "info"),
                                                             action(APL.t("Error Log"), function () { if (APL.errorLog) APL.errorLog.show(); },
