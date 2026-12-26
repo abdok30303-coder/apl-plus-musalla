@@ -3072,7 +3072,7 @@ window.APL_LANG_AR_EXTRA = {
     "opening…": "بيفتح…",
     "did not open after {n} routes: {why}": "ماتفتحتش بعد {n} مسارات: {why}",
     "If the screen did not open, press again": "لو الشاشة مفتحتش، اضغط تاني",
-    "The screen did not answer when launching ({id})": "الشاشة ماردّتش وهي بتفتح التطبيق ({id})",
+    "The screen did not answer when launching": "الشاشة ماردّتش وهي بتفتح التطبيق",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -7074,7 +7074,7 @@ window.APL_LANG_FR = {
     "opening…": "ouverture…",
     "did not open after {n} routes: {why}": "pas ouvert après {n} routes : {why}",
     "If the screen did not open, press again": "Si l'écran ne s'est pas ouvert, appuyez encore",
-    "The screen did not answer when launching ({id})": "L'écran n'a pas répondu au lancement ({id})",
+    "The screen did not answer when launching": "L'écran n'a pas répondu au lancement",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -22641,7 +22641,10 @@ window.APL_KEYS = {
             var t = setTimeout(function () {
                 if (done) return;
                 done = true;
-                reject(new Error(global.APL.t("The screen did not answer when launching ({id})", { id: id })));
+                /* v8.9.347: the app's id stays in the technical log, not in the words he reads - the
+                   message reaches him through toast(err.message) in six places in launcher.js. */
+                try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("apps", "launch: no answer for " + id, "apps.launchApp"); } catch (eL) {}
+                reject(new Error(global.APL.t("The screen did not answer when launching")));
             }, LAUNCH_WAIT_MS);
             work.then(function () { if (done) return; done = true; clearTimeout(t); resolve(); },
                       function (e) { if (done) return; done = true; clearTimeout(t); reject(e); });
@@ -37339,6 +37342,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.347:  رسالة «الشاشة ماردّتش» بقت من غير كود التطبيق الخام — اللي بيشوفه «الشاشة ماردّتش وهي بتفتح التطبيق» بس، والكود بيفضل في السجل التقني للمطورين.",
                 "✔ 8.9.346:  فتح أي تطبيق بقى له سقف ٤٠ ثانية: لو الشاشة ماردّتش (نفس العطل اللي ساب قائمة التطبيقات معلقة قبل كده)، الفتح بيفشل برسالة فيها اسم التطبيق بدل ما يفضل معلّق للأبد — وده جوّه دالة الفتح نفسها فكل مكان بيستخدمها بيستفيد، وأيقونة سامسونج بقت تكمّل على المسار اللي بعده بدل ما «بيفتح شاشة سامسونج…» تفضل على الشاشة بلا نهاية.",
                 "✔ 8.9.345:  رسالة فشل فتح شاشة سامسونج بقت من غير أي تفاصيل تقنية: «لو الشاشة مفتحتش، اضغط تاني» — السبب الكامل بيفضل في سجل المحاولة وفي صف «شاشة سامسونج: آخر محاولة» في الإعدادات، مش على الشاشة.",
                 "✔ 8.9.344:  أيقونة سامسونج: مسار app_launcher بقى يستنى ٣٠ ثانية (قياس الروت على الشاشة كان ~٢٥، فالـ١٢ كان بيقطع مسار شغال) والانتظار بقى في الخلفية — الضغطة بترجع فورًا والتنقل مايتقفلش؛ وأول ما تدوس بيظهر سطر «بيفتح شاشة سامسونج…» والأيقونة نفسها بتنوّر بهدوء طول ما فيه مسار شغال؛ ورسالة الفشل مابتطلعش غير بعد ما كل المسارات تخلص وبصيغة هادية «لو الشاشة مفتحتش، اضغط تاني» مع السبب؛ ولو أمر الروت رد بعد كده وفتح الشاشة، الحالة بتتقلب لنجاح مش بتفضل فشل، والسجل بيحتفظ بكل مسار اتجرب وبالنتيجة النهائية.",
@@ -37595,6 +37599,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.347:  the \"the screen did not answer\" message carries no raw package id any more - what he sees is just \"The screen did not answer when launching\", and the id stays in the technical log.",
                 "✔ 8.9.346:  opening any app now has a 40 s limit: if the screen never answers (the same fault that once left the app list waiting), the launch fails with a message naming the app instead of hanging for ever - and the wait sits inside the launch function itself, so every caller gets it, and the Samsung tile moves on to its next route instead of leaving \"Opening Samsung's screen…\" on the screen with no end.",
                 "✔ 8.9.345:  the Samsung tile's failure message carries no technical detail any more: just \"If the screen did not open, press again\" - the full reason stays in the attempt record and in the Settings row, not in front of him.",
                 "✔ 8.9.344:  the Samsung tile: the app_launcher route now waits 30 s (a root command measured ~25 s on his screen, so 12 was cutting a route that still worked) and the wait runs in the background - the press returns at once and nothing blocks moving around; the moment he presses, a line says \"Opening Samsung's screen…\" and the tile itself pulses quietly while any route is working; the failure appears only after every route has finished, worded softly (\"If the screen did not open, press again\") with the reason after it; a root command that answers afterwards and opens the screen turns the record to success instead of leaving a failure; and the log keeps every route tried and the final outcome.",

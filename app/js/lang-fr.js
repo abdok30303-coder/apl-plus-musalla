@@ -3995,5 +3995,5 @@ window.APL_LANG_FR = {
     "opening…": "ouverture…",
     "did not open after {n} routes: {why}": "pas ouvert après {n} routes : {why}",
     "If the screen did not open, press again": "Si l'écran ne s'est pas ouvert, appuyez encore",
-    "The screen did not answer when launching ({id})": "L'écran n'a pas répondu au lancement ({id})",
+    "The screen did not answer when launching": "L'écran n'a pas répondu au lancement",
 };

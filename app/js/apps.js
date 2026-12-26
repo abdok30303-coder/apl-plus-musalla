@@ -611,7 +611,10 @@
             var t = setTimeout(function () {
                 if (done) return;
                 done = true;
-                reject(new Error(global.APL.t("The screen did not answer when launching ({id})", { id: id })));
+                /* v8.9.347: the app's id stays in the technical log, not in the words he reads - the
+                   message reaches him through toast(err.message) in six places in launcher.js. */
+                try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("apps", "launch: no answer for " + id, "apps.launchApp"); } catch (eL) {}
+                reject(new Error(global.APL.t("The screen did not answer when launching")));
             }, LAUNCH_WAIT_MS);
             work.then(function () { if (done) return; done = true; clearTimeout(t); resolve(); },
                       function (e) { if (done) return; done = true; clearTimeout(t); reject(e); });

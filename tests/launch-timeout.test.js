@@ -9,7 +9,7 @@ var src = fs.readFileSync(path.join(__dirname, "..", "app", "js", "apps.js"), "u
 
 function load(opts) {
     opts = opts || {};
-    var timers = [];
+    var timers = [], errs = [];
     var w = {
         localStorage: { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} },
         setTimeout: function (fn, ms) { timers.push({ fn: fn, ms: ms }); return timers.length; },
@@ -29,11 +29,11 @@ function load(opts) {
             toast: function () {},
             sys: { runningApps: function () { return opts.runningApps ? opts.runningApps() : Promise.resolve([]); } }
         },
-        APL_ERRLOG: { push: function () {} }
+        APL_ERRLOG: { push: function () { [].slice.call(arguments).length; errs.push([].slice.call(arguments)); } }
     };
     w.window = w; w.global = w;
     vm.runInNewContext(src, w);
-    return { w: w, APL: w.APL, timers: timers };
+    return { w: w, APL: w.APL, timers: timers, errs: errs };
 }
 
 var pass = 0, fail = 0;
@@ -52,8 +52,10 @@ check("and nothing else in this path sets a wait of its own", a.timers.length ==
 waited[0].fn();
 setTimeout(function () {
     check("the caller is released, with a failure rather than a hang", settled === false && !!rejected);
-    check("the reason names the app that did not answer",
-        !!rejected && /IkWsFHtOY9\.Stremio/.test(String(rejected.message)), rejected && rejected.message);
+    check("the words he reads carry no package id",
+        !!rejected && !/IkWsFHtOY9\.Stremio/.test(String(rejected.message)) && /launching/.test(String(rejected.message)), rejected && rejected.message);
+    check("the id is kept in the technical log instead",
+        a.errs.length === 1 && /IkWsFHtOY9\.Stremio/.test(JSON.stringify(a.errs[0])), JSON.stringify(a.errs));
 
     /* 2. runningApps itself stays silent - the same wait covers it */
     var b = load({ runningApps: function () { return new Promise(function () {}); } });
@@ -63,7 +65,9 @@ setTimeout(function () {
     check("a runningApps question that is never answered is covered by the same wait", wB.length === 1);
     wB[0].fn();
     setTimeout(function () {
-        check("and it also ends in a failure, not a hang", !!rejB && /AquaPlay02\.AquaPlay/.test(String(rejB.message)));
+        check("and it also ends in a failure, not a hang, with no id in the words",
+            !!rejB && !/AquaPlay02\.AquaPlay/.test(String(rejB.message)) && /launching/.test(String(rejB.message)));
+        check("and that id is in the log too", /AquaPlay02\.AquaPlay/.test(JSON.stringify(b.errs)));
 
         /* 3. the answer that does come: no failure, and the wait is cleared */
         var c = load();

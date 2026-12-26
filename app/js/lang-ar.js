@@ -1879,5 +1879,5 @@ window.APL_LANG_AR_EXTRA = {
     "opening…": "بيفتح…",
     "did not open after {n} routes: {why}": "ماتفتحتش بعد {n} مسارات: {why}",
     "If the screen did not open, press again": "لو الشاشة مفتحتش، اضغط تاني",
-    "The screen did not answer when launching ({id})": "الشاشة ماردّتش وهي بتفتح التطبيق ({id})",
+    "The screen did not answer when launching": "الشاشة ماردّتش وهي بتفتح التطبيق",
 };
