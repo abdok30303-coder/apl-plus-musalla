@@ -9,7 +9,10 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.23"
+# v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
+# already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
+# guard changes below ever ran. The version moves whenever the daemon body changes.
+DAEMON_VER="4.24"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"

@@ -57,6 +57,7 @@
             var cmd = "echo " + b64(String(text)) + " | base64 -d > /tmp/apl-ez-last.txt 2>/dev/null; " +
                       "echo EZ_FILE_BYTES=$(wc -c < /tmp/apl-ez-last.txt 2>/dev/null)";
             if (typeof sys.exec === "function") {
+                countShell("ezviz-dump");   /* v8.9.357: every shell command counts, not only the ask file */
                 var p = sys.exec(cmd);
                 if (p && p.then) p.then(null, function () {
                     try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 60000); } catch (e2) {}
@@ -68,7 +69,7 @@
     /* Runs a shell script as root. The script is sent as base64, so nothing in it is
        ever read by a shell before it is decoded. Resolves with the real text, rejects
        with the real reason — never with silence. */
-    function run(script, timeoutMs) {
+    function run(script, timeoutMs, why) {
         if (typeof sys.exec !== "function" || (sys.noVetro && sys.noVetro())) {
             return Promise.reject(new Error(t("This needs Vetro and the bridge: they are not available here.")));
         }
@@ -102,6 +103,10 @@
                 } catch (e3) { trace("vetro probe threw: " + String((e3 && e3.message) || e3)); }
             }, timeoutMs || TIMEOUT_MS);
         });
+        /* v8.9.357: the counter is evidence of every shell command ezviz issues, so the diagnosis row
+           "Shell commands /min" answers "did anything reach for a shell on a timer?" - it used to count
+           only the owner's ask-file read, which made a zero meaningless. */
+        countShell(why || "vetro-run");
         return Promise.race([sys.exec(cmd), guard]).then(null, function (err) {
             /* Vetro refused or threw: the real reason goes to the log, never "no answer". */
             var msg = String((err && (err.message || err.statusText || err.code)) || err || "?");
@@ -484,6 +489,15 @@
        not answer" are two different facts, and only the second one may ever cost a shell command. */
     function pairAskProbe() {
         return new Promise(function (done) {
+            /* v8.9.357: one completion only. onload, onerror and ontimeout can all fire on a page that
+               tears the request down, and counting outside a guard would count one probe twice. */
+            var settled = false;
+            function finish(v, down) {
+                if (settled) return;
+                settled = true;
+                if (down) { try { countAskDown(); } catch (e) {} }
+                done(v);
+            }
             try {
                 var x = new global.XMLHttpRequest();
                 x.open("GET", "http://127.0.0.1:" + localPort() + "/pair-ask", true);
@@ -491,15 +505,17 @@
                 x.onload = function () {
                     /* An error answer with a body that is not JSON is not "answered with no ask": it is
                        no answer at all, and it must not be read as one. */
-                    if (x.status !== 200) { done({ answered: false, at: "" }); return; }
+                    /* v8.9.357: a bridge that answers 500 every time is a bridge that is not replying, and
+                       the diagnosis has to say so - this branch used to leave the counter at zero. */
+                    if (x.status !== 200) { finish({ answered: false, at: "" }, true); return; }
                     var at = "";
                     try { at = String(JSON.parse(x.responseText).at || ""); } catch (e) { at = ""; }
-                    done({ answered: true, at: /^\d{10,}$/.test(at) ? at : "" });
+                    finish({ answered: true, at: /^\d{10,}$/.test(at) ? at : "" });
                 };
-                x.onerror = function () { countAskDown(); done({ answered: false, at: "" }); };
-                x.ontimeout = function () { countAskDown(); done({ answered: false, at: "" }); };
+                x.onerror = function () { finish({ answered: false, at: "" }, true); };
+                x.ontimeout = function () { finish({ answered: false, at: "" }, true); };
                 x.send();
-            } catch (e) { done({ answered: false, at: "" }); }
+            } catch (e) { finish({ answered: false, at: "" }, true); }
         });
     }
     function pairAskOverLocal() { return pairAskProbe().then(function (r) { return r.at; }); }
@@ -548,6 +564,7 @@
     var lastPairAsk = "";
     /* v8.9.356: three numbers instead of a line in the Error Log on every cycle - how often the screen
        asks, how often the bridge does not answer, and how often it reaches for a shell, and why. */
+    var shellByWhy = {};
     var pairAskN = 0, pairAskAt = 0, pairAskRate = 0, shellN = 0, shellAt = 0, shellRate = 0, shellWhy = "";
     var pairAskDownN = 0, pairAskDownAt = 0, pairAskDownRate = 0;
     function countAsk() {
@@ -564,16 +581,16 @@
         var now = Date.now();
         if (!shellAt || now - shellAt >= 60000) { shellAt = now; shellRate = 0; }
         shellN++; shellRate++; shellWhy = why;
+        shellByWhy[why] = (shellByWhy[why] || 0) + 1;
     }
     /* The one place the ask file is read through a shell: the owner pressed the pairing button. One
        press, one command, and a press that arrives while one is running does nothing. */
     function pairAskFile() {
         if (pairAskFile.busy) return Promise.resolve("");
         pairAskFile.busy = true;
-        countShell("pair-ask-file");
         var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null; " +
                      "cat " + PAIR_REQ_OLD + " 2>/dev/null; rm -f " + PAIR_REQ_OLD + " 2>/dev/null";
-        return run(script, 8000).then(function (out) { return String(out || "").trim(); },
+        return run(script, 8000, "pair-ask-file").then(function (out) { return String(out || "").trim(); },
                                       function () { return ""; })
             .then(function (v) { pairAskFile.busy = false; return v; },
                   function () { pairAskFile.busy = false; return ""; });
@@ -611,12 +628,14 @@
     function pairWatchArm(ms) {
         if (pairAskTimer && global.clearTimeout) global.clearTimeout(pairAskTimer);
         pairAskTimer = 0;
-        if (!camOn() && !pairingOpen) return;
+        if (!camOn() && !pairingOpen) { stopPairWatch(); return; }
         pairAskTimer = global.setTimeout(function () { pairWatchTick(); }, ms);
     }
     function pairWatchTick() {
         pairAskTimer = 0;
-        if (!camOn() && !pairingOpen) return;
+        /* v8.9.357: when the camera goes off mid-loop the loop has to forget it ever started, or turning
+           the camera back on finds started=true and a dead timer and the ask is never read again. */
+        if (!camOn() && !pairingOpen) { stopPairWatch(); return; }
         try { checkPairAsk().catch(function () {}); } catch (e) {}
         pairWatchArm(pairingOpen ? 2000 : 10000);
     }
@@ -627,7 +646,14 @@
     }
     function startPairWatch() {
         if (!camOn() && !pairingOpen) { stopPairWatch(); return; }
-        if (startPairWatch.started) { pairWatchArm(pairingOpen ? 2000 : 10000); return; }
+        /* v8.9.357: explicitly idempotent. The ten-second cycle calls this, so an already armed timer
+           must be left exactly as it is - re-arming here would push a pending 2 s ask back to a full
+           interval every time, and arming again while a request is in flight would race it. */
+        if (startPairWatch.started) {
+            if (pairAskTimer || pairAskBusy) return;
+            pairWatchTick();
+            return;
+        }
         startPairWatch.started = true;
         pairWatchTick();
     }
@@ -641,6 +667,10 @@
         watch.timer = global.setInterval(function () {
             try { apply().catch(function () {}); } catch (e) {}
             try { ensureReceiver().catch(function () {}); } catch (e) {}
+            /* v8.9.357: the camera preference can be toggled while the launcher stays open, and nothing
+               else calls startPairWatch after boot - so the ask loop is re-armed here. It is idempotent
+               and stops itself while the camera is off. */
+            try { startPairWatch(); } catch (e) {}
         }, 10000);
     }
 
@@ -1673,7 +1703,12 @@
 
     try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {}
 
-    APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
+    /* v8.9.357: the counters the diagnosis row prints, readable so a test can prove they move. */
+    function counters() {
+        return { askRate: pairAskRate, askTotal: pairAskN, askDownRate: pairAskDownRate, askDownTotal: pairAskDownN,
+                 shellRate: shellRate, shellTotal: shellN, shellWhy: shellWhy, shellByWhy: shellByWhy };
+    }
+    APL.ezviz = { counters: counters, notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, unpairAll: unpairAll, testCard: testCard, recent: recent, recentText: recentText, settings: settings, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
