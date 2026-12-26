@@ -18,6 +18,8 @@ import javax.crypto.spec.SecretKeySpec;
  * receiver rebuilds, so a request cannot be changed or replayed on the way.
  */
 public class TvClient {
+    private boolean testCard = false;
+
     private final Prefs prefs;
 
     public TvClient(Prefs p) { this.prefs = p; }
@@ -111,7 +113,14 @@ public class TvClient {
     /** One notification: the camera name, the text, and the picture as base64 when there is one.
         If the TV is not where it was, it is looked for once and the same saved pairing is used:
         the token lives on the TV, so a new address does not mean a new code. */
+    /** v1.8.4: the test card travels the same way a real one does - same fields, same signature, same
+     *  path - with one extra field that tells the TV this was a test (so the gap never blocks it). */
     public String notify(String camera, String text, String imageBase64) throws Exception {
+        return notify(camera, text, imageBase64, false);
+    }
+
+    public String notify(String camera, String text, String imageBase64, boolean test) throws Exception {
+        this.testCard = test;
         try {
             return send(camera, text, imageBase64);
         } catch (Exception e) {
@@ -163,6 +172,7 @@ public class TvClient {
         /* v1.8.1: the switch on the phone decides. On (the default) sends an explicit mute command that the
            TV executes and writes down; off sends no sound command at all, and the TV follows its own setting. */
         if (prefs.muteSound()) body.put("sndMode", "none");
+        if (testCard) body.put("test", true);
         body.put("sound", prefs.cardSound());
         if (imageBase64 != null && !imageBase64.isEmpty()) body.put("image", imageBase64);
         String payload = body.toString();

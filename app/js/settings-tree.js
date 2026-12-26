@@ -184,7 +184,9 @@
                     });
                     return;
                 }
-                APL.ezviz[name]();
+                /* v8.9.347: the test card is sent at the width chosen in the row above it. */
+                if (name === "testCard") APL.ezviz[name](parseInt((APL.sys && APL.sys.pref ? APL.sys.pref("ezvizTestW") : 0), 10) || 1280);
+                else APL.ezviz[name]();
             } catch (e) {
                 try {
                     APL.alert({ title: "EZVIZ", message: started + "\nEZ_THROW=" + String((e && e.message) || e), buttons: [{ label: "OK" }] });
@@ -2080,13 +2082,22 @@
                         ezAction(APL.lang === "ar" ? "آخر الإشعارات الواصلة" : TX("Notifications received"), "recent",
                             APL.lang === "ar" ? "آخر ٥ إشعارات وصلت من الموبايل: الوقت، والكاميرا، وطول النص، ونوع الصورة وحجمها، ونتيجة تحميلها لو كانت رابط، ونتيجة الكارت، وليه طلع فاضي." : TX("The last five notifications from the phone: time, camera, text length, picture kind and size, the link's answer when there was one, the card's result, and why it came up empty."),
                             function () { return (APL.ezviz && APL.ezviz.recentText) ? APL.ezviz.recentText() : (APL.lang === "ar" ? "اضغط" : TX("Press OK")); }),
+                        choice(APL.lang === "ar" ? "عرض الكارت التجريبي" : TX("Test card width"), "ezvizTestW", [
+                            [640, "640"],
+                            [1280, "1280"],
+                            [1920, "1920"],
+                            [2560, "2560"]
+                        ], APL.lang === "ar" ? "عرض الصورة اللي الكارت التجريبي بيبعتها. دوس الأربعة وصوّر الشاشة، ونعرف إذا الكارت بيكبر مع المحتوى." : TX("The width of the picture the test card sends. Try all four and photograph the screen: that answers whether the card grows with the content.")),
+                        ezAction(APL.lang === "ar" ? "كارت تجريبي (بدون موبايل)" : TX("Test card (no phone)"), "testCard",
+                            APL.lang === "ar" ? "يبعت كارت من الشاشة نفسها بنفس مسار إشعار الكاميرا بالظبط، ولو فيه صورة محفوظة بيستخدمها. الفاصل مايمنعوش، واللوج بيسجل إنه تجريبي." : TX("Posts a card from this screen through exactly the same path a camera alert takes, and uses the saved picture when there is one. The gap never blocks it, and the log says it was a test."),
+                            APL.lang === "ar" ? "اضغط" : TX("Press OK")),
                         ezAction(APL.lang === "ar" ? "إلغاء كل الموبايلات المقترنة" : TX("Unpair every phone"), "unpairAll",
                             APL.lang === "ar" ? "بيمسح كل التوكنات المحفوظة، فأي موبايل مقترن لازم يقترن من جديد بكود جديد." : TX("Clears every saved token, so a paired phone has to pair again with a new code."),
                             APL.lang === "ar" ? "اضغط" : TX("Press OK")),
                         ezAction(APL.lang === "ar" ? "تشخيص الجسر" : TX("Bridge diagnostics"), "diagnose",
                             APL.lang === "ar" ? "ثلاث حاجات: هل خدمة الجسر مثبتة، وهل تقوم، وهل بورت الاتصال يفتح — ومع كل واحدة سببها لو فشلت." : TX("Three things: whether the bridge service is installed, whether it starts, and whether its port opens - each with its reason when it fails."),
                             APL.lang === "ar" ? "اضغط" : TX("Press OK"))
-                    ], APL.lang === "ar" ? "إشعار صغير فوق أي تطبيق عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل. الشبكة المحلية فقط، ومعطّل افتراضيًا." : TX("A small notification over any app when the EZVIZ app on the phone reports motion. Home network only, off by default.")),
+                    ], APL.lang === "ar" ? "إشعار صغير فوق أي تطبيق عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل. الشبكة المحلية فقط، ومفعّل افتراضيًا، ومايشتغلش غير لما يكون فيه موبايل مقترن." : TX("A small notification over any app when the EZVIZ app on the phone reports motion. Home network only, on by default, and idle until a phone is paired.")),
                     action(APL.lang === "ar" ? "إرسال إشعار تجريبي" : TX("Send a test notification"), ezRow("test"),
                         APL.lang === "ar" ? "يرسل إشعارًا تجريبيًا واحدًا ويخبرك بنتيجة الإرسال. جرّبه واللانشر مفتوح، ثم جرّبه ويوتيوب يعمل." : TX("Sends one test notification and reports the result. Try it here, then again with YouTube playing."), "info"),
                                                             action(APL.t("Error Log"), function () { if (APL.errorLog) APL.errorLog.show(); },

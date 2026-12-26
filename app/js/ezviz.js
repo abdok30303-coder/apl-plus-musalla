@@ -1209,6 +1209,55 @@
     /* v8.9.326: forget every paired phone. The tokens live in the receiver's file and in its own
        memory, so the receiver clears both; this side only asks, over the loopback, and reports what
        it answered. Read-only for everything else: no settings are touched. */
+    /* v8.9.346: the screen's own test card. It asks the receiver (loopback, local only) to post a card
+       through the same ezPost a real motion uses - same awk script, same keys - so a picture that shows
+       here is a picture that shows for a real alert. No phone and no camera needed. */
+    function testCard(width) {
+        var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931), t0 = Date.now();
+        /* v8.9.347: the picture is drawn here, at the width he chose (640/1280/1920/2560), so the same
+           card can be tested at four sizes and the answer to "does the card grow with the content" comes
+           from his screen, not from a guess. */
+        var w = parseInt(width, 10) || 1280;
+        var img = "";
+        try {
+            var cv = global.document.createElement("canvas");
+            cv.width = w; cv.height = Math.round(w * 9 / 16);
+            var cx = cv.getContext("2d");
+            var bars = ["#111111", "#e53935", "#43a047", "#1e88e5", "#fdd835", "#8e24aa", "#00acc1", "#ffffff"];
+            var bw = Math.floor(cv.width / bars.length);
+            for (var i = 0; i < bars.length; i++) { cx.fillStyle = bars[i]; cx.fillRect(i * bw, 0, bw, cv.height * 2 / 3); }
+            cx.fillStyle = "#000000"; cx.fillRect(0, cv.height * 2 / 3, cv.width, cv.height);
+            cx.strokeStyle = "rgba(255,255,255,.4)"; cx.lineWidth = 2;
+            for (var gx = 0; gx < cv.width; gx += 120) { cx.beginPath(); cx.moveTo(gx, 0); cx.lineTo(gx, cv.height); cx.stroke(); }
+            cx.fillStyle = "#ffffff"; cx.font = Math.round(cv.width / 20) + "px sans-serif";
+            cx.fillText("Salah Launcher · " + cv.width + "×" + cv.height, 40, cv.height * 2 / 3 + cv.width / 14);
+            img = cv.toDataURL("image/jpeg", 0.9);
+        } catch (eCv) { img = ""; }
+        function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("POST", "http://127.0.0.1:" + port + "/test-card", true);
+                x.timeout = 95000;      /* the card is posted by a root command; his TV answers in ~25 s */
+                x.onload = function () {
+                    var o = null;
+                    try { o = JSON.parse(x.responseText); } catch (e) { o = null; }
+                    done({ ok: !!(o && o.ok), id: (o && o.id) || "", why: (o && o.why) || "", ms: Date.now() - t0 });
+                };
+                x.onerror = function () { done({ ok: false, why: ar ? "المستقبِل مش بيرد" : "the receiver did not answer", ms: Date.now() - t0 }); };
+                x.ontimeout = function () { done({ ok: false, why: ar ? "مفيش رد في ٩٥ ثانية" : "no answer in 95 s", ms: Date.now() - t0 }); };
+                x.send(JSON.stringify({ image: img, w: w }));
+            } catch (e) { done({ ok: false, why: String((e && e.message) || e), ms: Date.now() - t0 }); }
+        }).then(function (r) {
+            if (!img) { say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فالكارت مش هيتبعت." : "The picture could not be drawn on this screen, so the card was not sent."); return r; }
+            say(r.ok
+                ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، شوف سطر «viewer opened it» في سجل الإشعارات."
+                      : "The test card was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, read the \"viewer opened it\" line in the notifications log.")
+                : (ar ? "الكارت التجريبي مافشلش يتنفذ: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")));
+            return r;
+        });
+    }
+
     function unpairAll() {
         var ar = APL.lang === "ar", port = prefPort("ezvizPort", 8931);
         function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
@@ -1410,7 +1459,7 @@
     try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {}
 
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
-                  diagnose: diagnose, unpairAll: unpairAll, recent: recent, recentText: recentText, settings: settings, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
+                  diagnose: diagnose, unpairAll: unpairAll, testCard: testCard, recent: recent, recentText: recentText, settings: settings, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
                   stateText: function () { return lastStateText; },

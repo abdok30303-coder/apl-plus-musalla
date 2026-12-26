@@ -1328,6 +1328,21 @@ function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
             return;
         }
         ezNote(true, "posted " + m[1] + " · notification forced silent (57=" + (sndMode === "wav" ? "silent wav" : sndMode === "none" ? "left out" : "0") + ", asked by " + askedBy + ")");
+        /* v8.9.346: "we wrote the file" is not "the card shows it". Four seconds after the card is posted,
+           the picture's access time is read again: if the viewer opened it, atime is later than the write.
+           That line is the difference between a guess and a fact. */
+        if (iconPath) {
+            var writtenAt = 0;
+            try { writtenAt = fs.statSync(iconPath).atimeMs || 0; } catch (eS) {}
+            setTimeout(function () {
+                try {
+                    var st2 = fs.statSync(iconPath);
+                    var mode = (st2.mode & 511).toString(8);
+                    var read = (st2.atimeMs || 0) > writtenAt + 500;
+                    ezNote(true, "picture file mode=" + mode + " · viewer opened it: " + (read ? "yes" : "not yet"));
+                } catch (eA) { ezNote(false, "picture file gone before the check: " + String(eA && eA.message || eA)); }
+            }, 4000);
+        }
         done(true, m[1], out);
     });
 }
@@ -1338,6 +1353,10 @@ function ezHandle(req, res) {
     try {
         try { res.on("error", function () {}); } catch (e0) {}
         try { req.on("error", function () {}); } catch (e1) {}
+        try { req.__ezBody = ""; } catch (eB0) {}
+        try {
+            req.on("data", function (c) { try { if (req.__ezBody.length < 4000000) req.__ezBody += c.toString("utf8"); } catch (eBD) {} });
+        } catch (eB1) {}
         try {
             if (!ezLocal(req)) {
                 remoteReqCount++;
@@ -1551,6 +1570,41 @@ function ezHandleInner(req, res) {
         }
 
         /* ---- one notification ---- */
+        /* v8.9.346: the TV's own test card. The launcher's notifications screen asks this, so the card can
+           be checked with no phone and no camera; it goes through ezPost - the same function, the same awk
+           script, the same keys - so what is tested is what a real motion produces. Local only: it is the
+           screen's own page, never the network. */
+        if (url === "/test-card") {
+            if (!ezLocal(req)) { ezReply(res, 403, { ok: false, why: "local only" }); return; }
+            var cfgT = ezReadCfg() || {};
+            var nowT = new Date();
+            var hhT = ("0" + nowT.getHours()).slice(-2) + ":" + ("0" + nowT.getMinutes()).slice(-2);
+            ezNote(true, "test card requested from the screen");
+            /* v8.9.347: the screen may send the picture itself (a canvas drawn at the chosen width), so the
+               card can be tested at 640/1280/1920/2560 without a camera. Written to its own file, 0644 like
+               the camera picture, and used for this card only. */
+            var iconT = "";
+            try {
+                var tbObj = null;
+                try { tbObj = req.__ezBody ? JSON.parse(String(req.__ezBody)) : null; } catch (eTJ) { tbObj = null; }
+                var tbImg = tbObj && typeof tbObj.image === "string" ? tbObj.image : "";
+                if (tbImg.length > 200) {
+                    var bufT = Buffer.from(tbImg.replace(/^data:image\/jpeg;base64,/, ""), "base64");
+                    if (bufT.length > 120 && bufT[0] === 0xFF && bufT[1] === 0xD8) {
+                        var pT = "/tmp/apl-ez-test-" + (parseInt(tbObj && tbObj.w, 10) || 0) + ".jpg";
+                        fs.writeFileSync(pT, bufT);
+                        try { fs.chmodSync(pT, 420); } catch (eCT) {}
+                        iconT = pT;
+                        ezNote(true, "test card picture from the screen: " + ezJpegSize(bufT) + ", " + bufT.length + " bytes");
+                    }
+                }
+            } catch (eT2) { ezNote(false, "test card picture: " + String(eT2 && eT2.message || eT2)); }
+            if (!iconT) { try { if (fs.existsSync(EZ_IMG)) iconT = EZ_IMG; } catch (eI) { iconT = ""; } }
+            ezPost("اختبار · كارت تجريبي", "اختبار من الشاشة · " + hhT, iconT, cfgT.hide, function (okT, idT, outT) {
+                ezReply(res, okT ? 200 : 502, { ok: !!okT, id: String(idT || ""), ms: 0, why: okT ? "" : String(outT || "").slice(0, 120) });
+            });
+            return;
+        }
         if (url !== "/notify") { ezReply(res, 404, { ok: false }); return; }
         var auth = String(req.headers["authorization"] || "");
         var token = /^Bearer ([a-f0-9]{48})$/.exec(auth) ? auth.slice(7) : "";
@@ -1590,15 +1644,19 @@ function ezHandleInner(req, res) {
            - gap (v8.9.334): minutes. A motion inside it is DROPPED - not counted, not shown late.
            - cooldown: the older, short merge window. A motion inside it is folded into the next
              card's "(+N)", so nothing is lost silently. The gap is checked first. */
+        /* v8.9.346: a test card is not a motion. It must reach the screen even inside the gap, and it says
+           in the log that it was a test - so a person checking the card is never lied to by the gap. */
+        var isTest = !!(msg && msg.test === true);
+        if (isTest) ezNote(true, "test card: the gap and the cooldown are bypassed");
         var gapMs = Math.max(0, parseInt(cfg2.gap, 10) || 0) * 1000;
-        if (gapMs && now - ezLast < gapMs) {
+        if (!isTest && gapMs && now - ezLast < gapMs) {
             ezGapDrops++;
             ezNote(true, "dropped inside the gap (" + Math.round((now - ezLast) / 1000) + "s of " + (gapMs / 1000) + "s)");
             ezReply(res, 200, { ok: true, dropped: true, why: "gap" });
             return;
         }
         var cool = Math.max(0, parseInt(cfg2.cooldown, 10) || 0) * 1000;
-        if (cool && now - ezLast < cool) {
+        if (!isTest && cool && now - ezLast < cool) {
             ezSuppressed++;
             ezReply(res, 200, { ok: true, suppressed: true });
             return;
@@ -1608,6 +1666,12 @@ function ezHandleInner(req, res) {
         var text = ezClean(msg && msg.text, 90) || "Motion detected";
         var extra = ezSuppressed ? " (+" + ezSuppressed + ")" : "";
         var icon = "", imgBytes = 0, imgMode = "";
+        /* v8.9.346: the first question about a card with no picture is whether a picture was sent at all.
+           This line answers it before anything else is blamed. */
+        try {
+            var hasImg = !!(msg && msg.image && String(msg.image).length > 0);
+            ezNote(true, "request " + (hasImg ? "carries a picture (" + String(msg.image).length + " base64 chars)" : "carries NO picture"));
+        } catch (eH) {}
         /* The picture the phone sent is used because the phone sent it: the launcher's own
            snapshot toggle is a setting for the launcher's test card, not a veto on a camera
            picture (his 25 Dec report: a card that said "Motion detected" with no picture).
@@ -1624,7 +1688,12 @@ function ezHandleInner(req, res) {
                     fs.writeFileSync(EZ_IMG, buf);
                     /* v8.9.335: only root reads this file (the card script copies it), so it is 0600
                        and it is deleted when the card has had its time - it used to stay in /tmp. */
-                    try { fs.chmodSync(EZ_IMG, 384); } catch (e1) {}
+                    /* v8.9.346: the card is drawn by Samsung's notification service, which is not this
+                       process. A 0600 file is invisible to it - that is why the card came out with words
+                       and no picture. 0644 keeps it readable; the safety comes from the short life
+                       (ezImgCleanup deletes it after the card's own display time) and from the picture
+                       never leaving /tmp. */
+                    try { fs.chmodSync(EZ_IMG, 420); } catch (e1) {}
                     ezImgStamp++;
                     /* v8.9.333: the path is handed to the card only when the file is really there
                        and whole. A path to nothing draws an empty box - which is what "an empty
@@ -1702,7 +1771,7 @@ function ezHandleInner(req, res) {
                 if (okF && buf && buf.length > 120 && buf[0] === 0xFF && buf[1] === 0xD8) {
                     try {
                         fs.writeFileSync(EZ_IMG, buf);
-                        try { fs.chmodSync(EZ_IMG, 384); } catch (e1b) {}
+                        try { fs.chmodSync(EZ_IMG, 420); } catch (e1b) {}
                         ezImgStamp++;
                         recR.imgMode = (ezCfg && String(ezCfg.imageMode)) || "inline";
                         postNow(EZ_IMG, buf.length, "stored from the link");

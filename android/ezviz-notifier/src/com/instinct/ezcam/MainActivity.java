@@ -150,9 +150,22 @@ public class MainActivity extends Activity {
                 }
                 new Thread(new Runnable() {
                     public void run() {
+                        /* v1.8.4: this used to send an EMPTY image (""), so the "test card" proved nothing
+                           about pictures - the card could only ever be text. It now draws a 1920x1080 picture,
+                           sends it on the same path a real alert takes, and reports the size and the time. */
                         try {
-                            new TvClient(prefs).notify("Camera alert", "Test from the phone", "");
-                            ui("Sent");
+                            long t0 = System.currentTimeMillis();
+                            String img = testCardJpeg();
+                            /* v1.8.4: no picture means no test. Sending words and calling it a card is
+                               exactly what made the old button useless. */
+                            if (img == null || img.isEmpty()) {
+                                ui("Test card NOT sent: the picture could not be prepared on this phone");
+                                return;
+                            }
+                            String id = new TvClient(prefs).notify("Camera alert", "Test from the phone", img, true);
+                            long ms = System.currentTimeMillis() - t0;
+                            ui("Sent (" + ms + " ms) · picture " + (img.length() * 3 / 4 / 1024) + " KB" +
+                               (id == null || id.isEmpty() ? "" : " · id " + id));
                         } catch (Exception e) {
                             showFailed(e);
                         }
@@ -294,6 +307,29 @@ public class MainActivity extends Activity {
                 }
                 Toast.makeText(MainActivity.this, "Allow \"" + getString(R.string.app_name) + "\" in the list, then come back", Toast.LENGTH_LONG).show();
                 refresh();
+            }
+        }));
+
+        /* v1.8.4 (his request): a real test card with a picture, sent through the same path a camera alert
+           takes - same fields, same sound command, same signature - with one field that says it is a test so
+           the TV's gap never blocks it. */
+        root.addView(button("كارت تجريبي بصورة (Test card)", new View.OnClickListener() {
+            public void onClick(View v) {
+                final long t0 = System.currentTimeMillis();
+                new Thread(new Runnable() {
+                    public void run() {
+                        try {
+                            String img = testCardJpeg();
+                            String id = new TvClient(prefs).notify("اختبار · كارت تجريبي", "اختبار من الموبايل", img, true);
+                            final long ms = System.currentTimeMillis() - t0;
+                            ui("Test card sent (" + ms + " ms)" + (id == null || id.isEmpty() ? "" : " · id " + id) +
+                               " · picture " + (img.isEmpty() ? "none" : (img.length() * 3 / 4 / 1024) + " KB"));
+                        } catch (Exception e) {
+                            final long ms = System.currentTimeMillis() - t0;
+                            ui("Test card FAILED (" + ms + " ms): " + String.valueOf(e.getMessage()));
+                        }
+                    }
+                }).start();
             }
         }));
 
@@ -885,6 +921,35 @@ public class MainActivity extends Activity {
         } catch (Throwable t) {
             // The listener is bound by the system either way; this is only an extra.
         }
+    }
+
+    /* A 1920x1080 test picture: colour bars, a grid and the time, so a small card and a blurred card both
+       show themselves. Compressed as JPEG under 1.2 MB, exactly like a real frame from the camera. */
+    private String testCardJpeg() {
+        int w = 1920, h = 1080;
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(b);
+        int[] bars = {0xFF111111, 0xFFE53935, 0xFF43A047, 0xFF1E88E5, 0xFFFDD835, 0xFF8E24AA, 0xFF00ACC1, 0xFFFFFFFF};
+        android.graphics.Paint p = new android.graphics.Paint();
+        int bw = w / bars.length;
+        for (int i = 0; i < bars.length; i++) { p.setColor(bars[i]); c.drawRect(i * bw, 0, (i + 1) * bw, h * 2 / 3, p); }
+        p.setColor(0xFF000000); c.drawRect(0, h * 2 / 3, w, h, p);
+        p.setColor(0x66FFFFFF); p.setStrokeWidth(2);
+        for (int x = 0; x < w; x += 120) c.drawLine(x, 0, x, h, p);
+        for (int y = 0; y < h; y += 120) c.drawLine(0, y, w, y, p);
+        p.setColor(0xFFFFFFFF); p.setTextSize(96); p.setAntiAlias(true);
+        c.drawText("Salah Launcher · test card", 80, h * 2 / 3 + 140, p);
+        p.setTextSize(64);
+        c.drawText(new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date()), 80, h - 80, p);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        int q = 92;
+        while (q >= 40) {
+            out.reset();
+            b.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, out);
+            if (out.size() <= 1200000) break;
+            q -= 6;
+        }
+        return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
     }
 
     private void refresh() {
