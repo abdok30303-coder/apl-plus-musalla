@@ -392,10 +392,10 @@ function signed(token, body, ts, nonce) {
     check("the card points at that picture", (posted[0] || "").indexOf("EZ_I=" + Buffer.from(path.join(dir, "cam.jpg"), "utf8").toString("base64")) > 0, (posted[0] || "").slice(0, 200));
     /* v8.9.335: the source picture is root's alone, and it does not stay in /tmp */
     var imgMode = (fs.statSync(path.join(dir, "cam.jpg")).mode & 0o777).toString(8);
-    /* v8.9.346: the picture is 0644 on purpose - the card is drawn by Samsung's notification service,
-       a different process, which could not read a 0600 file (his "words and no picture" report). The
-       safety comes from its short life and from it never leaving /tmp. */
-    check("the source picture is world-readable, because the viewer is another process", imgMode === "644", imgMode);
+    /* v8.9.349: 0600 is right after all - the card reads the copy ez-notify.awk makes in /tmp (0644 on
+       the copy), never this file. The world-readable copy is the one that has to be readable, and it
+       lives only as long as the card. */
+    check("the source picture is 0600 - the awk copy is the one the viewer reads", imgMode === "600", imgMode);
 
     /* v8.9.338: the cap is 1.5 MB now, not 400 KB (the phone caps its own at 1.2 MB) - a full 1280-wide frame must not be thrown away.
        A 410 KB frame is kept and the card carries it; a frame over 1.5 MB is dropped and written down. */

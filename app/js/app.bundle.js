@@ -9539,11 +9539,14 @@ window.APL_CATALOG = [
                     if (now.known) {
                         var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
                         if (on) { note("tv-on-input", { input: n, now: label(now.source) }); return true; }
-                        if (hid && tries > 1) { note("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
+                        /* v8.9.349: "the page went away" is not the same as "this input opened" - the
+                           old picture can still be on the screen. It counts as assumed, and assumed
+                           gets no tint and no Game Mode call. */
+                        if (hid && tries > 1) { note("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return "assumed"; }
                         if (tries >= MAX) { note("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
                         return wait(GAP).then(check);
                     }
-                    if (hid) { note("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
+                    if (hid) { note("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return "assumed"; }
                     if (tries >= MAX) { note("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
                     return wait(GAP).then(check);
                 });
@@ -9554,7 +9557,7 @@ window.APL_CATALOG = [
             note(route + "-start", { input: n });
             return within(ms, run).then(function (used) {
                 note(route + "-ok", { input: n, route: used });
-                return moved().then(function (ok) { return ok ? used : null; });
+                return moved().then(function (ok) { return ok ? { route: used, confirmed: ok === true } : null; });
             }, function (err) {
                 note(route + "-error", { input: n, error: String((err && err.message) || err) });
                 return null;
@@ -9567,7 +9570,7 @@ window.APL_CATALOG = [
                root route was thrown away as a failure. Same wait as every other root route. */
             return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 90000));
         }).then(function (used) {
-            note(used ? "opened" : "failed", { input: n, route: used || null });
+            note(used ? "opened" : "failed", { input: n, route: (used && used.route) || used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
                never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133).
@@ -9586,20 +9589,27 @@ window.APL_CATALOG = [
                launcher is in front again (overInputRecheck, the same check the event handler uses).
                v8.9.342: this call was the other way round - removing the class on a successful switch
                put the tint back on top of HDMI and undid the fix. */
-            try {
-                /* v8.9.343: added unconditionally on a successful switch - a launcher that is still
-                   counted as "in front" for a moment must not leave the tint on top of the input.
-                   overInputRecheck removes it 3 s later if the launcher really is back. */
-                overInputClass(true);
-                setTimeout(overInputRecheck, 3000);
-            } catch (eOI) {}
-            var gRec = (pref("gameInputs") || {})["IN" + n];
-            gameLastInput = n;      /* v8.9.342: a failure names the input it was for, not IN0 */
-            if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
-                var gWant = (gRec !== false);
-                try { game.set(gWant).catch(function () {}); } catch (e) {}
+            /* v8.9.349: everything below is for a switch the screen actually confirmed. When the answer
+               is only "the page went away", the input may not have opened, and putting the tint over an
+               input that never opened - or writing Game Mode to it - is worse than doing nothing. */
+            if (used && used.confirmed === true) {
+                try {
+                    /* v8.9.343: added unconditionally on a confirmed switch - a launcher that is still
+                       counted as "in front" for a moment must not leave the tint on top of the input.
+                       overInputRecheck removes it 3 s later if the launcher really is back. */
+                    overInputClass(true);
+                    setTimeout(overInputRecheck, 3000);
+                } catch (eOI) {}
+                var gRec = (pref("gameInputs") || {})["IN" + n];
+                gameLastInput = n;      /* v8.9.342: a failure names the input it was for, not IN0 */
+                if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
+                    var gWant = (gRec !== false);
+                    try { game.set(gWant).catch(function () {}); } catch (e) {}
+                }
+                else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
+            } else {
+                note("assumed-open", { input: n, route: (used && used.route) || null });
             }
-            else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
     }
@@ -37348,6 +37358,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.349:  الروت بقى له حارس: لو نداء Vetro ماردّش خالص، القناة بتتفك بعد مهلة أقصى والطلبات اللي بعدها مابتفضلش «مشغولة» لحد ما الجسر يرست؛ وصورة الكاميرا الأصلية رجعت 0600 (النسخة اللي الـawk بيعملها في /tmp هي اللي 644 وهي اللي بتتبعت للعارض)، وسطر «العارض فتحها» بقى بيفحص النسخة دي مش الأصل؛ والتلوين ووضع الألعاب بقوا بيتطبقوا بس لما الشاشة تأكد إن المدخل فتح فعلًا — «الصفحة اختفت» بقت «مُفترض» من غير تلوين ولا game.set؛ وكارت الشاشة التجريبي: مابيبعتش طلب خالص لو الصورة ماقدرتش تترسم، وبيبان على الشاشة إنه بيتبعت، ورسالة الفشل اتصلحت، والنجاح بيحيل لصف «آخر الإشعارات الواصلة» بدل سطر إنجليزي في اللوج.",
                 "✔ 8.9.348:  الروت: نداء واحد بس في الهوا وطابور قصير (٢ بالكتير) والباقي بيرجع «مشغول» فورًا بدل الزحام على قناة Vetro — ده اللي كان بيخلي الرد ياخد ٩٠ ثانية؛ الهارتبيت مابيضيفش نداء لو فيه واحد شغال، وإعادة المحاولة للسؤال الخفيف بس؛ وزر «Root Access Test» عند المهلة بيقول «مفيش رد في {s} ثانية» بدل نجاح قديم، وسطر الحالة بيعرض آخر نتيجة بوقتها من غير نداء حي. وكمان: «كارت تجريبي (بدون موبايل)» في إعدادات إشعارات الكاميرا، بيفتح نفس مسار إشعار الكاميرا بالظبط — وبتختار عرض الصورة 640/1280/1920/2560 من الشاشة نفسها فتعرف إذا الكارت بيكبر مع المحتوى؛ وصورة الكاميرا بقت 0644 لأن العارض عملية تانية (كانت 0600 والكارت بيطلع كلام بدون صورة)، واللوج بقى يقول «request carries a picture (N base64 chars)» أو «carries NO picture» و«picture file mode=644 · viewer opened it: yes/not yet».",
                 "✔ 8.9.347:  رسالة «الشاشة ماردّتش» بقت من غير كود التطبيق الخام — اللي بيشوفه «الشاشة ماردّتش وهي بتفتح التطبيق» بس، والكود بيفضل في السجل التقني للمطورين.",
                 "✔ 8.9.346:  فتح أي تطبيق بقى له سقف ٤٠ ثانية: لو الشاشة ماردّتش (نفس العطل اللي ساب قائمة التطبيقات معلقة قبل كده)، الفتح بيفشل برسالة فيها اسم التطبيق بدل ما يفضل معلّق للأبد — وده جوّه دالة الفتح نفسها فكل مكان بيستخدمها بيستفيد، وأيقونة سامسونج بقت تكمّل على المسار اللي بعده بدل ما «بيفتح شاشة سامسونج…» تفضل على الشاشة بلا نهاية.",
@@ -37606,6 +37617,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.349:  root has a watchdog: if a Vetro call never comes back at all, the channel is released after a maximum wait and later calls stop answering \"busy\" until the bridge restarts; the camera source picture is 0600 again (the copy ez-notify.awk makes in /tmp is the 0644 one, and that copy is what the viewer gets), and the \"opened by the viewer\" line now checks that copy instead of the original; the tint and Game Mode are applied only when the screen confirmed the input really opened - \"the page went away\" counts as assumed, with no tint and no game.set; and the screen test card sends no request at all when the picture could not be drawn, shows that it is on its way, its failure message is worded as a failure, and its success points at the \"Notifications received\" row instead of an English log line.",
                 "✔ 8.9.348:  root: one call in the air at a time and a short queue (two at most), the rest answer \"busy\" at once instead of crowding the same Vetro channel - that crowding is what made an answer take 90 s; the heartbeat adds no call while one is running, and only the light question is retried; the Root Access Test button now says \"no answer in {s} s\" on a timeout instead of showing an old success, and the status row shows the last recorded result with its time and makes no live call. Also: a \"Test card (no phone)\" in the camera notifications settings posts through exactly the same path a camera alert takes, and you choose the picture width (640/1280/1920/2560) on the screen itself, so whether the card grows with the content is answered by your TV; the camera picture is 0644 now because the viewer is another process (it was 0600 and the card came up as words with no picture), and the log says \"request carries a picture (N base64 chars)\" or \"carries NO picture\" and \"picture file mode=644 · viewer opened it: yes/not yet\".",
                 "✔ 8.9.347:  the \"the screen did not answer\" message carries no raw package id any more - what he sees is just \"The screen did not answer when launching\", and the id stays in the technical log.",
                 "✔ 8.9.346:  opening any app now has a 40 s limit: if the screen never answers (the same fault that once left the app list waiting), the launch fails with a message naming the app instead of hanging for ever - and the wait sits inside the launch function itself, so every caller gets it, and the Samsung tile moves on to its next route instead of leaving \"Opening Samsung's screen…\" on the screen with no end.",
@@ -46248,6 +46260,23 @@ window.APL_DEVICES = [
     /* v8.9.326: forget every paired phone. The tokens live in the receiver's file and in its own
        memory, so the receiver clears both; this side only asks, over the loopback, and reports what
        it answered. Read-only for everything else: no settings are touched. */
+    /* v8.9.349: 95 s of nothing after a press reads as a dead button. A small line at the bottom says the
+       card is on its way and goes away with the answer. */
+    function busyLine(on, text) {
+        try {
+            var doc = global.document;
+            if (!doc || !doc.body) return;
+            var el = doc.getElementById("apl-ez-busy");
+            if (!on) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+            if (!el) {
+                el = doc.createElement("div");
+                el.id = "apl-ez-busy";
+                el.setAttribute("style", "position:fixed;left:50%;transform:translateX(-50%);bottom:56px;z-index:99999;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:600 15px/1.2 system-ui,sans-serif;pointer-events:none;");
+                doc.body.appendChild(el);
+            }
+            el.textContent = text;
+        } catch (eB) {}
+    }
     /* v8.9.346: the screen's own test card. It asks the receiver (loopback, local only) to post a card
        through the same ezPost a real motion uses - same awk script, same keys - so a picture that shows
        here is a picture that shows for a real alert. No phone and no camera needed. */
@@ -46273,6 +46302,13 @@ window.APL_DEVICES = [
             img = cv.toDataURL("image/jpeg", 0.9);
         } catch (eCv) { img = ""; }
         function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
+        /* v8.9.349: no picture drawn means nothing is sent. Sending anyway and saying "the card was not
+           sent" was a lie - the bridge would post the saved picture and the card would show up. */
+        if (!img) {
+            say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فمفيش طلب اتبعت خالص." : "The picture could not be drawn on this screen, so nothing was sent at all.");
+            return Promise.resolve({ ok: false, why: "the picture could not be drawn", ms: 0 });
+        }
+        busyLine(true, ar ? "بيتبعت كارت تجريبي " + w + " بكسل… (المستقبِل بيرد في حوالي ٢٥ ثانية)" : "sending a " + w + " px test card… (the receiver answers in about 25 s)");
         return new Promise(function (done) {
             try {
                 var x = new global.XMLHttpRequest();
@@ -46288,11 +46324,12 @@ window.APL_DEVICES = [
                 x.send(JSON.stringify({ image: img, w: w }));
             } catch (e) { done({ ok: false, why: String((e && e.message) || e), ms: Date.now() - t0 }); }
         }).then(function (r) {
-            if (!img) { say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فالكارت مش هيتبعت." : "The picture could not be drawn on this screen, so the card was not sent."); return r; }
+            busyLine(false, "");
             say(r.ok
-                ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، شوف سطر «viewer opened it» في سجل الإشعارات."
-                      : "The test card was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, read the \"viewer opened it\" line in the notifications log.")
-                : (ar ? "الكارت التجريبي مافشلش يتنفذ: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")));
+                ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
+                      : "The test card was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, open \"Notifications received\" on the same screen and read the picture line.")
+                /* v8.9.349: this was written as a success - "مافشلش يتنفذ" - for a card that did not post */
+                : (ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")));
             return r;
         });
     }

@@ -46,6 +46,7 @@ var lastExecOkAt = 0, lastExecMs = 0, heartbeatSlow = 0, heartbeatSlowAt = 0;
    - everything is asynchronous, so a waiting root call never blocks the ports, the relay or the UI.
    cb(err, status, text, meta) with meta = { ms, noAnswer, slow, tries, light }. */
 var rootInFlight = false, rootQueue = [];
+var rootWatchdog = 0;   /* v8.9.349: how many stuck root calls the watchdog had to release */
 /* v8.9.345: his root test went from 25 s to 90 s (the cap) because the bridge had started sending
    overlapping root commands: a heartbeat still waiting held the one channel Vetro has, so every new
    call queued behind it and timed out. Now there is exactly one root command in flight; a second
@@ -68,8 +69,28 @@ function rootExec(cmd, timeout, cb, light) {
 function rootStart(job) {
     rootInFlight = true;
     job.tries++;
-    var t0 = Date.now();
+    var t0 = Date.now(), settled = false;
+    /* v8.9.349: if forwardToVetro never calls back at all, rootInFlight stayed true for ever and every
+       later call answered "busy" until the bridge restarted. The watchdog is the job's own timeout plus
+       15 s; it releases the channel and answers the caller as "no answer at all", which is what it is. */
+    var guardMs = (Number(job.timeout) || 90000) + 15000;
+    var guard = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        rootInFlight = false;
+        rootNoAnswer++;
+        rootWatchdog++;
+        var msW = Date.now() - t0;
+        try { errorLog.push("root", "watchdog released a stuck call after " + guardMs + " ms", "rootExec"); } catch (eWD) {}
+        if (job.cb) job.cb(new Error("no answer at all"), 0, "", { ms: msW, noAnswer: true, slow: false, tries: job.tries, light: job.light, watchdog: true });
+        var nx = rootQueue.shift();
+        if (nx) rootStart(nx);
+    }, guardMs);
+    try { if (guard.unref) guard.unref(); } catch (eGU) {}
     forwardToVetro("POST", "/exec", JSON.stringify({ cmd: job.cmd }), job.timeout, function (err, status, text) {
+        if (settled) return;          /* v8.9.349: the watchdog has already answered this job */
+        settled = true;
+        try { clearTimeout(guard); } catch (eCG) {}
         var ms = Date.now() - t0;
         var noAnswer = !!err && !status && !text;
         if (noAnswer && job.light && job.tries < 2) { rootRetries++; rootStart(job); return; }
@@ -91,7 +112,7 @@ function rootStart(job) {
         if (next) rootStart(next);
     });
 }
-function rootExecQueued() { return { inFlight: rootInFlight, queued: rootQueue.length }; }
+function rootExecQueued() { return { inFlight: rootInFlight, queued: rootQueue.length, watchdog: rootWatchdog }; }
 /* #root-call-end */
 
 /* A stray error inside a callback must never take the relay (and the alert supervisor) down. */
@@ -1328,21 +1349,22 @@ function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
             return;
         }
         ezNote(true, "posted " + m[1] + " · notification forced silent (57=" + (sndMode === "wav" ? "silent wav" : sndMode === "none" ? "left out" : "0") + ", asked by " + askedBy + ")");
-        /* v8.9.346: "we wrote the file" is not "the card shows it". Four seconds after the card is posted,
-           the picture's access time is read again: if the viewer opened it, atime is later than the write.
-           That line is the difference between a guess and a fact. */
-        if (iconPath) {
-            var writtenAt = 0;
-            try { writtenAt = fs.statSync(iconPath).atimeMs || 0; } catch (eS) {}
-            setTimeout(function () {
-                try {
-                    var st2 = fs.statSync(iconPath);
-                    var mode = (st2.mode & 511).toString(8);
-                    var read = (st2.atimeMs || 0) > writtenAt + 500;
-                    ezNote(true, "picture file mode=" + mode + " · viewer opened it: " + (read ? "yes" : "not yet"));
-                } catch (eA) { ezNote(false, "picture file gone before the check: " + String(eA && eA.message || eA)); }
-            }, 4000);
-        }
+        /* v8.9.349: the file the viewer reads is not the picture this process wrote - ez-notify.awk copies
+           it to /tmp/apl-ez-icon.jpg (or .png) and chmods 0644 on that copy, and the copy is what goes out
+           in field 34. So the check looks at the COPY: if its access time moved after the copy was made,
+           the viewer opened it. Checking the original only measured this process's own writes. */
+        setTimeout(function () {
+            try {
+                var copy = "";
+                if (fs.existsSync("/tmp/apl-ez-icon.jpg")) copy = "/tmp/apl-ez-icon.jpg";
+                else if (fs.existsSync("/tmp/apl-ez-icon.png")) copy = "/tmp/apl-ez-icon.png";
+                if (!copy) { ezNote(true, "the viewer's copy is not there, so there was no picture to open"); return; }
+                var c1 = fs.statSync(copy);
+                var mode = (c1.mode & 511).toString(8);
+                var read = (c1.atimeMs || 0) > (c1.mtimeMs || 0) + 500;
+                ezNote(true, "viewer copy mode=" + mode + " · opened by the viewer: " + (read ? "yes" : "not yet"));
+            } catch (eA) { ezNote(false, "the viewer's copy could not be checked: " + String(eA && eA.message || eA)); }
+        }, 4000);
         done(true, m[1], out);
     });
 }
@@ -1688,12 +1710,10 @@ function ezHandleInner(req, res) {
                     fs.writeFileSync(EZ_IMG, buf);
                     /* v8.9.335: only root reads this file (the card script copies it), so it is 0600
                        and it is deleted when the card has had its time - it used to stay in /tmp. */
-                    /* v8.9.346: the card is drawn by Samsung's notification service, which is not this
-                       process. A 0600 file is invisible to it - that is why the card came out with words
-                       and no picture. 0644 keeps it readable; the safety comes from the short life
-                       (ezImgCleanup deletes it after the card's own display time) and from the picture
-                       never leaving /tmp. */
-                    try { fs.chmodSync(EZ_IMG, 420); } catch (e1) {}
+                    /* v8.9.349: back to 0600. The card never reads this file: ez-notify.awk copies it to
+                       /tmp/apl-ez-icon.jpg (or .png) and puts 0644 on the COPY, and the copy is what goes
+                       out in field 34 - so the original needs no reader but this process. */
+                    try { fs.chmodSync(EZ_IMG, 384); } catch (e1) {}
                     ezImgStamp++;
                     /* v8.9.333: the path is handed to the card only when the file is really there
                        and whole. A path to nothing draws an empty box - which is what "an empty
@@ -1771,7 +1791,7 @@ function ezHandleInner(req, res) {
                 if (okF && buf && buf.length > 120 && buf[0] === 0xFF && buf[1] === 0xD8) {
                     try {
                         fs.writeFileSync(EZ_IMG, buf);
-                        try { fs.chmodSync(EZ_IMG, 420); } catch (e1b) {}
+                        try { fs.chmodSync(EZ_IMG, 384); } catch (e1b) {}   /* v8.9.349: 0600 - the awk copy carries 0644 */
                         ezImgStamp++;
                         recR.imgMode = (ezCfg && String(ezCfg.imageMode)) || "inline";
                         postNow(EZ_IMG, buf.length, "stored from the link");

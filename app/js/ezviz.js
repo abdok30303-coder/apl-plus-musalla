@@ -1209,6 +1209,23 @@
     /* v8.9.326: forget every paired phone. The tokens live in the receiver's file and in its own
        memory, so the receiver clears both; this side only asks, over the loopback, and reports what
        it answered. Read-only for everything else: no settings are touched. */
+    /* v8.9.349: 95 s of nothing after a press reads as a dead button. A small line at the bottom says the
+       card is on its way and goes away with the answer. */
+    function busyLine(on, text) {
+        try {
+            var doc = global.document;
+            if (!doc || !doc.body) return;
+            var el = doc.getElementById("apl-ez-busy");
+            if (!on) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+            if (!el) {
+                el = doc.createElement("div");
+                el.id = "apl-ez-busy";
+                el.setAttribute("style", "position:fixed;left:50%;transform:translateX(-50%);bottom:56px;z-index:99999;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:600 15px/1.2 system-ui,sans-serif;pointer-events:none;");
+                doc.body.appendChild(el);
+            }
+            el.textContent = text;
+        } catch (eB) {}
+    }
     /* v8.9.346: the screen's own test card. It asks the receiver (loopback, local only) to post a card
        through the same ezPost a real motion uses - same awk script, same keys - so a picture that shows
        here is a picture that shows for a real alert. No phone and no camera needed. */
@@ -1234,6 +1251,13 @@
             img = cv.toDataURL("image/jpeg", 0.9);
         } catch (eCv) { img = ""; }
         function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
+        /* v8.9.349: no picture drawn means nothing is sent. Sending anyway and saying "the card was not
+           sent" was a lie - the bridge would post the saved picture and the card would show up. */
+        if (!img) {
+            say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فمفيش طلب اتبعت خالص." : "The picture could not be drawn on this screen, so nothing was sent at all.");
+            return Promise.resolve({ ok: false, why: "the picture could not be drawn", ms: 0 });
+        }
+        busyLine(true, ar ? "بيتبعت كارت تجريبي " + w + " بكسل… (المستقبِل بيرد في حوالي ٢٥ ثانية)" : "sending a " + w + " px test card… (the receiver answers in about 25 s)");
         return new Promise(function (done) {
             try {
                 var x = new global.XMLHttpRequest();
@@ -1249,11 +1273,12 @@
                 x.send(JSON.stringify({ image: img, w: w }));
             } catch (e) { done({ ok: false, why: String((e && e.message) || e), ms: Date.now() - t0 }); }
         }).then(function (r) {
-            if (!img) { say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فالكارت مش هيتبعت." : "The picture could not be drawn on this screen, so the card was not sent."); return r; }
+            busyLine(false, "");
             say(r.ok
-                ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، شوف سطر «viewer opened it» في سجل الإشعارات."
-                      : "The test card was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, read the \"viewer opened it\" line in the notifications log.")
-                : (ar ? "الكارت التجريبي مافشلش يتنفذ: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")));
+                ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
+                      : "The test card was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, open \"Notifications received\" on the same screen and read the picture line.")
+                /* v8.9.349: this was written as a success - "مافشلش يتنفذ" - for a card that did not post */
+                : (ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")));
             return r;
         });
     }

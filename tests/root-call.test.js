@@ -126,6 +126,20 @@ function part4() {
 }
 
 function finish() {
-    console.log("root-call: " + passed + " passed, " + failed + " failed");
+    /* v8.9.349: a forwardToVetro that never answers must not hold the one channel for ever */
+    check("a watchdog releases a stuck root call", function () {
+        assert.ok(/var guardMs = \(Number\(job\.timeout\) \|\| 90000\) \+ 15000;/.test(BLOCK), "the guard is the job's own timeout plus 15 s");
+        assert.ok(/if \(settled\) return;\s*\n\s*settled = true;\s*\n\s*rootInFlight = false;/.test(BLOCK), "the guard clears the channel");
+        assert.ok(/if \(job\.cb\) job\.cb\(new Error\("no answer at all"\), 0, "", \{ ms: msW, noAnswer: true/.test(BLOCK), "and answers the caller as silence");
+    });
+    check("a late answer from the stuck call is ignored, not counted twice", function () {
+        assert.ok(/if \(settled\) return;          \/\* v8\.9\.349: the watchdog has already answered this job \*\//.test(BLOCK));
+        assert.ok(/try \{ clearTimeout\(guard\); \} catch \(eCG\) \{\}/.test(BLOCK));
+    });
+    check("the watchdog is counted where the queue is reported", function () {
+        assert.ok(/rootWatchdog\+\+/.test(BLOCK));
+        assert.ok(/watchdog: rootWatchdog/.test(BLOCK));
+    });
+console.log("root-call: " + passed + " passed, " + failed + " failed");
     process.exit(failed ? 1 : 0);
 }

@@ -34,6 +34,13 @@ check("and it is still the visibility handler that removes it when the launcher 
     /function overInputRecheck\(\) \{ if \(inFrontNow\(\)\) overInputClass\(false\); \}/.test(sys));
 
 /* 2. every Game Mode failure is recorded */
+/* v8.9.349: "the page went away" is not "this input opened" - it must not paint the tint or write Game Mode */
+check("a page that merely went away is assumed, not confirmed",
+    /return "assumed";/.test(sys) && /return true; \}/.test(sys));
+check("only a confirmed open sets the tint and Game Mode",
+    /if \(used && used\.confirmed === true\) \{[\s\S]{0,900}overInputClass\(true\);[\s\S]{0,900}game\.set\(gWant\)/.test(sys));
+check("and an assumed open is written down as assumed",
+    /note\("assumed-open", \{ input: n, route: \(used && used\.route\) \|\| null \}\)/.test(sys));
 check("a refusal inside the success path is recorded before it is thrown",
     /if \(now !== !!on\) \{ recordGameError\(/.test(sys));
 check("a transport failure is recorded", /recordGameError\(errSet\);/.test(sys));

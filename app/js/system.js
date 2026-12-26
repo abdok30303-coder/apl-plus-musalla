@@ -883,11 +883,14 @@
                     if (now.known) {
                         var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
                         if (on) { note("tv-on-input", { input: n, now: label(now.source) }); return true; }
-                        if (hid && tries > 1) { note("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
+                        /* v8.9.349: "the page went away" is not the same as "this input opened" - the
+                           old picture can still be on the screen. It counts as assumed, and assumed
+                           gets no tint and no Game Mode call. */
+                        if (hid && tries > 1) { note("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return "assumed"; }
                         if (tries >= MAX) { note("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
                         return wait(GAP).then(check);
                     }
-                    if (hid) { note("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
+                    if (hid) { note("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return "assumed"; }
                     if (tries >= MAX) { note("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
                     return wait(GAP).then(check);
                 });
@@ -898,7 +901,7 @@
             note(route + "-start", { input: n });
             return within(ms, run).then(function (used) {
                 note(route + "-ok", { input: n, route: used });
-                return moved().then(function (ok) { return ok ? used : null; });
+                return moved().then(function (ok) { return ok ? { route: used, confirmed: ok === true } : null; });
             }, function (err) {
                 note(route + "-error", { input: n, error: String((err && err.message) || err) });
                 return null;
@@ -911,7 +914,7 @@
                root route was thrown away as a failure. Same wait as every other root route. */
             return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 90000));
         }).then(function (used) {
-            note(used ? "opened" : "failed", { input: n, route: used || null });
+            note(used ? "opened" : "failed", { input: n, route: (used && used.route) || used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
                never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133).
@@ -930,20 +933,27 @@
                launcher is in front again (overInputRecheck, the same check the event handler uses).
                v8.9.342: this call was the other way round - removing the class on a successful switch
                put the tint back on top of HDMI and undid the fix. */
-            try {
-                /* v8.9.343: added unconditionally on a successful switch - a launcher that is still
-                   counted as "in front" for a moment must not leave the tint on top of the input.
-                   overInputRecheck removes it 3 s later if the launcher really is back. */
-                overInputClass(true);
-                setTimeout(overInputRecheck, 3000);
-            } catch (eOI) {}
-            var gRec = (pref("gameInputs") || {})["IN" + n];
-            gameLastInput = n;      /* v8.9.342: a failure names the input it was for, not IN0 */
-            if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
-                var gWant = (gRec !== false);
-                try { game.set(gWant).catch(function () {}); } catch (e) {}
+            /* v8.9.349: everything below is for a switch the screen actually confirmed. When the answer
+               is only "the page went away", the input may not have opened, and putting the tint over an
+               input that never opened - or writing Game Mode to it - is worse than doing nothing. */
+            if (used && used.confirmed === true) {
+                try {
+                    /* v8.9.343: added unconditionally on a confirmed switch - a launcher that is still
+                       counted as "in front" for a moment must not leave the tint on top of the input.
+                       overInputRecheck removes it 3 s later if the launcher really is back. */
+                    overInputClass(true);
+                    setTimeout(overInputRecheck, 3000);
+                } catch (eOI) {}
+                var gRec = (pref("gameInputs") || {})["IN" + n];
+                gameLastInput = n;      /* v8.9.342: a failure names the input it was for, not IN0 */
+                if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
+                    var gWant = (gRec !== false);
+                    try { game.set(gWant).catch(function () {}); } catch (e) {}
+                }
+                else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
+            } else {
+                note("assumed-open", { input: n, route: (used && used.route) || null });
             }
-            else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
     }
