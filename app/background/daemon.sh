@@ -373,18 +373,14 @@ wanted() { [ -f "$WANTFILE" ]; }
 paused() { [ -f "$PAUSEFILE" ]; }
 
 is_hdmi_fg() {
-    fg=""
-    if [ "${FGSNAP_SET:-0}" = "1" ]; then
-        fg="$FGSNAP"
-    else
-        # v8.9.353: the same three keys foreground_app_read already tries. One key (current_fullscreen_appid)
-        # answers empty or Error on this firmware while an input is in front, and the old single read turned
-        # that into "not HDMI" - which is how the guard came to relaunch the launcher over an HDMI picture.
-        fg=$(foreground_app_read 2>/dev/null)
-    fi
-    case "$fg" in
-        *tv-viewer*|*tvviewer*|*live-tv*|*live_tv*|*source*) return 0 ;;
-    esac
+    command -v vconftool >/dev/null 2>&1 || return 1
+    for k in memory/appfw/current_fullscreen_appid memory/appfw/current_appid memory/appfw/foreground_appid; do
+        v=$(vconftool get "$k" 2>/dev/null)
+        case "$v" in ''|*Error*|*error*) continue ;; esac
+        case "$v" in
+            *tv-viewer*|*tvviewer*|*live-tv*|*live_tv*|*source*) return 0 ;;
+        esac
+    done
     return 1
 }
 
@@ -1783,7 +1779,7 @@ launcher_transition() {
     case "$prev" in 0|1) ;; *) prev="" ;; esac
     if [ "$prev" != "$lu" ]; then
         if [ "$lu" = "1" ]; then
-            log_msg "launcher-appeared pid=$(ps -eo args 2>/dev/null | grep -v grep | grep -E '(^|/)APLMusalla[.]Home([[:space:]]|$)' | head -n 1 | awk '{print $1}')"
+            log_msg "launcher-appeared pid=$(ps -eo pid,args 2>/dev/null | grep -v grep | grep -E '(^|/)APLMusalla[.]Home([[:space:]]|$)' | head -n 1 | awk '{print $1}')"
         else
             log_msg "launcher-gone"
         fi

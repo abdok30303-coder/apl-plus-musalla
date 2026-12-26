@@ -177,7 +177,10 @@
 
     function openAlert(spec) {
         if (!alertRoot) buildAlert();
-        if (!alertSpec) { alertOpener = document.activeElement; hideRest(true); }
+        /* v8.9.355: a dialog that is already open keeps its nav entry - pushing the same one again left an
+           extra entry in the stack for every warning that replaced a dialog (the pairing code does that). */
+        var wasOpen = !!alertSpec;
+        if (!wasOpen) { alertOpener = document.activeElement; hideRest(true); }
         alertSpec = spec;
         alertTitle.textContent = APL.enx ? APL.enx(spec.title || "") : (spec.title || "");
         alertMsg.textContent = (APL.enx ? APL.enx(spec.message || "") : (spec.message || "")).replace(/\s+$/, "");
@@ -198,7 +201,7 @@
         global.setTimeout(updateMore, 60);
         alertNav.setTiles(btns);
         alertNav.focus(spec.focus || 0);
-        APL.pushNav(alertNav);
+        if (!wasOpen) APL.pushNav(alertNav);
     }
 
     function closeAlert() {

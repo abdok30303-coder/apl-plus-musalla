@@ -60,7 +60,13 @@ var dir = fs.mkdtempSync(path.join(os.tmpdir(), "apl-guard-"));
 fs.writeFileSync(path.join(dir, "run.sh"), runner);
 fs.writeFileSync(path.join(dir, "vconftool"),
     '#!/bin/sh\ncase "$VC_MODE" in\n  empty) echo "" ;;\n  hdmi) echo "org.tizen.tv-viewer" ;;\n' +
-    '  apl) echo "APLMusalla.Home" ;;\n  err) echo "Error: no value" ;;\nesac\n');
+    '  apl) echo "APLMusalla.Home" ;;\n  err) echo "Error: no value" ;;\n' +
+    /* v8.9.355: the keys are answered one by one, because a stale first key must not hide a source named
+       by another one. vconftool is called as `vconftool get <key>`, so $2 is the key. */
+    '  mixed) case "$2" in *current_fullscreen_appid) echo "APLMusalla.Home" ;;\n' +
+    '           *current_appid) echo "org.tizen.tv-viewer" ;; *) echo "" ;; esac ;;\n' +
+    '  third) case "$2" in *foreground_appid) echo "org.tizen.tv-viewer" ;; *) echo "APLMusalla.Home" ;; esac ;;\n' +
+    'esac\n');
 fs.chmodSync(path.join(dir, "vconftool"), 493);
 fs.writeFileSync(path.join(dir, "ps"),
     '#!/bin/sh\necho " 4328 /usr/bin/wrt-service --app=APLMusalla.Home --start"\n');
@@ -91,6 +97,16 @@ check("the launcher's own id in front starts it exactly once",
     r.launches === 1 && /launcher-relaunched/.test(r.log), JSON.stringify(r));
 check("and the args shape is written down before that start",
     /launcher-args-before-start\s+\d+\s+\S/.test(r.log) && /APLMusalla/.test(r.log), r.log);
+
+/* v8.9.355: the read is fresh and covers all three keys - a launcher id on the first key with an input on
+   the second is an input in front, and the guard must not start anything over it. */
+r = run("mixed");
+check("a launcher id on the first key and an input on the second is HDMI: nothing starts",
+    r.launches === 0 && /why=hdmi-foreground/.test(r.log), JSON.stringify(r));
+r = run("third");
+check("an input named only on the third key is HDMI too: nothing starts",
+    r.launches === 0 && /why=hdmi-foreground/.test(r.log), JSON.stringify(r));
+
 
 console.log("\n" + pass + " pass, " + fail + " fail");
 process.exit(fail ? 1 : 0);

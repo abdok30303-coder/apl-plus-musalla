@@ -77,8 +77,10 @@ function check(name, ok, detail) {
     var first = a.APL.ezviz.testCard(1280);
     await tick();
     check("the first press sends one request", a.sent.length === 1, a.sent.length);
-    check("and it carries the picture at the width that was chosen",
-        /"w":1280/.test(String(a.sent[0].body)) && /data:image\/jpeg/.test(String(a.sent[0].body)), String(a.sent[0].body).slice(0, 60));
+    /* v8.9.355: the width now follows the shape cycle (9:16, 1:1, then the chosen 16:9 width), so the
+       first press is 1080 wide and the shape is what the request carries */
+    check("and it carries the picture, at the shape's own width",
+        /"w":1080/.test(String(a.sent[0].body)) && /data:image\/jpeg/.test(String(a.sent[0].body)), String(a.sent[0].body).slice(0, 60));
 
     var second = await a.APL.ezviz.testCard(1920);
     check("a second press while the first is waiting sends nothing at all", a.sent.length === 1, a.sent.length);

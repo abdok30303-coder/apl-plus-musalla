@@ -592,16 +592,37 @@
             global.localStorage.setItem("apl.ezvCodeExp", String(Date.now() + 5 * 60000));
         } catch (e) {}
         lastCfgJson = "";
-        apply().then(function () {
+        var wasPaired = pairedCount, watched = false;
+
+        /* v8.9.350: the numbers go on the screen the moment they exist. They used to appear only after
+           apply() succeeded, so on a screen where the bridge or the shell was down he saw "the code was
+           not saved" and never saw a code at all. Now the code is always shown; a failed save adds a
+           warning under it and a retry that uses the SAME code instead of making a new one. */
+        function reasonText(st) {
+            var ar = APL.lang === "ar";
+            if (!st || !st.answered) return ar ? "الجسر مش بيرد" : "the bridge is not answering";
+            var e = st.ezviz || null;
+            if (e && e.why) return (ar ? "السبب: " : "reason: ") + e.why;
+            if (e && e.running === false) return ar ? "المستقبِل مش شغال" : "the receiver is not running";
+            return ar ? "مفيش رد من المستقبِل" : "no answer from the receiver";
+        }
+
+        function showCode(warn, st) {
             ip().then(function (addr) {
                 var buttons = [];
+                if (warn) {
+                    buttons.push({ label: t("Try saving again"), run: function () { runApply(); } });
+                }
                 if (addr && global.tizen && global.tizen.clipboard) {
                     buttons.push({ label: t("Copy the address"), run: function () { copyAddress(addr); } });
                 }
                 buttons.push({ label: t("OK") });
                 var spec = {
                     title: t("Pairing code"),
-                    message: t("Type these numbers in the phone app.") + "\n" + t("Valid for 5 minutes."),
+                    message: (warn ? (APL.lang === "ar"
+                            ? "الكود اتولد بس مش محفوظ — الاقتران محتاج الجسر شغال.\n" + reasonText(st) + "\n\n"
+                            : "The code exists but was not saved - pairing needs the bridge running.\n" + reasonText(st) + "\n\n") : "") +
+                             t("Type these numbers in the phone app.") + "\n" + t("Valid for 5 minutes."),
                     buttons: buttons
                 };
                 try {
@@ -622,24 +643,34 @@
                 } catch (e) {
                     spec.message = t("Code") + ": " + code + "\n" + addressLine(addr) + "\n" + spec.message;
                 }
-                /* While this window is up, watch for the phone pairing with this code. The moment
-                   it does, the numbers come off the screen: they are spent, and leaving them up
-                   reads as "this is still the way in" (his request, 24 Dec). */
-                var wasPaired = pairedCount;
-                buttons.forEach(function (b) {
-                    var runOld = b.run;
-                    b.run = function () { pairingOpen = false; if (runOld) runOld(); };
-                });
-                pairingOpen = true;
-                pairWatchUntil = Date.now() + 5 * 60000;
+                if (!warn) {
+                    /* While this window is up, watch for the phone pairing with this code. The moment
+                       it does, the numbers come off the screen: they are spent, and leaving them up
+                       reads as "this is still the way in" (his request, 24 Dec). */
+                    buttons.forEach(function (b) {
+                        var runOld = b.run;
+                        b.run = function () { pairingOpen = false; if (runOld) runOld(); };
+                    });
+                    pairingOpen = true;
+                    pairWatchUntil = Date.now() + 5 * 60000;
+                    if (!watched) { watched = true; watchPairing(wasPaired); }
+                }
                 APL.alert(spec);
-                watchPairing(wasPaired);
             });
-        }, function (e) {
-            /* Short and in his language; the reason itself is in the error log. */
-            trace("the code was not saved: " + String((e && e.message) || e || ""));
-            APL.alert({ title: t("Pairing code"), message: t("The code was not saved. Try again."), buttons: [{ label: t("OK") }] });
-        });
+        }
+
+        function runApply() {
+            return apply().then(function () {
+                showCode("", null);
+            }, function (e) {
+                /* Short and in his language; the reason itself is in the error log. */
+                trace("the code was not saved: " + String((e && e.message) || e || ""));
+                return status().then(function (st) { showCode(true, st); }, function () { showCode(true, null); });
+            });
+        }
+
+        showCode("", null);      /* the numbers first, saving second */
+        runApply();
     }
 
     /* How many phones the receiver says are paired, as of the last look. */
@@ -1254,11 +1285,21 @@
         /* v8.9.347: the picture is drawn here, at the width he chose (640/1280/1920/2560), so the same
            card can be tested at four sizes and the answer to "does the card grow with the content" comes
            from his screen, not from a guess. */
-        var w = parseInt(width, 10) || 1280;
+        /* v8.9.355: the shape is the last untested variable. Every test so far was 16:9; a fixed square slot
+           would answer differently for a tall or a square picture. One press moves to the next shape, in this
+           order, and the shape is written on the picture in large type so the screen says which one it is. */
+        var WIDE = parseInt(width, 10) || 1920;
+        var SHAPES = [[1080, 1920, "9:16", "portrait"], [1080, 1080, "1:1", "square"], [WIDE, Math.round(WIDE * 9 / 16), "16:9", "wide"]];
+        var shapeIdx = parseInt(sys.pref("ezvizTestShape"), 10);
+        if (!(shapeIdx >= 0 && shapeIdx < SHAPES.length)) shapeIdx = 0;
+        var shp = SHAPES[shapeIdx];
+        try { sys.setPref("ezvizTestShape", String((shapeIdx + 1) % SHAPES.length)); } catch (eSh) {}
+        var w = shp[0], hh = shp[1];
+        trace("test card shape: " + shp[2] + " " + shp[3] + " " + w + "x" + hh);
         var img = "";
         try {
             var cv = global.document.createElement("canvas");
-            cv.width = w; cv.height = Math.round(w * 9 / 16);
+            cv.width = w; cv.height = hh;
             var cx = cv.getContext("2d");
             var bars = ["#111111", "#e53935", "#43a047", "#1e88e5", "#fdd835", "#8e24aa", "#00acc1", "#ffffff"];
             var bw = Math.floor(cv.width / bars.length);
@@ -1266,8 +1307,11 @@
             cx.fillStyle = "#000000"; cx.fillRect(0, cv.height * 2 / 3, cv.width, cv.height);
             cx.strokeStyle = "rgba(255,255,255,.4)"; cx.lineWidth = 2;
             for (var gx = 0; gx < cv.width; gx += 120) { cx.beginPath(); cx.moveTo(gx, 0); cx.lineTo(gx, cv.height); cx.stroke(); }
-            cx.fillStyle = "#ffffff"; cx.font = Math.round(cv.width / 20) + "px sans-serif";
-            cx.fillText("Salah Launcher · " + cv.width + "×" + cv.height, 40, cv.height * 2 / 3 + cv.width / 14);
+            for (var gy = 0; gy < cv.height; gy += 120) { cx.beginPath(); cx.moveTo(0, gy); cx.lineTo(cv.width, gy); cx.stroke(); }
+            cx.fillStyle = "#ffffff"; cx.font = "bold " + Math.round(Math.min(cv.width, cv.height) / 9) + "px sans-serif";
+            cx.fillText(shp[2] + " · " + w + "×" + hh, Math.round(cv.width / 20), cv.height * 2 / 3 + Math.round(Math.min(cv.width, cv.height) / 9));
+            cx.font = Math.round(Math.min(cv.width, cv.height) / 18) + "px sans-serif";
+            cx.fillText(shp[3] + " · Salah Launcher test card", Math.round(cv.width / 20), cv.height - Math.round(Math.min(cv.width, cv.height) / 14));
             img = cv.toDataURL("image/jpeg", 0.9);
         } catch (eCv) { img = ""; }
         function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
@@ -1344,8 +1388,8 @@
             testCardBusy = false;      /* the answer and the 95 s timeout both land here */
             busyLine(false, "");
             say(r.ok
-                ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
-                      : "The test card was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, open \"Notifications received\" on the same screen and read the picture line.")
+                ? (ar ? "كارت تجريبي " + shp[2] + " (" + w + "×" + hh + ") اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
+                      : "The test card (" + shp[2] + " " + w + "×" + hh + ") was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, open \"Notifications received\" on the same screen and read the picture line.")
                 /* v8.9.349: this was written as a success - "مافشلش يتنفذ" - for a card that did not post */
                 : ((ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")) +
                    "\n" + (ar ? "بورت " : "port ") + port + "\n" + (r.state || "")));

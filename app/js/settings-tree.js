@@ -1386,7 +1386,15 @@
                             L.push("Root: " + (sig.up ? APL.t("root connected") : APL.t("root NOT connected") + (sig.why ? " — " + sig.why : "")));
                             if (sig.keys) { L.push("Root keys: " + sig.keys); keysShown = true; }
                         } else {
-                            L.push(APL.t("Direct read: FAILED") + " (" + d.ms + " ms)");
+                            /* v8.9.355: Vetro answering with its agent down is not "the read failed" - the
+                               numbers are there, the root is what is missing. Said plainly, with the code. */
+                            if (d.status && d.status.app) {
+                                var sigD = d.root || (sys.vetroRootSignals ? sys.vetroRootSignals(d.status) : {});
+                                L.push(APL.t("Direct read: Vetro answered") + " · " + (d.host || "127.0.0.1") + " · " + d.ms + " ms · Vetro " +
+                                       ((d.status.app && d.status.app.version) || "?") + " — " +
+                                       APL.t("the root agent is not connected") + (sigD.failure ? " (" + sigD.failure + ")" : ""));
+                                if (sigD.keys) { L.push("Root keys: " + sigD.keys); keysShown = true; }
+                            } else L.push(APL.t("Direct read: FAILED") + " (" + d.ms + " ms)");
                             var tries = d.attempts || [];
                             if (tries.length) tries.forEach(function (a) { L.push("  " + a.host + " — " + a.why + " · " + a.ms + " ms"); });
                             else L.push("  " + (d.why || "?"));

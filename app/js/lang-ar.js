@@ -1733,6 +1733,8 @@ window.APL_LANG_AR_EXTRA = {
     "direct": "مباشر",
     "bridge": "الجسر",
     "Direct read: OK": "القراءة المباشرة: نجحت",
+    "Direct read: Vetro answered": "القراءة المباشرة: الڤيترو رد",
+    "the root agent is not connected": "الوكيل (root agent) مش متصل",
     "Direct read: FAILED": "القراءة المباشرة: فشلت",
     "Direct read: not available in this build": "القراءة المباشرة: مش متاحة في النسخة دي",
     "root connected": "الروت متصل",
