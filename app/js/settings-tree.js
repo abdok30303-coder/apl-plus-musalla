@@ -1665,10 +1665,11 @@
                                        (sys.bridge ? sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
                                            var o = null;
                                            try { o = JSON.parse(String((r && (r.body || r.text)) || "{}")); } catch (e) { o = null; }
-                                           return { lines: (o && o.alertProbe) || [], path: (o && o.alertProbePath) || "" };
+                                           return { lines: (o && o.alertProbe) || [], path: (o && o.alertProbePath) || "", boots: (o && o.boots) || [] };
                                        }, function () { return { lines: [], path: "" }; }) : Promise.resolve({ lines: [], path: "" }))]).then(function (both) {
                             var st = both[0], soundsGood = !!both[1], route = both[2];
                             var probeLog = (both[3] && both[3].lines) || [], probePath = (both[3] && both[3].path) || "";
+                            var boots = (both[3] && both[3].boots) || [];
                             var al = (APL.prayerAlert && APL.prayerAlert.alarmState) ? APL.prayerAlert.alarmState() : null;
                             if (al) al.route = route;
                             /* v8.9.136: the last alert in words, so the manager can see on the TV what was playing and what came back */
@@ -1695,6 +1696,12 @@
                                 var out = "";
                                 /* v8.9.319: the screen shows what the daemon wrote; it does not read the screen itself. */
                                 var pl = probeLog.length ? String(probeLog[probeLog.length - 1]) : "";
+                                /* v8.9.323: the last start the app reported, and how it thinks it was started */
+                                if (boots.length) {
+                                    var bl = boots[boots.length - 1], bt = "";
+                                    try { bt = new Date(bl.at).toTimeString().slice(0, 8); } catch (e) {}
+                                    out += APL.t("• Last launcher start: {k} at {t}", { k: String(bl.kind || "?"), t: bt }) + "\n";
+                                }
                                 if (!pl) out += APL.t("• Alert probe: no line from the daemon yet") + "\n";
                                 if (pl) {
                                     var t0 = "", rest = pl;

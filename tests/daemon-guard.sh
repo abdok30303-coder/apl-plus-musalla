@@ -8,14 +8,14 @@ T=$(mktemp -d); D=app/background/daemon.sh
 CALLS=$T/calls; : > "$CALLS"
 for fn in guard_event guard_mark_bad guard_mark_ok app_proc_alive app_ui_alive oom_child \
           airplay_pids airplay_deactivate_pkgs \
-          guard_check guard_alive start_guard install_boot_unit \
+          guard_check launcher_transition guard_alive start_guard install_boot_unit \
           do_guard_status do_guard_uninstall do_guard_enable \
           do_airplay_on do_airplay_off do_airplay_status do_airplay_restore; do
     awk -v f="$fn" 'index($0, f"()")==1, /^}/' $D >> $T/fns.sh
 done
 for fn in guard_event guard_mark_bad guard_mark_ok app_proc_alive app_ui_alive oom_child \
           airplay_pids airplay_deactivate_pkgs \
-          guard_check start_guard do_guard_status do_guard_uninstall do_guard_enable \
+          guard_check launcher_transition start_guard do_guard_status do_guard_uninstall do_guard_enable \
           do_airplay_on do_airplay_off do_airplay_status do_airplay_restore; do
     grep -q "^$fn()" $T/fns.sh || { echo "FAIL: $fn not extracted"; exit 1; }
 done
@@ -274,6 +274,26 @@ protect_oom() { :; }
 : > "$CALLS"
 ( . $T/fns2.sh; keeper_loop )
 grep -q "start_guard" "$CALLS"; chk "keeper re-arms a dead guard" $?
+
+# ---- v8.9.323: the launcher's own appearance and disappearance are written down ----
+# The guard already reads the process table every pass; this line is what tells "the app was never started"
+# from "it started and stayed behind the input". Stubbed both ways, and only a CHANGE is written.
+LOGMSGS="$DATADIR/daemon.log"; export LOGMSGS
+: > "$LOGMSGS"
+rm -f "$DATADIR/launcher.state"   # the earlier passes already wrote it
+APLUI=0; export APLUI
+( . $T/fns.sh
+  # the stubs come AFTER the source: fns.sh carries the real app_ui_alive, and it would win otherwise
+  log_msg() { echo "$*" >> "$LOGMSGS"; }
+  app_ui_alive() { [ "$APLUI" = "1" ]; }
+  launcher_transition
+  APLUI=1; launcher_transition; launcher_transition
+  APLUI=0; launcher_transition )
+grep -q "launcher-gone" "$LOGMSGS"; chk "the first pass records the app as gone" $?
+grep -q "launcher-appeared" "$LOGMSGS"; chk "an app that starts is recorded once" $?
+[ "$(grep -c launcher-appeared "$LOGMSGS")" = "1" ]; chk "and not again while it stays up" $?
+[ "$(grep -c launcher-gone "$LOGMSGS")" = "2" ]; chk "and it is recorded gone again when it goes" $?
+[ "$(cat "$DATADIR/launcher.state" 2>/dev/null)" = "0" ]; chk "the state file holds what was last seen" $?
 
 rm -rf $T
 exit $bad

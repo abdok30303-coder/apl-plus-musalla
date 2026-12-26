@@ -766,6 +766,25 @@
     }
     function routeName() { return !routeCache.at ? "unknown" : (routeCache.root ? "daemon" : "alarm"); }
     /* Settings asks this before showing the readiness lines, so the answer is measured now and not from a cold cache. */
+    /* v8.9.323: one line to the bridge at every start, saying how this instance thinks it was started. The
+       bridge runs whether the app is on screen or not, so after a start that showed nothing the record says
+       whether the platform started the app at all. Read-only: one POST, and a failure is ignored. */
+    function reportBoot(tries) {
+        tries = tries || 0;
+        try {
+            if (!sys || !sys.bridge) return;
+            var k = alertFromLaunch();
+            var rec = { kind: k ? ("alert:" + k) : "manual", at: Date.now(), hidden: hiddenNow(),
+                        v: String((global.APL_BUILD && global.APL_BUILD.version) || "") };
+            var p = sys.bridge("POST", "/boot", JSON.stringify(rec), 4000);
+            if (p && p.then) p.then(function () {}, function () {
+                /* the bridge may still be coming up at this instant: two more tries, then let it go */
+                if (tries < 2) setTimeout(function () { reportBoot(tries + 1); }, 6000);
+            });
+        } catch (e) {}
+    }
+    try { reportBoot(); } catch (e0) {}
+
     function routeCheck() {
         return daemonRoute(true).then(function (rooted) {
             diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });

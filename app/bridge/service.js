@@ -177,6 +177,9 @@ var workingHost = null;
 var lastErrors = {};
 var routeOrder = ["trusted", "plain", "attached"];
 var uiInFront = false;
+/* v8.9.323: every start the app reports, with the kind of launch it thinks it is - so "the platform did
+   not start it" and "it started and stayed behind the input" are two different answers. */
+var bootLog = [];
 var heartbeatTimer = null;
 var heartbeatBusy = false;
 var heartbeatStartedAt = 0;
@@ -518,6 +521,18 @@ function handleMessage(data, reply, preferPlain) {
     }
     var timeout = Math.min(Math.max(Number(kv(data, "timeout")) || 15000, 1000), 65000);
 
+    /* v8.9.323: the app says it started, and how it thinks it was started. Read-only record, last ten. */
+    if (basePath === "/boot" && method === "POST") {
+        try {
+            var bB = JSON.parse(body || "{}");
+            bootLog.push({ at: Number(bB.at) || Date.now(), kind: String(bB.kind || "").slice(0, 40),
+                           hidden: !!bB.hidden, v: String(bB.v || "").slice(0, 24) });
+            if (bootLog.length > 10) bootLog = bootLog.slice(-10);
+        } catch (eB2) {}
+        answer(id, 200, JSON.stringify({ ok: true, boots: bootLog.length }), reply, preferPlain);
+        return;
+    }
+
     if (path === "/__vetro-health") {
         /* Live probe: one real /status call, with its time. For the launcher's diagnostics. */
         var t0 = Date.now();
@@ -569,6 +584,7 @@ function handleMessage(data, reply, preferPlain) {
             reached: workingHost || "",
             port: VETRO_PORT,
             front: uiInFront,
+            boots: bootLog,
             lastHeartbeatAt: lastHeartbeatAt,
             lastHeartbeatOkAt: lastHeartbeatOkAt,
             heartbeatFailures: heartbeatFailures,

@@ -1771,8 +1771,26 @@ airplay_deactivate_pkgs() {
     if [ "$rc2" = 0 ]; then guard_mark_ok airplayw; else guard_mark_bad airplayw "airplay-widget-disable-failed rc=$rc2"; fi
 }
 
+# v8.9.323: whether the launcher's process is there, written down the moment it changes. The guard already
+# looks at the process table every pass, so this costs one read of a one-character file. It answers the
+# question a start that shows nothing cannot: did the app process appear at all?
+launcher_transition() {
+    lu=0; app_ui_alive && lu=1
+    prev=$(cat "$DATADIR/launcher.state" 2>/dev/null)
+    case "$prev" in 0|1) ;; *) prev="" ;; esac
+    if [ "$prev" != "$lu" ]; then
+        if [ "$lu" = "1" ]; then
+            log_msg "launcher-appeared pid=$(ps -eo args 2>/dev/null | grep -v grep | grep -E '(^|/)APLMusalla[.]Home([[:space:]]|$)' | head -n 1 | awk '{print $1}')"
+        else
+            log_msg "launcher-gone"
+        fi
+        echo "$lu" > "$DATADIR/launcher.state" 2>/dev/null
+    fi
+}
+
 guard_check() {
     [ -f "$GUARDOFF" ] && return 1
+    launcher_transition
     if [ -f "$AIRPLAYOFF" ]; then
         apids=$(airplay_pids)
         if [ -n "$apids" ]; then
