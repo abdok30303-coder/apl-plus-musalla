@@ -33,6 +33,16 @@ var HEARTBEAT_MS = 60 * 1000;
 /* v1.2.92: the errors it swallowed are kept (last 30, same one counted) and shown in /bridge-info > errorLog,
    so the launcher's Settings > Performance > Error Log can read them. Nothing else changes. */
 var errorLog = [];
+/* v8.9.319: the last lines the daemon wrote about an alert (its own reads of the screen at that moment).
+   Read-only, and empty when the daemon has not written any. */
+var ALERT_PROBE_LOG = "/opt/usr/home/owner/apps_rw/APLMusalla/alert-probe.log";
+function alertProbeTail(n) {
+    try {
+        var t = fs.readFileSync(ALERT_PROBE_LOG, "utf8") || "";
+        var lines = t.split("\n").filter(function (l) { return l.trim(); });
+        return lines.slice(-(n || 10));
+    } catch (e) { return []; }
+}
 function noteBridgeError(kind, e) {
     try {
         var m = String((e && (e.stack || e.message)) || e || "").replace(/\s+/g, " ").slice(0, 160);
@@ -555,6 +565,9 @@ function handleMessage(data, reply, preferPlain) {
             errors: lastErrors,
             denied: denied,
             errorLog: errorLog,
+            /* v8.9.319: what the daemon saw at the last alerts - read straight off its own log, so the answer
+               comes from the process that runs in the background and not from the app. */
+            alertProbe: alertProbeTail(10),
             ezviz: (typeof ezStatus === 'function' ? ezStatus() : null)
         }), reply, preferPlain);
         return;

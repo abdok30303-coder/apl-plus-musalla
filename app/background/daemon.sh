@@ -1431,6 +1431,23 @@ cleanup_alert_worker() {
     rmdir "$ALERTLOCK" 2>/dev/null || rm -rf "$ALERTLOCK"
 }
 
+# v8.9.319: one line of what the screen looked like at an alert, written by the process that is running
+# in the background - not by the app, which is exactly the thing that may be suspended. Read-only: three
+# vconftool reads and two looks at the process table, nothing changed. Kept short, newest last.
+ALERTPROBE="$DATADIR/alert-probe.log"
+alert_probe() {
+    stage="$1"; key="$2"
+    f1=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)
+    f2=$(vconftool get memory/appfw/current_appid 2>/dev/null)
+    f3=$(vconftool get memory/appfw/foreground_appid 2>/dev/null)
+    kp=$(cat "$GUARDPID" 2>/dev/null); [ -n "$kp" ] && alive "$kp" && kp=1 || kp=0
+    lu=0; app_ui_alive && lu=1
+    printf '%s src=daemon stage=%s key=%s fullscreen=%s current=%s foreground=%s keeper=%s launcher=%s\n' \
+        "$(date +%s)" "$stage" "${key:-}" "${f1:-}" "${f2:-}" "${f3:-}" "$kp" "$lu" >> "$ALERTPROBE" 2>/dev/null
+    # newest last, at most 40 lines
+    tail -n 40 "$ALERTPROBE" > "$ALERTPROBE.tmp" 2>/dev/null && mv "$ALERTPROBE.tmp" "$ALERTPROBE" 2>/dev/null
+}
+
 run_alert_worker() {
     key="$1"; vol="$2"; pause_rad="$3"
     if ! mkdir "$ALERTLOCK" 2>/dev/null; then
@@ -1443,6 +1460,8 @@ run_alert_worker() {
     echo $$ > "$ALERTPID"
     trap 'cleanup_alert_worker; exit 1' HUP INT TERM
     load_alert_cfg
+    alert_probe before "$key"
+    ( sleep 8; alert_probe after "$key" ) >/dev/null 2>&1 &
     [ -z "$vol" ] && vol="$ALERT_VOL"
     [ -z "$pause_rad" ] && pause_rad="$PAUSE_RADIO"
 

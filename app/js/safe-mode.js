@@ -107,6 +107,9 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.319:  تنبيه الصلاة: قياس لحظة التنبيه بقى من الديمون والجسر بدل التطبيق (التطبيق هو اللي ممكن يكون موقوف وقت التنبيه)، وملف alert-probe.log بيتكتب في مساحة الديمون، والتنبيه مابقاش يطلّع اللانشر للمقدمة فيقطع HDMI.",
+                "✔ 8.9.318:  تنبيه الصلاة: «الشاشة بتقول مفيش منبهات» بقت مختلفة عن «الشاشة مش بتقول» — كان الاتنين بيتعاملوا زي بعض فالمسح بيعدّي وهو لسه فيه منبهات. والمسح بقى بيمشي على سجل الـids اللي التطبيق كتبها وقت الإضافة، والقياس بيقول كام منبه من بتوعنا لسه على الشاشة.",
+                "✔ 8.9.317:  تنبيه الصلاة: مابقاش يطلّع اللانشر للمقدمة فيقطع HDMI — بيتأكد إن منبهات النظام اتمسحت فعلًا بعد الحذف وبيشيل اللي فاضل، ومعاه قياس لحظة التنبيه بيقول مين كان في المقدمة ومين أطلق اللانشر.",
                 "✔ 8.9.315:  وضع الألعاب: لو الشاشة أصلاً على الحالة المطلوبة مفيش أمر SetGameMode بيتبعت — كان بيتبعت مع كل تبديل HDMI وياخد ثواني أو يترفض بعد فتح المدخل مباشرة.",
                 "✔ 8.9.314:  إشعارات الكاميرا — إصلاح أمني: كود الاقتران مابقاش يتنادى على الشبكة، والكود مابقاش يتسلّم غير للشاشة نفسها (اللوب‑باك)، وخمس محاولات غلط في الدقيقة بترجع 429، وعشر محاولات غلط على نفس الكود بيلغوه.",
                 "✔ 8.9.313:  التطبيقات: قاعدة المتجر اتضيّقت — «samsungapps» في نص المعرّف مابقاش يخلي التطبيق متجر، والمتجر لازم ينتهي بـstore (أو tvstore/appstore/a.store). فـstoremanager وstoreinstall وrestore وdatastore بقت مكوّنات نظام مش مربع متجر، وorg.volt.apps بقى المتجر الوحيد في مساره (org.volt.appsync مابقاش متجر).",
@@ -338,6 +341,9 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.319:  the prayer alert: the moment-of-alert probe now comes from the daemon and the bridge instead of the app (the app is the one that may be suspended at that moment), the alert-probe.log is written in the daemon's own folder, and the alert no longer brings the launcher to the front and cuts HDMI.",
+                "✔ 8.9.318:  the prayer alert: 'the screen says none' and 'the screen does not say' are now different answers - they used to be treated alike, so the sweep passed while alarms were still there. The sweep follows the ids this app wrote down when it added each alarm, and the probe says how many of ours are still on the screen.",
+                "✔ 8.9.317:  the prayer alert no longer brings the launcher to the front and cuts HDMI - it checks that the system alarms really went after removeAll and removes what is left, and a read-only probe at the moment of the alert says what was in front and who started the launcher.",
                 "✔ 8.9.315:  Game Mode: when the screen already reports the state that was asked for, nothing is sent - every HDMI switch used to send SetGameMode again, a shell call that can take seconds or be refused right after the input opens.",
                 "✔ 8.9.314:  camera notifications - a security fix: the pairing code is no longer announced on the network, the code is handed only to the screen itself (loopback), five wrong tries in a minute answer 429, and ten wrong tries on the same code cancel it.",
                 "✔ 8.9.313:  Apps: the store rule is narrower - 'samsungapps' inside an id no longer makes it a store, and a store id must end in store (or tvstore/appstore/a.store), so storemanager, storeinstall, restore and datastore are system components, not the store tile; org.volt.apps is the only store in that namespace (org.volt.appsync is not).",

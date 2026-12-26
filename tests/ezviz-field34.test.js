@@ -28,22 +28,26 @@ var env = Object.assign({}, process.env, {
 });
 /* The script deletes its temp files when it finishes, so the card file is copied the moment it
    appears. Nothing in the script is changed for the test: this is the shipped file, byte for
-   byte, and the copy only reads what it wrote. */
+   byte, and the copy only reads what it wrote. A copy older than the run that just finished is
+   a leftover from the run before, so each attempt is timed and retried when it is stale. */
 var gvPath = "/tmp/apl-ez-noti.gv", copyPath = path.join(dir, "card.gv");
-try { fs.unlinkSync(gvPath); } catch (e0) {}
-try { fs.unlinkSync(copyPath); } catch (e1) {}
-var watcher = cp.spawn("sh", ["-c", "for i in $(seq 1 600); do if [ -s " + gvPath + " ]; then cp " + gvPath + " " + copyPath + " 2>/dev/null && exit 0; fi; sleep 0.02; done; exit 1"], { stdio: "ignore" });
-var out = cp.execFileSync("awk", ["-f", AWK], { env: env, encoding: "utf8" });
-try { watcher.kill(); } catch (e2) {}
-var gv = fs.existsSync(copyPath) ? fs.readFileSync(copyPath, "utf8") : "";
-if (!gv) {                       /* the watcher missed the window once: one more run, not a fail */
-    try { fs.unlinkSync(copyPath); } catch (e3) {}
-    var w2 = cp.spawn("sh", ["-c", "for i in $(seq 1 600); do if [ -s " + gvPath + " ]; then cp " + gvPath + " " + copyPath + " 2>/dev/null && exit 0; fi; sleep 0.02; done; exit 1"], { stdio: "ignore" });
-    out = cp.execFileSync("awk", ["-f", AWK], { env: env, encoding: "utf8" });
-    try { w2.kill(); } catch (e4) {}
-    gv = fs.existsSync(copyPath) ? fs.readFileSync(copyPath, "utf8") : "";
+function captureCard(env2) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+        try { fs.unlinkSync(gvPath); } catch (e0) {}
+        try { fs.unlinkSync(copyPath); } catch (e1) {}
+        var t0 = Date.now();
+        var w = cp.spawn("sh", ["-c", "for i in $(seq 1 600); do if [ -s " + gvPath + " ]; then cp " + gvPath + " " + copyPath + " 2>/dev/null && exit 0; fi; sleep 0.02; done; exit 1"], { stdio: "ignore" });
+        var out = cp.execFileSync("awk", ["-f", AWK], { env: Object.assign({}, env, env2), encoding: "utf8" });
+        try { w.kill(); } catch (e2) {}
+        if (!fs.existsSync(copyPath)) continue;
+        var st = fs.statSync(copyPath);
+        if (st.mtimeMs < t0 - 50 || st.size === 0) continue;      /* a leftover, not this run */
+        return { gv: fs.readFileSync(copyPath, "utf8"), out: out };
+    }
+    return { gv: "", out: "" };
 }
-
+var first = captureCard({});
+var gv = first.gv, out = first.out;
 var m = /34: <'([^']*)'/.exec(gv);
 check("field 34 is in the card", !!m, gv.slice(0, 120));
 var field = m ? m[1] : "";
@@ -80,14 +84,7 @@ check("the script says which mode it used", /EZ_IMG_MODE=inline/.test(out), out.
    and tries to put a silent WAV path in it; the shipped script puts the two timestamps in 46 and
    47 and the sound flag in 57, and 57 is formatted %d, so a path can never survive there. This
    records what the card actually carries, so nobody trusts the wrong field again. */
-function cardWithSound(env2) {
-    try { fs.unlinkSync(gvPath); } catch (e0) {}
-    try { fs.unlinkSync(copyPath); } catch (e1) {}
-    var w = cp.spawn("sh", ["-c", "for i in $(seq 1 600); do if [ -s " + gvPath + " ]; then cp " + gvPath + " " + copyPath + " 2>/dev/null && exit 0; fi; sleep 0.02; done; exit 1"], { stdio: "ignore" });
-    cp.execFileSync("awk", ["-f", AWK], { env: Object.assign({}, env, env2), encoding: "utf8" });
-    try { w.kill(); } catch (e2) {}
-    return fs.existsSync(copyPath) ? fs.readFileSync(copyPath, "utf8") : "";
-}
+function cardWithSound(env2) { return captureCard(env2).gv; }
 var cardSilent = cardWithSound({ EZ_S: "/tmp/apl-ez-silent.wav" });
 var cardOn = cardWithSound({ EZ_S: "1" });
 var f46 = /46: <([^>]*)>/.exec(cardSilent), f57 = /57: <([^>]*)>/.exec(cardSilent), f57on = /57: <([^>]*)>/.exec(cardOn);

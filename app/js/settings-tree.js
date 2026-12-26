@@ -346,7 +346,10 @@
             "airplay-keepoff-enabled": APL.t("AirPlay keep-off switched on"),
             "airplay-keepoff-disabled": APL.t("AirPlay keep-off switched off")
         };
-        return m[1] + ": " + (map[m[2]] || (m[2] + m[3]));
+        /* v8.9.316: the tail after the reason carries what actually decided it - why=hdmi-foreground or
+           why=foreground-busy fg=<app> - and the screen used to throw it away, so two very different
+           events read as the same sentence. The tail stays in Latin: it is a technical value. */
+        return m[1] + ": " + (map[m[2]] || m[2]) + (m[3] ? " ·" + m[3] : "");
     }
     function runState(v) { return v === "1" ? APL.t("Running") : APL.t("Stopped"); }
     /* v8.9.186: a count inside an Arabic sentence is written in Arabic-Indic digits (٠١٢٣…), whatever the Digits
@@ -1656,8 +1659,15 @@
                         /* v8.9.101: a stopped keeper is started again here, then the result is shown */
                         Promise.all([(APL.bgAudio.ensureRunning || APL.bgAudio.health)(), APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true),
                                        /* v8.9.124: measure the alert route now, so the lines below say which one is actually in use */
-                                       (APL.prayerAlert && APL.prayerAlert.routeCheck) ? APL.prayerAlert.routeCheck() : Promise.resolve("alarm")]).then(function (both) {
-                            var st = both[0], soundsGood = !!both[1], route = both[2];
+                                       (APL.prayerAlert && APL.prayerAlert.routeCheck) ? APL.prayerAlert.routeCheck() : Promise.resolve("alarm"),
+                                       /* v8.9.319: the probe is the daemon's, not this screen's: the bridge hands over the lines the
+                                          daemon wrote at the last alerts. Read-only, and an empty list is a fine answer. */
+                                       (sys.bridge ? sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
+                                           var o = null;
+                                           try { o = JSON.parse(String((r && (r.body || r.text)) || "{}")); } catch (e) { o = null; }
+                                           return (o && o.alertProbe) || [];
+                                       }, function () { return []; }) : Promise.resolve([]))]).then(function (both) {
+                            var st = both[0], soundsGood = !!both[1], route = both[2], probeLog = both[3] || [];
                             var al = (APL.prayerAlert && APL.prayerAlert.alarmState) ? APL.prayerAlert.alarmState() : null;
                             if (al) al.route = route;
                             /* v8.9.136: the last alert in words, so the manager can see on the TV what was playing and what came back */
@@ -1674,6 +1684,38 @@
                                route (js/prayer-alert.js alarmSyncSystem), so with the root daemon in charge none is
                                registered and none is needed - while on the alarm route zero registered means the alert
                                cannot fire at all, and that is a warning, not a tick. */
+                            /* v8.9.317: what the last alert saw from the inside - the three raw foreground values, whether
+                               the input's own app was among them, that app's own row in the screen's inventory, the keeper's
+                               state, the daemon's last line and who started the launcher. Technical values stay Latin. */
+                            function probeLines() {
+                                var d = {};
+                                try { d = JSON.parse(global.localStorage.getItem("apl.alarmDiag") || "{}") || {}; } catch (e) { d = {}; }
+                                var al = d.alarms || {}, adds = d.alarmAdds || [];
+                                var out = "";
+                                /* v8.9.319: the screen shows what the daemon wrote; it does not read the screen itself. */
+                                var pl = probeLog.length ? String(probeLog[probeLog.length - 1]) : "";
+                                if (pl) {
+                                    var t0 = "", rest = pl;
+                                    var sp = pl.indexOf(" ");
+                                    if (sp > 0) {
+                                        rest = pl.slice(sp + 1);
+                                        try { t0 = new Date(Number(pl.slice(0, sp)) * 1000).toTimeString().slice(0, 8); } catch (e) {}
+                                    }
+                                    out += APL.t("• Last alert probe (from the daemon) at {t}", { t: t0 }) + "\n  " + rest.slice(0, 200) + "\n";
+                                }
+                                /* v8.9.318: what the alarm list itself said - "none", a number, or "this screen does
+                                   not say" - and whether the count came back after a zero. */
+                                if (al.still === "unknown") out += APL.t("• Alarm list: this screen does not say which alarms are ours") + (al.why ? " (" + String(al.why) + ")" : "") + "\n";
+                                else if (al.still > 0) out += APL.t("• Alarm list: {n} of our alarms are still on the screen", { n: arN(al.still) }) + "\n";
+                                if (al.cameBack) out += APL.t("• Alarm list: the count came back after it was zero — an alarm was added again") + "\n";
+                                if (al.periods && al.periods.length && al.periods.some(function (x) { return x > 0; })) out += "  " + APL.t("periods:") + " " + al.periods.join(", ") + "\n";
+                                if (adds.length) {
+                                    var last = adds[adds.length - 1], whenA = "";
+                                    try { whenA = new Date(last.at).toTimeString().slice(0, 8); } catch (e) {}
+                                    out += "  " + APL.t("last alarm added:") + " " + String(last.key || "") + " " + APL.t("by") + " " + String(last.src || "") + " " + APL.t("at") + " " + whenA + "\n";
+                                }
+                                return out;
+                            }
                             var SEP = APL.lang === "ar" ? "، " : ", ";
                             var alarmLine = !al ? "" :
                                 !al.api ? APL.t("✗ System Alarm API: not on this TV") :
@@ -1697,6 +1739,7 @@
                                           p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(SEP) : APL.t("nothing"),
                                           r: (al.last.resumed && al.last.resumed.length) ? al.last.resumed.map(srcName).join(SEP) : APL.t("nothing") }) + "\n" : "") +
                                       APL.t("• Alert Engine Status: Standby (Active 24/7)") + "\n" +
+                                      probeLines() +
                                       APL.t("• HDMI Audio Route: Recovers automatically on switch") +
                                       /* a system value keeps its own line: never inside an Arabic sentence */
                                       (st.why ? "\n\n" + APL.t("Why:") + "\n" + String(st.why).slice(0, 120) : "") +
