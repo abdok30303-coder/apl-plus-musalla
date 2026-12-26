@@ -186,6 +186,7 @@
                 }
                 /* v8.9.347: the test card is sent at the width chosen in the row above it. */
                 if (name === "testCard") APL.ezviz[name](parseInt((APL.sys && APL.sys.pref ? APL.sys.pref("ezvizTestW") : 0), 10) || 1280);
+                else if (name === "pair") APL.ezviz.pair(true);   /* v8.9.356: the press is what may read the ask file */
                 else APL.ezviz[name]();
             } catch (e) {
                 try {
