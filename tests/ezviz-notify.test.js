@@ -149,6 +149,20 @@ const dPath = sandbox("(11,)");
 const outPath = run(dPath, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(icon) });
 check("path stays the default when nothing says otherwise", field(outPath, "EZ_IMG_MODE") === "path", field(outPath, "EZ_IMG_MODE"));
 
+// 3b. v8.9.333: the icon path is only handed to the card when the copy really exists
+const iconSrc = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ezicon-")), "cam.jpg");
+fs.writeFileSync(iconSrc, Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(200, 3)]));
+const d8 = sandbox("(31,)");
+const out8 = run(d8, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(iconSrc), EZ_IMGMODE: "path" });
+const gv8 = fs.readFileSync(path.join(d8, "gv.txt"), "utf8");
+check("an existing picture is copied and its path is what the card carries", /34: <'[^']{20,}'>/.test(gv8) && field(out8, "EZ_ICON") === "/tmp/apl-ez-icon.jpg", field(out8, "EZ_ICON"));
+check("and the copy's own label is reported", /EZ_ICON_SMACK=/.test(out8), field(out8, "EZ_ICON_SMACK"));
+const d9 = sandbox("(32,)");
+const out9 = run(d9, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc("/tmp/apl-ez-missing-" + Date.now() + ".jpg"), EZ_IMGMODE: "path" });
+const gv9 = fs.readFileSync(path.join(d9, "gv.txt"), "utf8");
+check("a picture path that leads nowhere leaves key 34 out", /34: <''>/.test(gv9), gv9.slice(-280));
+check("and it is written down as missing", /EZ_ICON_MISSING=/.test(out9), "no EZ_ICON_MISSING");
+
 // 4. defaults
 const d3 = sandbox("(9,)");
 const out3 = run(d3, { EZ_T: enc("x"), EZ_M: enc("y") });

@@ -1411,9 +1411,18 @@ function ezHandleInner(req, res) {
                 if (buf.length > 120 && buf.length <= 400000 && buf[0] === 0xFF && buf[1] === 0xD8) {
                     fs.writeFileSync(EZ_IMG, buf);
                     try { fs.chmodSync(EZ_IMG, 420); } catch (e1) {}
-                    icon = EZ_IMG;
-                    imgBytes = buf.length;
-                    imgMode = (ezCfg && String(ezCfg.imageMode)) || "inline";
+                    /* v8.9.333: the path is handed to the card only when the file is really there
+                       and whole. A path to nothing draws an empty box - which is what "an empty
+                       card" was - so it is checked here and again by the card script. */
+                    var back = 0;
+                    try { back = fs.statSync(EZ_IMG).size; } catch (eB) { back = 0; }
+                    if (back === buf.length) {
+                        icon = EZ_IMG;
+                        imgBytes = buf.length;
+                        imgMode = (ezCfg && String(ezCfg.imageMode)) || "path";
+                    } else {
+                        ezNote(false, "picture written but not readable back: " + back + "/" + buf.length);
+                    }
                 } else {
                     ezNote(false, "picture dropped: " + buf.length + " bytes, jpeg=" + (buf[0] === 0xFF && buf[1] === 0xD8));
                 }

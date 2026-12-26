@@ -254,7 +254,7 @@ function signed(token, body, ts, nonce) {
     var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
     var pic = await post("/notify", body6, signed(token, body6));
     check("a picture notification is accepted", pic.status === 200, pic.body);
-    check("the picture is written for the viewer", fs.existsSync(path.join(dir, "cam.jpg")), "");
+    check("the picture is written whole for the viewer", fs.existsSync(path.join(dir, "cam.jpg")) && fs.statSync(path.join(dir, "cam.jpg")).size === jpeg.length, "size " + (fs.existsSync(path.join(dir, "cam.jpg")) ? fs.statSync(path.join(dir, "cam.jpg")).size : "missing") + "/" + jpeg.length);
     check("the card points at that picture", (posted[0] || "").indexOf("EZ_I=" + Buffer.from(path.join(dir, "cam.jpg"), "utf8").toString("base64")) > 0, (posted[0] || "").slice(0, 200));
 
     // a picture that is not a JPEG is ignored

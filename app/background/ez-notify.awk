@@ -87,8 +87,20 @@ BEGIN {
         # The copy keeps the picture's real kind: a JPEG called .png is refused by readers that
         # decide by extension (his 25 Dec report: the card had no picture).
         tmp = (tolower(icon) ~ /\.jpe?g$/) ? "/tmp/apl-ez-icon.jpg" : "/tmp/apl-ez-icon.png"
-        system("cp -f " icon " " tmp " 2>/dev/null; chmod 644 " tmp " 2>/dev/null; command -v chsmack >/dev/null 2>&1 && chsmack -a _ " tmp " 2>/dev/null")
-        icon = tmp
+        # The old copy goes first: a leftover icon from the previous card would otherwise be shown
+        # for a card that has no picture at all (the test found exactly that).
+        system("rm -f " tmp " 2>/dev/null")
+        system("cp -f " icon " " tmp " 2>/dev/null")
+        system("chmod 644 " tmp " 2>/dev/null")
+        system("command -v chsmack >/dev/null 2>&1 && chsmack -a _ " tmp " 2>/dev/null")
+        # v8.9.333: a path that leads to nothing is worse than no icon - the viewer draws an empty
+        # box, which is exactly what "the card is empty" looked like. The copy is checked, the label
+        # it really carries is printed, and a missing file leaves key 34 out entirely.
+        print "EZ_ICON_SMACK=" oneLine(system1("command -v chsmack >/dev/null 2>&1 && chsmack " tmp " 2>/dev/null || echo none"))
+        if (system("test -s " tmp " 2>/dev/null") != 0) { print "EZ_ICON_MISSING=" icon; icon = "" }
+        else icon = tmp
+    }
+    if (icon != "") {
         if (imode == "inline") {
             b64 = ""
             c = "(printf %s \"data:image/jpeg;base64,\"; base64 " icon " | tr -d \"\\n\")"
