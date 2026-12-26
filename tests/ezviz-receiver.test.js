@@ -696,7 +696,15 @@ function signed(token, body, ts, nonce) {
     check("and the old token no longer sends anything", refusedU.status === 403, refusedU.status + " " + refusedU.body);
 
     api.ezStop();
-    console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");
+    /* v8.9.350: the proof line is honest, and the branches are checked on the real function (see
+   tests/picture-copy-read.test.js for the five cases). Here: the name, and that no claim about the
+   viewer is left in the source. */
+check("the line is neutral, not a claim about the viewer", SRC.indexOf("opened by the viewer") < 0);
+check("the name is picture copy read", /picture copy read: /.test(SRC));
+check("the copy is the one the card itself named", SRC.indexOf("EZ_ICON=(.*)") > 0 && /pictureCopyLine\(imode, copyFromCard/.test(SRC));
+check("a card with no picture never looks at a file", /var picNote = iconPath \? "" : " · " \+ pictureCopyLine\(imode, "", null/.test(SRC) &&
+    /if \(iconPath\) \{\s*\n\s*setTimeout\(function \(\) \{/.test(SRC));
+console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);
 })().catch(function (e) {
     console.log("FAIL ezviz-receiver threw: " + (e && e.stack || e));

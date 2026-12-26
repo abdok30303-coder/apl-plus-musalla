@@ -1299,6 +1299,29 @@ function ezJpegSize(buf) {
     } catch (e) { return "?"; }
 }
 
+/* #picture-copy-begin */
+/* v8.9.350: one place decides what the proof line may say, so all five branches can be tested:
+   - inline mode: n/a. The picture travels as base64 and no viewer copy is involved.
+   - a card with no picture: unknown, and no file is looked at.
+   - the copy the card named is missing, or was replaced by another card: unknown.
+   - yes only when both times are readable and the access time is clearly later than the write.
+   - everything else: "not yet" - the copy is there and unchanged, and nothing has read it. */
+function pictureCopyLine(imode, copyPath, base, statOf) {
+    if (imode === "inline") return "picture copy read: n/a (inline - the picture goes as base64, no copy)";
+    if (!copyPath) return "picture copy read: unknown (this card has no picture)";
+    var st = null;
+    try { st = statOf(copyPath); } catch (e) { st = null; }
+    if (!st) return "picture copy read: unknown (" + copyPath + " is not there)";
+    if (!base || (st.mtimeMs || 0) !== (base.mtimeMs || 0) || (st.size || 0) !== (base.size || 0)) {
+        return "picture copy read: unknown (" + copyPath + " changed after this card)";
+    }
+    var at = st.atimeMs || 0, mt = st.mtimeMs || 0;
+    if (!at || !mt) return "picture copy read: unknown (times unreadable on " + copyPath + ")";
+    var read = at > mt + 500;
+    return "picture copy read: " + (read ? "yes" : "not yet") + " · atime=" + Math.round(at) + " mtime=" + Math.round(mt) + " mode=" + ((st.mode & 511) || 0).toString(8);
+}
+/* #picture-copy-end */
+
 function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
     var roots = packageRoots();
     /* How the picture travels: the settings choose, so one build answers which way this firmware
@@ -1348,23 +1371,26 @@ function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
             done(false, out, out);
             return;
         }
-        ezNote(true, "posted " + m[1] + " · notification forced silent (57=" + (sndMode === "wav" ? "silent wav" : sndMode === "none" ? "left out" : "0") + ", asked by " + askedBy + ")");
-        /* v8.9.349: the file the viewer reads is not the picture this process wrote - ez-notify.awk copies
-           it to /tmp/apl-ez-icon.jpg (or .png) and chmods 0644 on that copy, and the copy is what goes out
-           in field 34. So the check looks at the COPY: if its access time moved after the copy was made,
-           the viewer opened it. Checking the original only measured this process's own writes. */
-        setTimeout(function () {
-            try {
-                var copy = "";
-                if (fs.existsSync("/tmp/apl-ez-icon.jpg")) copy = "/tmp/apl-ez-icon.jpg";
-                else if (fs.existsSync("/tmp/apl-ez-icon.png")) copy = "/tmp/apl-ez-icon.png";
-                if (!copy) { ezNote(true, "the viewer's copy is not there, so there was no picture to open"); return; }
-                var c1 = fs.statSync(copy);
-                var mode = (c1.mode & 511).toString(8);
-                var read = (c1.atimeMs || 0) > (c1.mtimeMs || 0) + 500;
-                ezNote(true, "viewer copy mode=" + mode + " · opened by the viewer: " + (read ? "yes" : "not yet"));
-            } catch (eA) { ezNote(false, "the viewer's copy could not be checked: " + String(eA && eA.message || eA)); }
-        }, 4000);
+        /* v8.9.350: a card with no picture says so in the same line - no file is looked at, and the line
+           still carries who asked for the silence. */
+        var picNote = iconPath ? "" : " · " + pictureCopyLine(imode, "", null, function () { return null; });
+        ezNote(true, "posted " + m[1] + " · notification forced silent (57=" + (sndMode === "wav" ? "silent wav" : sndMode === "none" ? "left out" : "0") + ", asked by " + askedBy + ")" + picNote);
+        /* v8.9.350: what the proof line may say. It reads the copy the card itself named (EZ_ICON in the
+           script's own answer), never an assumed .jpg, and it is decided in one small function so each
+           branch can be tested on its own. */
+        var copyFromCard = "";
+        var mIc = /EZ_ICON=(.*)/.exec(out);
+        if (mIc) copyFromCard = String(mIc[1]).trim();
+        var baseCopy = null;
+        try { var b0 = fs.statSync(copyFromCard); baseCopy = { mtimeMs: b0.mtimeMs || 0, size: b0.size || 0 }; } catch (eB0) { baseCopy = null; }
+        if (iconPath) {
+            setTimeout(function () {
+                var line = "";
+                try { line = pictureCopyLine(imode, copyFromCard, baseCopy, function (p) { return fs.statSync(p); }); }
+                catch (eA) { line = "picture copy read: unknown (" + String(eA && eA.message || eA) + ")"; }
+                ezNote(true, line);
+            }, 4000);
+        }
         done(true, m[1], out);
     });
 }

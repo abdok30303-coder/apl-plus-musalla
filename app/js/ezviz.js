@@ -1211,6 +1211,13 @@
        it answered. Read-only for everything else: no settings are touched. */
     /* v8.9.349: 95 s of nothing after a press reads as a dead button. A small line at the bottom says the
        card is on its way and goes away with the answer. */
+    /* v8.9.350: one press means one card. While a request is on its way, another press does nothing at
+       all - no second card, no second answer. The guard is cleared on every ending: the answer, the
+       timeout (both come back through the promise) and an exception inside the chain. */
+    var testCardBusy = false;
+    try {
+        if (global.addEventListener) global.addEventListener("pagehide", function () { testCardBusy = false; busyLine(false, ""); });
+    } catch (ePH) {}
     function busyLine(on, text) {
         try {
             var doc = global.document;
@@ -1230,6 +1237,8 @@
        through the same ezPost a real motion uses - same awk script, same keys - so a picture that shows
        here is a picture that shows for a real alert. No phone and no camera needed. */
     function testCard(width) {
+        if (testCardBusy) return Promise.resolve({ ok: false, why: "a test card is already on its way", skipped: true });
+        testCardBusy = true;
         var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931), t0 = Date.now();
         /* v8.9.347: the picture is drawn here, at the width he chose (640/1280/1920/2560), so the same
            card can be tested at four sizes and the answer to "does the card grow with the content" comes
@@ -1254,6 +1263,7 @@
         /* v8.9.349: no picture drawn means nothing is sent. Sending anyway and saying "the card was not
            sent" was a lie - the bridge would post the saved picture and the card would show up. */
         if (!img) {
+            testCardBusy = false;
             say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فمفيش طلب اتبعت خالص." : "The picture could not be drawn on this screen, so nothing was sent at all.");
             return Promise.resolve({ ok: false, why: "the picture could not be drawn", ms: 0 });
         }
@@ -1273,6 +1283,7 @@
                 x.send(JSON.stringify({ image: img, w: w }));
             } catch (e) { done({ ok: false, why: String((e && e.message) || e), ms: Date.now() - t0 }); }
         }).then(function (r) {
+            testCardBusy = false;      /* the answer and the 95 s timeout both land here */
             busyLine(false, "");
             say(r.ok
                 ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
@@ -1280,6 +1291,10 @@
                 /* v8.9.349: this was written as a success - "مافشلش يتنفذ" - for a card that did not post */
                 : (ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")));
             return r;
+        }, function (eTC) {
+            testCardBusy = false;
+            busyLine(false, "");
+            throw eTC;
         });
     }
 

@@ -211,5 +211,24 @@ check("all labels refused keeps the real refusal text", /AccessDenied/.test(fiel
 check("all labels refused opens no viewer", !fs.existsSync(path.join(d6, "launch.txt")));
 check("the script route is tried and reported when the labels fail", /^EZ_SCRIPT=rc=/m.test(out6), field(out6, "EZ_SCRIPT"));
 
+/* v8.9.350 (a reviewer's own sequence): PNG, then JPG, then PNG, then a card with no picture.
+   After each picture card exactly one extension is on disk and it is the right one; after the card with
+   no picture there is no file at all. Before this, a JPG after a PNG left both, and a card with no
+   picture left the previous copy - and the bridge measured the stale one. */
+function wipe() { try { fs.unlinkSync("/tmp/apl-ez-icon.jpg"); } catch (e) {} try { fs.unlinkSync("/tmp/apl-ez-icon.png"); } catch (e) {} }
+var png = path.join(os.tmpdir(), "ez-seq.png"), jpg = path.join(os.tmpdir(), "ez-seq.jpg");
+fs.writeFileSync(png, Buffer.from("89504e470d0a1a0a", "hex"));
+fs.writeFileSync(jpg, Buffer.from("ffd8ffe000104a464946", "hex"));
+var dSeq = sandbox("(11,)");
+wipe();
+run(dSeq, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(png) });
+check("after a PNG card only the PNG copy is there", fs.existsSync("/tmp/apl-ez-icon.png") && !fs.existsSync("/tmp/apl-ez-icon.jpg"));
+run(dSeq, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(jpg) });
+check("after a JPG card only the JPG copy is there", fs.existsSync("/tmp/apl-ez-icon.jpg") && !fs.existsSync("/tmp/apl-ez-icon.png"));
+run(dSeq, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(png) });
+check("PNG again: only the PNG copy is there", fs.existsSync("/tmp/apl-ez-icon.png") && !fs.existsSync("/tmp/apl-ez-icon.jpg"));
+run(dSeq, { EZ_T: enc("x"), EZ_M: enc("y") });
+check("a card with no picture leaves no copy at all", !fs.existsSync("/tmp/apl-ez-icon.png") && !fs.existsSync("/tmp/apl-ez-icon.jpg"));
+wipe();
 console.log((fail ? "FAIL " : "") + "ezviz-notify: " + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

@@ -88,15 +88,16 @@ BEGIN {
     else if (v == 5) text = title " " msg
     else text = bundle(raw, "0", title, "1", msg)
     img = ""
+    # v8.9.350: the old copy goes first, and in EVERY case - not only when this card has a picture.
+    # A card without a picture used to leave the previous card's copy in /tmp, so the viewer could
+    # still show a picture that belongs to a different alert.
+    system("rm -f /tmp/apl-ez-icon.jpg /tmp/apl-ez-icon.png 2>/dev/null")
     if (icon != "") {
         # The viewer reads its pictures from a directory labelled "_", so the icon is
         # copied there and labelled; the package's own label is not readable by it.
         # The copy keeps the picture's real kind: a JPEG called .png is refused by readers that
         # decide by extension (his 25 Dec report: the card had no picture).
         tmp = (tolower(icon) ~ /\.jpe?g$/) ? "/tmp/apl-ez-icon.jpg" : "/tmp/apl-ez-icon.png"
-        # The old copy goes first: a leftover icon from the previous card would otherwise be shown
-        # for a card that has no picture at all (the test found exactly that).
-        system("rm -f " tmp " 2>/dev/null")
         system("cp -f " icon " " tmp " 2>/dev/null")
         system("chmod 644 " tmp " 2>/dev/null")
         system("command -v chsmack >/dev/null 2>&1 && chsmack -a _ " tmp " 2>/dev/null")

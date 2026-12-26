@@ -9570,7 +9570,10 @@ window.APL_CATALOG = [
                root route was thrown away as a failure. Same wait as every other root route. */
             return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 90000));
         }).then(function (used) {
-            note(used ? "opened" : "failed", { input: n, route: (used && used.route) || used || null });
+            /* v8.9.350: an assumed switch is recorded as assumed - "opened" is kept for the case the
+               screen itself confirmed. */
+            var stage = !used ? "failed" : (used.confirmed === true ? "opened" : "assumed-open");
+            note(stage, { input: n, route: (used && used.route) || used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
                never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133).
@@ -9607,8 +9610,6 @@ window.APL_CATALOG = [
                     try { game.set(gWant).catch(function () {}); } catch (e) {}
                 }
                 else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
-            } else {
-                note("assumed-open", { input: n, route: (used && used.route) || null });
             }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
@@ -37358,6 +37359,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.350:  كارت الكاميرا: النسخة القديمة في /tmp بتتمسح في كل الحالات (كانت بتفضل لو الكارت الجديد من غير صورة فيظهر كارت قديم)، وسطر الإثبات بقى «picture copy read» وبيقول n/a في وضع inline وunknown لو النسخة غايبة أو اتغيرت بعد الكارت ده، وبيمشي على امتداد الصورة الحقيقي؛ والتلوين ووضع الألعاب مايتطبقوش على تبديل «مُفترض» والتبديل ده بيتسجل assumed-open؛ وسطر «بيتبعت كارت تجريبي…» مابيتشالش بالرد الأول لو فيه ضغطة تانية شغالة.",
                 "✔ 8.9.349:  الروت بقى له حارس: لو نداء Vetro ماردّش خالص، القناة بتتفك بعد مهلة أقصى والطلبات اللي بعدها مابتفضلش «مشغولة» لحد ما الجسر يرست؛ وصورة الكاميرا الأصلية رجعت 0600 (النسخة اللي الـawk بيعملها في /tmp هي اللي 644 وهي اللي بتتبعت للعارض)، وسطر «العارض فتحها» بقى بيفحص النسخة دي مش الأصل؛ والتلوين ووضع الألعاب بقوا بيتطبقوا بس لما الشاشة تأكد إن المدخل فتح فعلًا — «الصفحة اختفت» بقت «مُفترض» من غير تلوين ولا game.set؛ وكارت الشاشة التجريبي: مابيبعتش طلب خالص لو الصورة ماقدرتش تترسم، وبيبان على الشاشة إنه بيتبعت، ورسالة الفشل اتصلحت، والنجاح بيحيل لصف «آخر الإشعارات الواصلة» بدل سطر إنجليزي في اللوج.",
                 "✔ 8.9.348:  الروت: نداء واحد بس في الهوا وطابور قصير (٢ بالكتير) والباقي بيرجع «مشغول» فورًا بدل الزحام على قناة Vetro — ده اللي كان بيخلي الرد ياخد ٩٠ ثانية؛ الهارتبيت مابيضيفش نداء لو فيه واحد شغال، وإعادة المحاولة للسؤال الخفيف بس؛ وزر «Root Access Test» عند المهلة بيقول «مفيش رد في {s} ثانية» بدل نجاح قديم، وسطر الحالة بيعرض آخر نتيجة بوقتها من غير نداء حي. وكمان: «كارت تجريبي (بدون موبايل)» في إعدادات إشعارات الكاميرا، بيفتح نفس مسار إشعار الكاميرا بالظبط — وبتختار عرض الصورة 640/1280/1920/2560 من الشاشة نفسها فتعرف إذا الكارت بيكبر مع المحتوى؛ وصورة الكاميرا بقت 0644 لأن العارض عملية تانية (كانت 0600 والكارت بيطلع كلام بدون صورة)، واللوج بقى يقول «request carries a picture (N base64 chars)» أو «carries NO picture» و«picture file mode=644 · viewer opened it: yes/not yet».",
                 "✔ 8.9.347:  رسالة «الشاشة ماردّتش» بقت من غير كود التطبيق الخام — اللي بيشوفه «الشاشة ماردّتش وهي بتفتح التطبيق» بس، والكود بيفضل في السجل التقني للمطورين.",
@@ -37617,6 +37619,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.350:  the camera card: the old copy in /tmp is removed in every case (it used to stay when the new card had no picture, so an old alert's picture could still show), the proof line is now \"picture copy read\" and says n/a in inline mode and unknown when the copy is missing or was changed after this card, and it follows the picture's real extension; the tint and Game Mode are never applied to an assumed switch, which is recorded as assumed-open; and the \"sending a test card…\" line is not cleared by the first answer while a second press is still running.",
                 "✔ 8.9.349:  root has a watchdog: if a Vetro call never comes back at all, the channel is released after a maximum wait and later calls stop answering \"busy\" until the bridge restarts; the camera source picture is 0600 again (the copy ez-notify.awk makes in /tmp is the 0644 one, and that copy is what the viewer gets), and the \"opened by the viewer\" line now checks that copy instead of the original; the tint and Game Mode are applied only when the screen confirmed the input really opened - \"the page went away\" counts as assumed, with no tint and no game.set; and the screen test card sends no request at all when the picture could not be drawn, shows that it is on its way, its failure message is worded as a failure, and its success points at the \"Notifications received\" row instead of an English log line.",
                 "✔ 8.9.348:  root: one call in the air at a time and a short queue (two at most), the rest answer \"busy\" at once instead of crowding the same Vetro channel - that crowding is what made an answer take 90 s; the heartbeat adds no call while one is running, and only the light question is retried; the Root Access Test button now says \"no answer in {s} s\" on a timeout instead of showing an old success, and the status row shows the last recorded result with its time and makes no live call. Also: a \"Test card (no phone)\" in the camera notifications settings posts through exactly the same path a camera alert takes, and you choose the picture width (640/1280/1920/2560) on the screen itself, so whether the card grows with the content is answered by your TV; the camera picture is 0644 now because the viewer is another process (it was 0600 and the card came up as words with no picture), and the log says \"request carries a picture (N base64 chars)\" or \"carries NO picture\" and \"picture file mode=644 · viewer opened it: yes/not yet\".",
                 "✔ 8.9.347:  the \"the screen did not answer\" message carries no raw package id any more - what he sees is just \"The screen did not answer when launching\", and the id stays in the technical log.",
@@ -46262,6 +46265,13 @@ window.APL_DEVICES = [
        it answered. Read-only for everything else: no settings are touched. */
     /* v8.9.349: 95 s of nothing after a press reads as a dead button. A small line at the bottom says the
        card is on its way and goes away with the answer. */
+    /* v8.9.350: one press means one card. While a request is on its way, another press does nothing at
+       all - no second card, no second answer. The guard is cleared on every ending: the answer, the
+       timeout (both come back through the promise) and an exception inside the chain. */
+    var testCardBusy = false;
+    try {
+        if (global.addEventListener) global.addEventListener("pagehide", function () { testCardBusy = false; busyLine(false, ""); });
+    } catch (ePH) {}
     function busyLine(on, text) {
         try {
             var doc = global.document;
@@ -46281,6 +46291,8 @@ window.APL_DEVICES = [
        through the same ezPost a real motion uses - same awk script, same keys - so a picture that shows
        here is a picture that shows for a real alert. No phone and no camera needed. */
     function testCard(width) {
+        if (testCardBusy) return Promise.resolve({ ok: false, why: "a test card is already on its way", skipped: true });
+        testCardBusy = true;
         var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931), t0 = Date.now();
         /* v8.9.347: the picture is drawn here, at the width he chose (640/1280/1920/2560), so the same
            card can be tested at four sizes and the answer to "does the card grow with the content" comes
@@ -46305,6 +46317,7 @@ window.APL_DEVICES = [
         /* v8.9.349: no picture drawn means nothing is sent. Sending anyway and saying "the card was not
            sent" was a lie - the bridge would post the saved picture and the card would show up. */
         if (!img) {
+            testCardBusy = false;
             say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فمفيش طلب اتبعت خالص." : "The picture could not be drawn on this screen, so nothing was sent at all.");
             return Promise.resolve({ ok: false, why: "the picture could not be drawn", ms: 0 });
         }
@@ -46324,6 +46337,7 @@ window.APL_DEVICES = [
                 x.send(JSON.stringify({ image: img, w: w }));
             } catch (e) { done({ ok: false, why: String((e && e.message) || e), ms: Date.now() - t0 }); }
         }).then(function (r) {
+            testCardBusy = false;      /* the answer and the 95 s timeout both land here */
             busyLine(false, "");
             say(r.ok
                 ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
@@ -46331,6 +46345,10 @@ window.APL_DEVICES = [
                 /* v8.9.349: this was written as a success - "مافشلش يتنفذ" - for a card that did not post */
                 : (ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")));
             return r;
+        }, function (eTC) {
+            testCardBusy = false;
+            busyLine(false, "");
+            throw eTC;
         });
     }
 

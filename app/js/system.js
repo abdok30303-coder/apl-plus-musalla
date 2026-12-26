@@ -914,7 +914,10 @@
                root route was thrown away as a failure. Same wait as every other root route. */
             return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 90000));
         }).then(function (used) {
-            note(used ? "opened" : "failed", { input: n, route: (used && used.route) || used || null });
+            /* v8.9.350: an assumed switch is recorded as assumed - "opened" is kept for the case the
+               screen itself confirmed. */
+            var stage = !used ? "failed" : (used.confirmed === true ? "opened" : "assumed-open");
+            note(stage, { input: n, route: (used && used.route) || used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
                never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133).
@@ -951,8 +954,6 @@
                     try { game.set(gWant).catch(function () {}); } catch (e) {}
                 }
                 else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
-            } else {
-                note("assumed-open", { input: n, route: (used && used.route) || null });
             }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
