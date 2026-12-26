@@ -1278,8 +1278,27 @@
             say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فمفيش طلب اتبعت خالص." : "The picture could not be drawn on this screen, so nothing was sent at all.");
             return Promise.resolve({ ok: false, why: "the picture could not be drawn", ms: 0 });
         }
+        /* v8.9.348: a failure here used to be invisible - the dialog said "the receiver did not answer" and
+           nothing was written down. Now the port, the receiver's own state and the reason go to the Error
+           Log, and the dialog carries the same facts, so the next report says which of them it was. */
+        function stateText(st) {
+            var e = (st && st.ezviz) || null;
+            if (!st || !st.answered) return ar ? "الجسر مش بيرد على /bridge-info" : "the bridge did not answer /bridge-info";
+            return (ar ? "شغال: " : "running: ") + (e && e.running ? (ar ? "نعم" : "yes") : (ar ? "لأ" : "no")) +
+                   " · " + (ar ? "البورت: " : "port: ") + ((e && e.port) || "?") +
+                   " · " + (ar ? "السبب: " : "why: ") + ((e && e.why) || (ar ? "مفيش" : "none"));
+        }
         busyLine(true, ar ? "بيتبعت كارت تجريبي " + w + " بكسل… (المستقبِل بيرد في حوالي ٢٥ ثانية)" : "sending a " + w + " px test card… (the receiver answers in about 25 s)");
-        return new Promise(function (done) {
+        return status().then(function (st0) {
+            /* If the listener is not running, one attempt to open it - the phone may simply not have paired
+               since the last restart, and the receiver is what the test needs. */
+            var running = !!(st0 && st0.ezviz && st0.ezviz.running);
+            if (running || !ensureReceiver) return st0;
+            return ensureReceiver().then(function () {
+                return new Promise(function (ok) { global.setTimeout(ok, 800); });
+            }).then(function () { return status(); });
+        }, function () { return null; }).then(function (st1) {
+          return new Promise(function (done) {
             try {
                 var x = new global.XMLHttpRequest();
                 testCardXhr = x;
@@ -1290,10 +1309,20 @@
                     try { o = JSON.parse(x.responseText); } catch (e) { o = null; }
                     done({ ok: !!(o && o.ok), id: (o && o.id) || "", why: (o && o.why) || "", ms: Date.now() - t0 });
                 };
-                x.onerror = function () { done({ ok: false, why: ar ? "المستقبِل مش بيرد" : "the receiver did not answer", ms: Date.now() - t0 }); };
-                x.ontimeout = function () { done({ ok: false, why: ar ? "مفيش رد في ٩٥ ثانية" : "no answer in 95 s", ms: Date.now() - t0 }); };
+                x.onerror = function () {
+                    trace("test card: no answer from 127.0.0.1:" + port + " · " + stateText(st1));
+                    done({ ok: false, why: ar ? "المستقبِل مش بيرد" : "the receiver did not answer", state: stateText(st1), ms: Date.now() - t0 });
+                };
+                x.ontimeout = function () {
+                    trace("test card: timed out on 127.0.0.1:" + port + " · " + stateText(st1));
+                    done({ ok: false, why: ar ? "مفيش رد في ٩٥ ثانية" : "no answer in 95 s", state: stateText(st1), ms: Date.now() - t0 });
+                };
                 x.send(JSON.stringify({ image: img, w: w }));
-            } catch (e) { done({ ok: false, why: String((e && e.message) || e), ms: Date.now() - t0 }); }
+            } catch (e) {
+                trace("test card: could not send · " + stateText(st1) + " · " + String((e && e.message) || e));
+                done({ ok: false, why: String((e && e.message) || e), state: stateText(st1), ms: Date.now() - t0 });
+            }
+          });
         }).then(function (r) {
             if (!mine()) return r;     /* a request that was abandoned: no words, and no touching the guard */
             testCardXhr = null;
@@ -1303,7 +1332,8 @@
                 ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
                       : "The test card was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, open \"Notifications received\" on the same screen and read the picture line.")
                 /* v8.9.349: this was written as a success - "مافشلش يتنفذ" - for a card that did not post */
-                : (ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")));
+                : ((ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")) +
+                   "\n" + (ar ? "بورت " : "port ") + port + "\n" + (r.state || "")));
             return r;
         }, function (eTC) {
             if (mine()) { testCardBusy = false; busyLine(false, ""); }

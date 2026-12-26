@@ -44,7 +44,14 @@ function load() {
         APL: {
             lang: "en", t: function (s) { return s; },
             alert: function (o) { alerts.push(o); }, toast: function () {},
-            sys: { pref: function () { return null; }, exec: function () { return Promise.resolve({ output: "" }); }, bridge: function () { return new Promise(function () {}); }, noVetro: function () { return false; } }
+            sys: {
+                pref: function () { return null; },
+                exec: function () { return Promise.resolve({ output: "" }); },
+                /* v8.9.348: the row asks the bridge for the receiver's state first; running, so no
+                   attempt to open the listener and no 800 ms wait before the request */
+                bridge: function () { return Promise.resolve({ answered: true, ezviz: { running: true, port: 8931, why: "" } }); },
+                noVetro: function () { return false; }
+            }
         },
         APL_ERRLOG: { push: function () {} }
     };
