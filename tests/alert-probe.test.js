@@ -91,6 +91,12 @@ fs.writeFileSync(first, "1700000200 src=daemon stage=before key=isha fullscreen=
 var newest2 = ctx.alertProbeRead(10);
 check("and the earlier path wins when it is the newer one", newest2.path === first && newest2.at === 1700000200, JSON.stringify(newest2));
 
+/* v8.9.325: one unit. A millisecond stamp in one file must not outrank a seconds stamp in another. */
+fs.writeFileSync(first, "1700000100 src=daemon stage=after key=fajr fullscreen=sec current=sec foreground=sec keeper=1 launcher=0\n");
+fs.writeFileSync(second, "1700000000000 src=daemon stage=after key=fajr fullscreen=ms current=ms foreground=ms keeper=1 launcher=0\n");
+var units = ctx.alertProbeRead(10);
+check("a millisecond stamp is read as seconds, not as a later time", units.path === first && units.at === 1700000100, JSON.stringify(units));
+
 /* no dates at all: the documented order decides, and the answer says so */
 fs.writeFileSync(first, "a 1\na 2\na 3\n");
 fs.writeFileSync(second, "b 1\n");

@@ -1708,7 +1708,12 @@
                                     var sp = pl.indexOf(" ");
                                     if (sp > 0) {
                                         rest = pl.slice(sp + 1);
-                                        try { t0 = new Date(Number(pl.slice(0, sp)) * 1000).toTimeString().slice(0, 8); } catch (e) {}
+                                        try {
+                                            /* v8.9.325: seconds on the wire; a millisecond value is brought down, never shown wrong */
+                                            var sec = Number(pl.slice(0, sp));
+                                            if (sec >= 1e12) sec = Math.round(sec / 1000);
+                                            t0 = new Date(sec * 1000).toTimeString().slice(0, 8);
+                                        } catch (e) {}
                                     }
                                     out += APL.t("• Last alert probe (from the daemon) at {t}", { t: t0 }) + "\n  " + rest.slice(0, 200) + "\n";
                                     if (probePath) out += "  " + APL.t("read from:") + " " + String(probePath) + "\n";

@@ -48,6 +48,16 @@ var alertProbePath = "", alertProbeAt = 0, alertProbeHow = "";
    would otherwise outrank the one the daemon is writing now, and the screen would show old lines as if they
    were the last alert. The age is the epoch at the start of the file's last line; when no file can be dated,
    the documented order decides and the answer says so. */
+/* v8.9.325: the daemon writes epoch SECONDS (daemon.sh: date +%s). One unit, everywhere: a value that
+   arrives in milliseconds is brought down to seconds before anything compares or shows it, so two files
+   written by two builds can never be ranked against each other in different units. */
+function probeSeconds(v) {
+    var n = Number(String(v || "").trim());
+    if (!isFinite(n) || n <= 0) return 0;
+    if (n >= 1e12) n = Math.round(n / 1000);      /* milliseconds */
+    if (n < 1e9 || n > 4e9) return 0;             /* not a time this screen could have written */
+    return n;
+}
 function alertProbeRead(n) {
     var found = [];
     for (var i = 0; i < ALERT_PROBE_PATHS.length; i++) {
@@ -56,7 +66,7 @@ function alertProbeRead(n) {
             var lines = t.split("\n").filter(function (l) { return l.trim(); });
             if (!lines.length) continue;
             var first = String(lines[lines.length - 1]).trim().split(/\s+/)[0] || "";
-            found.push({ path: ALERT_PROBE_PATHS[i], lines: lines, at: /^\d{9,13}$/.test(first) ? Number(first) : 0 });
+            found.push({ path: ALERT_PROBE_PATHS[i], lines: lines, at: probeSeconds(first) });
         } catch (e) {}
     }
     if (!found.length) return { path: "", lines: [], at: 0, how: "" };

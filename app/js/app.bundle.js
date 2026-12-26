@@ -37047,6 +37047,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.325:  تنبيه الصلاة: وحدة وقت واحدة في قراءة القياس — القيمة اللي تيجي بالملي ثانية بتتحول لثواني قبل أي مقارنة أو عرض، فمفيش ملفين من نسختين مختلفتين بيترتبوا على وحدتين مختلفتين.",
                 "✔ 8.9.324:  تنبيه الصلاة: صفحة القياس بقت تاخد أحدث ملف قياس مش أول ملف فيه أي حاجة (ملف قديم كان بيطغى على اللي الديمون بيكتبه دلوقتي)، و«العدد كان صفر وجاء منبه» مابقاش يتقال إلا لو العدّ اشتغل فعلًا — لو مش عارفين بنقول مش عارفين.",
                 "✔ 8.9.323:  تنبيه الصلاة: صفحة القياس بقت تقول آخر مرة اللانشر قام فيها وإزاي اتفتح (من التقرير اللي التطبيق بيبعته للديمون)، والباتش ده كله تعديلات قياس وتشخيص — مفيش تغيير في سلوك التنبيه نفسه.",
                 "✔ 8.9.322:  تنبيه الصلاة: القراءة اللي بتنجح وبعدها بترفض مابقتش تسيب إجابة قديمة «مفيش منبهات» واقفة كأنها آخر كلام — النتيجة بقت «مش معروف» والـid بيفضل محفوظ بدل ما يتعلن إنه راح.",
@@ -37286,6 +37287,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.325:  the prayer alert: one time unit when the probe is read - a value that arrives in milliseconds is brought down to seconds before anything compares or shows it, so two files written by two builds are never ranked in different units.",
                 "✔ 8.9.324:  the prayer alert: the probe page now takes the newest probe file instead of the first one with anything in it (an old file used to outrank the one the daemon is writing now), and \"the count was zero and an alarm came back\" is only said when this pass could actually count - when it could not, it says so.",
                 "✔ 8.9.323:  the prayer alert: the probe page now shows the last time the launcher started and how it was opened (from the report the app sends the daemon). This release is probe and diagnosis work only - the alert behaviour itself is unchanged.",
                 "✔ 8.9.322:  the prayer alert: a read that succeeds and then fails no longer leaves an older \"none\" standing as the last word - the answer is unknown, and the id is kept instead of being declared gone.",
