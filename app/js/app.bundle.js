@@ -2992,6 +2992,11 @@ window.APL_LANG_AR_EXTRA = {
     "Feature": "الميزة",
     "Phones paired": "الموبايلات المقترنة",
     "Unpair every phone": "إلغاء كل الموبايلات المقترنة",
+    "Gap is on - notification merging does not apply": "الفاصل شغال — دمج الإشعارات مش بيتطبق",
+    "Not applied": "مش بيتطبق",
+    "While a gap is set, a motion inside it is dropped outright, so there is nothing to merge. Choose \"No gap\" to bring merging back.": "لما «الفاصل بين الإشعارات» يكون أي مدة، الحركة جوّه الفاصل بتتلغي خالص، فمفيش دمج أصلاً. اختار «بدون فاصل» لو عايز الدمج يرجع.",
+    "A motion inside the gap is dropped, never shown late; the first one after it is the one that shows. One setting for every camera, and a card that is still on screen does not block the next one. The gap cancels merging: while a gap is set there is no (+N) count at all.": "أي حركة جوه الفاصل بتتلغي ومابتظهرش متأخرة، وأول حركة بعده هي اللي بتظهر. الإعداد لكل الكاميرات، ولو الفاصل خلص والإشعار لسه على الشاشة الجديد يظهر عادي. الفاصل بيلغي الدمج: طول ما الفاصل مش «بدون فاصل» مفيش عدّاد +N خالص.",
+    "Inside this window notifications are merged: the latest one is shown with a count of the rest, so no motion is lost. If a gap is set above, the gap wins and nothing is merged.": "خلال هذه الفترة تُدمج الإشعارات: يظهر الأخير ومعه عدد الإشعارات الأخرى، فمفيش حركة بتضيع. لو «الفاصل بين الإشعارات» مش «بدون فاصل»، الفاصل بيكسب والدمج مش بيحصل.",
     "Clears every saved token, so a paired phone has to pair again with a new code.": "بيمسح كل التوكنات المحفوظة، فأي موبايل مقترن لازم يقترن من جديد بكود جديد.",
     "Unpairing did not work: {why}": "إلغاء الاقتران مانجحش: {why}",
     "Every phone was unpaired. A phone has to pair again with a new code.": "اتلغى اقتران كل الموبايلات. أي موبايل لازم يقترن من جديد بكود جديد.",
@@ -37117,6 +37122,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.336:  إشعارات الموبايل: فاصل الإشعارات بقى بيوصل للريسيفر فعلاً — كان ناقص من قائمة مفاتيح /cfg فكان بيترجع لصفر على المسار العادي، يعني الخيار كان على الشاشة بس. الفاصل بيتقيد من ٠ لـ١٨٠٠ ثانية (٠ = بدون فاصل) وبيتكتب في الملف وفي الذاكرة اللي /notify بيقرأ منها. وكمان: نافذة الفاصل مابتبدأش غير لما الكارت يظهر فعلًا (قبل كده فشل النشر كان بيكتم كل الكاميرات لحد ٣٠ دقيقة)، وعدّاد الدمج بيتصفّر بعد النجاح بس فالـ+N مابيضيعش، ولما الفاصل يبقى شغال إعداد الدمج بيتشال من الشاشة وتحته سطر بيقول إن الدمج مش بيتطبق.",
                 "✔ 8.9.335:  إشعارات الموبايل: فاصل بين الإشعارات تختاره من الشاشة (بدون فاصل، ٥، ١٠، ١٥، ٢٠، ٣٠ دقيقة) وبيطبق على كل الكاميرات — أي حركة جوّه الفاصل بتتسقط مش بتتحسب، وصفحة التشخيص بتقول كام واحد اتسقط ليه. وكمان صورة الكاميرا وملفات الكارت الخام بقوا 0600 في /tmp، وأيقونة الكارت سايبينها 0644 لأن العارض عملية تانية بيفتحها. والرابط اللي في الإشعار مايتجابش إلا لو الـhost هو نفس الموبايل اللي بعت الطلب — اللوب‑باك وأي جهاز تاني بيترفض.",
                 "✔ 8.9.333:  إشعارات الموبايل: لو مفيش صورة الحقل 34 بيتشال خالص بدل ما يتبعت مسار لملف مش موجود (اللي كان بيترسم مربع فاضي)، والأيقونة بتتأكد إنها اتكتبت واتقرأت قبل ما تتبعت، وأي أيقونة قديمة من كارت سابق بتتمسح الأول.",
                 "✔ 8.9.329:  إشعارات الموبايل: كارت الكاميرا بقى صامت دايمًا — مفيش إعداد ولا طلب من الموبايل بيحط صوت على الشاشة، والأيقونة بقت بتتبعت كمسار ملف (key 34) بدل data URI اللي كان بيرسم مربع فاضي، والإشعار بيتحذف بعد مدة العرض بدل ٦٠٠ ثانية ثابتة.",
@@ -37363,6 +37369,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.336:  phone notifications: the gap now really reaches the receiver - it was missing from the /cfg key list, so it came back as zero on the normal path and the choice lived on the screen only. It is clamped to 0-1800 s (0 = no gap) and written to both the file and the memory /notify reads. Also: the gap window starts only when the card really appears (a failed post used to mute every camera for up to 30 minutes), the merge counter is cleared only after a successful post so the (+N) is never lost, and while a gap is set the merge setting is not shown at all - one line says merging does not apply.",
                 "✔ 8.9.335:  phone notifications: a gap between cards you choose on the screen (no gap, 5, 10, 15, 20, 30 minutes) that applies to every camera - a motion inside the gap is dropped, not counted, and the diagnosis page says how many were dropped and why. Also the camera picture and the raw card files are 0600 in /tmp, while the card icon stays 0644 because the viewer is a separate process that opens it. And a link in a notification is fetched only when its host is the phone that sent the request - loopback and every other device are refused.",
                 "✔ 8.9.333:  phone notifications: when there is no picture, key 34 is left out entirely instead of a path to a file that is not there (which drew an empty box); the icon is checked to be written and read back before it is sent, and any leftover icon from a previous card is removed first.",
                 "✔ 8.9.329:  phone notifications: a camera card is now always silent - no setting and no request from the phone puts a tone on the screen; the icon goes as a file path in key 34 instead of a data URI that drew an empty box; and the notification is deleted after its display time instead of a fixed 600 s.",

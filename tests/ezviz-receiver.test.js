@@ -30,6 +30,7 @@ block = block
 
 var posted = [];
 var slowMs = 0;          /* how long the card takes on this screen (his: 20-30 s) */
+var failPost = false;    /* v8.9.336: the card fails, as it does when the viewer is gone */
 var ctx = {
     APL_EZ_IMG_EXTRA_MS: 50,     /* v8.9.335: the picture's cleanup timer, short enough to test */
     setTimeout: setTimeout,
@@ -40,7 +41,7 @@ var ctx = {
     packageRoots: function () { return ["/opt/usr/apps/APLMusalla"]; },
     forwardToVetro: function (method, p, body, timeout, cb) {
         posted.push(JSON.parse(body).cmd);
-        function answer() { cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\nEZ_TITLE_LEN=7\nEZ_MSG_LEN=9\nEZ_V=0\n"); }
+        function answer() { if (failPost) { cb(new Error("viewer gone"), 500, "EZ_DBUS_RC=1"); return; } cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\nEZ_TITLE_LEN=7\nEZ_MSG_LEN=9\nEZ_V=0\n"); }
         if (slowMs) setTimeout(answer, slowMs); else answer();
     }
 };
@@ -107,6 +108,21 @@ function signed(token, body, ts, nonce) {
     var cfgJunk = {};
     try { cfgJunk = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgJunk = {}; }
     check("silly values are clamped, not written as they are", junk.status === 200 && cfgJunk.hide <= 120 && cfgJunk.cooldown === 0 && cfgJunk.port === 8931 && cfgJunk.code === "", JSON.stringify(cfgJunk).slice(0, 160));
+
+    /* v8.9.336: the gap was missing from the /cfg key list, so the launcher's choice never left the
+       screen and every card fell through with gap 0. This walks the whole path: the screen's number
+       in, the file and the memory carrying it, and /notify actually dropping on it. */
+    api.ezSetMem(null);
+    var gapCfg = await postCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 600, image: false, code: code, codeExp: Date.now() + 300000 });
+    var gapDisk = {};
+    try { gapDisk = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (eG) { gapDisk = {}; }
+    check("the gap the screen chose is written to the settings", gapCfg.status === 200 && gapDisk.gap === 600, JSON.stringify(gapDisk).slice(0, 160));
+    var gapClamp = await postCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 99999, image: false, code: code, codeExp: Date.now() + 300000 });
+    var gapDisk2 = {};
+    try { gapDisk2 = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (eG2) { gapDisk2 = {}; }
+    check("and a silly gap is clamped to 1800 s", gapClamp.status === 200 && gapDisk2.gap === 1800, JSON.stringify(gapDisk2).slice(0, 160));
+    await postCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, gap: 0, image: true, code: code, codeExp: Date.now() + 300000 });
+    api.ezTick();
     api.ezSetMem(null);
     writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000 });
     api.ezTick();
@@ -264,12 +280,67 @@ function signed(token, body, ts, nonce) {
     check("a motion inside a five-minute gap is dropped, not merged", gapR2.status === 200 && /"dropped":true/.test(gapR2.body) && /"why":"gap"/.test(gapR2.body), gapR2.body);
     check("and no card was posted for it", posted.length === 1, String(posted.length));
     check("and the drop is counted apart from the merges", api.ezStatus().gapDrops === 1, String(api.ezStatus().gapDrops));
+
+    /* v8.9.336: the same choice down the path the launcher really uses - /cfg, the file and the
+       memory - instead of a config file written by the test. Before the fix the gap was missing from
+       the /cfg key list, so nothing was dropped however the owner set it. */
+    var gapCfgPath = await postCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 2, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    /* two seconds of gap is enough to prove the path and short enough to wait out */
+    await new Promise(r => setTimeout(r, 2300));
+    var gapB4 = JSON.stringify({ camera: "door", text: "through the settings path" });
+    var gapR4 = await post("/notify", gapB4, signed(token, gapB4));
+    check("the first card after the setting goes through", gapCfgPath.status === 200 && gapR4.status === 200 && /"accepted":true/.test(gapR4.body), gapR4.body);
+    var gapB5 = JSON.stringify({ camera: "door", text: "right behind it" });
+    var gapR5 = await post("/notify", gapB5, signed(token, gapB5));
+    check("the next one is dropped by the gap that came through /cfg", gapR5.status === 200 && /"dropped":true/.test(gapR5.body) && /"why":"gap"/.test(gapR5.body), gapR5.body);
+    api.ezSetMem(null);   /* the rest of this test drives the file, not the memory */
     writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 1, image: false, code: code, codeExp: Date.now() + 60000 });
     api.ezTick();
     await new Promise(r => setTimeout(r, 1200));
     var gapB3 = JSON.stringify({ camera: "door", text: "after the gap" });
     var gapR3 = await post("/notify", gapB3, signed(token, gapB3));
     check("the first motion after the gap ended shows", gapR3.status === 200 && /"accepted":true/.test(gapR3.body), gapR3.body);
+    /* v8.9.336: a card that never appeared must not start the window. ezLast used to be set when the
+       request was taken, so one failed post muted every camera for the whole gap (up to 30 minutes). */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, gap: 2, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 2300));
+    failPost = true;
+    var failedB = JSON.stringify({ camera: "door", text: "post fails" });
+    var failedR = await post("/notify", failedB, signed(token, failedB));
+    check("a card whose post fails is still accepted by the request", failedR.status === 200 && /"accepted":true/.test(failedR.body), failedR.body);
+    await new Promise(r => setTimeout(r, 150));
+    failPost = false;
+    var afterFailB = JSON.stringify({ camera: "door", text: "right after the failure" });
+    var afterFailR = await post("/notify", afterFailB, signed(token, afterFailB));
+    check("and the next motion is not dropped by a window that never started", afterFailR.status === 200 && /"accepted":true/.test(afterFailR.body), afterFailR.body);
+
+    /* v8.9.336: the merge counter is cleared only after a card is really posted, so a failed post
+       does not swallow the (+N) of the motions it was meant to carry. Kept short (2 s windows) so
+       the count is unambiguous: one merged motion, one failed post, then one card. */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 2, gap: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 2300));
+    posted.length = 0;
+    var m1 = JSON.stringify({ camera: "door", text: "merge base" });
+    await post("/notify", m1, signed(token, m1));          /* posts, and clears the count */
+    var m2 = JSON.stringify({ camera: "door", text: "merged once" });
+    var m2r = await post("/notify", m2, signed(token, m2));
+    check("a motion inside the merge window is merged, not drawn", /"suppressed":true/.test(m2r.body), m2r.body);
+    await new Promise(r => setTimeout(r, 2300));
+    failPost = true;
+    var m4 = JSON.stringify({ camera: "door", text: "the card fails" });
+    await post("/notify", m4, signed(token, m4));
+    failPost = false;
+    await new Promise(r => setTimeout(r, 2300));
+    var m6 = JSON.stringify({ camera: "door", text: "after the failure" });
+    await post("/notify", m6, signed(token, m6));
+    var lastCmd = posted[posted.length - 1] || "";
+    var textB64 = (/EZ_M=(\S+)/.exec(lastCmd) || [])[1] || "";
+    var cardText = textB64 ? Buffer.from(textB64, "base64").toString("utf8") : "";
+    check("the (+N) count survives a failed post", /\(\+1\)/.test(cardText), cardText + " | " + lastCmd.slice(0, 60));
+
     writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 1, gap: 0, image: false, code: code, codeExp: Date.now() + 60000 });
     api.ezTick();
     await new Promise(r => setTimeout(r, 1300));

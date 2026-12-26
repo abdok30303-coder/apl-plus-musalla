@@ -1970,12 +1970,20 @@
                              late - and the first motion after it is the one that shows.
                            Keeping them as one setting would have changed the meaning of a row the
                            owner already uses, so they are two rows with two explanations. */
-                        choice(APL.lang === "ar" ? "دمج الإشعارات المتقاربة" : TX("Merge close notifications"), "ezvizCool", [
-                            [15, APL.lang === "ar" ? "١٥ ثانية" : TX("15 seconds")],
-                            [30, APL.lang === "ar" ? "٣٠ ثانية" : TX("30 seconds")],
-                            [60, APL.lang === "ar" ? "دقيقة واحدة" : TX("1 minute")],
-                            [120, APL.lang === "ar" ? "دقيقتان" : TX("2 minutes")]
-                        ], APL.lang === "ar" ? "خلال هذه الفترة تُدمج الإشعارات: يظهر الأخير ومعه عدد الإشعارات الأخرى، فمفيش حركة بتضيع." : TX("Inside this window notifications are merged: the latest one is shown with a count of the rest, so no motion is lost.")),
+                        /* v8.9.336: the smallest gap is 5 minutes and the longest merge window is 2,
+                           so the two can never both apply. With a gap on, the merge row is not shown
+                           at all and one line says why - the code still accepts both values, but the
+                           screen never presents a pair that cannot work together. */
+                        ((parseInt(sys.pref("ezvizGap"), 10) || 0) > 0
+                            ? info(APL.lang === "ar" ? "الفاصل شغال — دمج الإشعارات مش بيتطبق" : TX("Gap is on - notification merging does not apply"),
+                                   function () { return APL.lang === "ar" ? "مش بيتطبق" : TX("Not applied"); },
+                                   APL.lang === "ar" ? "لما «الفاصل بين الإشعارات» يكون أي مدة، الحركة جوّه الفاصل بتتلغي خالص، فمفيش دمج أصلاً. اختار «بدون فاصل» لو عايز الدمج يرجع." : TX("While a gap is set, a motion inside it is dropped outright, so there is nothing to merge. Choose \"No gap\" to bring merging back."))
+                            : choice(APL.lang === "ar" ? "دمج الإشعارات المتقاربة" : TX("Merge close notifications"), "ezvizCool", [
+                                [15, APL.lang === "ar" ? "١٥ ثانية" : TX("15 seconds")],
+                                [30, APL.lang === "ar" ? "٣٠ ثانية" : TX("30 seconds")],
+                                [60, APL.lang === "ar" ? "دقيقة واحدة" : TX("1 minute")],
+                                [120, APL.lang === "ar" ? "دقيقتان" : TX("2 minutes")]
+                            ], APL.lang === "ar" ? "خلال هذه الفترة تُدمج الإشعارات: يظهر الأخير ومعه عدد الإشعارات الأخرى، فمفيش حركة بتضيع." : TX("Inside this window notifications are merged: the latest one is shown with a count of the rest, so no motion is lost."))),
                         choice(APL.lang === "ar" ? "الفاصل بين الإشعارات" : TX("Gap between notifications"), "ezvizGap", [
                             [0, APL.lang === "ar" ? "بدون فاصل" : TX("No gap")],
                             [5, APL.lang === "ar" ? "٥ دقائق" : TX("5 minutes")],
@@ -1983,7 +1991,7 @@
                             [15, APL.lang === "ar" ? "١٥ دقيقة" : TX("15 minutes")],
                             [20, APL.lang === "ar" ? "٢٠ دقيقة" : TX("20 minutes")],
                             [30, APL.lang === "ar" ? "٣٠ دقيقة" : TX("30 minutes")]
-                        ], APL.lang === "ar" ? "أي حركة جوه الفاصل بتتلغي ومابتظهرش متأخرة، وأول حركة بعده هي اللي بتظهر. الإعداد لكل الكاميرات، ولو الفاصل خلص والإشعار لسه على الشاشة الجديد يظهر عادي." : TX("A motion inside the gap is dropped, never shown late; the first one after it is the one that shows. One setting for every camera, and a card that is still on screen does not block the next one.")),
+                        ], APL.lang === "ar" ? "أي حركة جوه الفاصل بتتلغي ومابتظهرش متأخرة، وأول حركة بعده هي اللي بتظهر. الإعداد لكل الكاميرات، ولو الفاصل خلص والإشعار لسه على الشاشة الجديد يظهر عادي. الفاصل بيلغي الدمج: طول ما الفاصل مش «بدون فاصل» مفيش عدّاد +N خالص." : TX("A motion inside the gap is dropped, never shown late; the first one after it is the one that shows. One setting for every camera, and a card that is still on screen does not block the next one. The gap cancels merging: while a gap is set there is no (+N) count at all.")),
                         toggle(APL.lang === "ar" ? "اهتزاز الموبايل" : TX("Phone vibration"), "ezvizVib",
                             APL.lang === "ar" ? "اهتزاز الموبايل عند وصول الإشعار، إذا كان يدعمه. معطّل افتراضيًا." : TX("The phone vibrates with the notification when it is supported. Off by default.")),
                         choice(APL.lang === "ar" ? "طريقة الصورة" : TX("Picture method"), "ezvizImgMode",

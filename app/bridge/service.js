@@ -1331,6 +1331,10 @@ function ezHandleInner(req, res) {
                 port: parseInt(want.port, 10) || 8931,
                 hide: Math.min(120, Math.max(1, parseInt(want.hide, 10) || 10)),
                 cooldown: Math.min(3600, Math.max(0, parseInt(want.cooldown, 10) || 0)),
+                /* v8.9.336: the gap between cards. It was missing from this list, so the launcher's
+                   "no gap" or "10 minutes" never reached the file or the memory the receiver reads,
+                   and every card fell through with gap 0 - the feature was on screen only. */
+                gap: Math.min(1800, Math.max(0, parseInt(want.gap, 10) || 0)),
                 image: !!want.image, sound: !!want.sound, vib: !!want.vib,
                 imageMode: /^(path|inline|native)$/.test(String(want.imageMode || "")) ? String(want.imageMode) : "inline",
                 code: /^\d{6}$/.test(String(want.code || "")) ? String(want.code) : "",
@@ -1495,8 +1499,10 @@ function ezHandleInner(req, res) {
         /* The cooldown starts now, when the request is taken: the card itself takes twenty to
            thirty seconds to appear, and a second camera must merge into it, not queue behind it.
            The counter is raised once, when the card really is posted (below). */
-        ezLast = now;
-        ezSuppressed = 0;
+        /* v8.9.336: ezLast and the merge counter are moved only when the card is really posted, in
+           postNow below. Setting them here muted every camera for the whole window even when the
+           post failed, and threw away the (+N) of a card that was never drawn. */
+        if (gapMs) ezNote(true, "gap " + Math.round(gapMs / 1000) + "s is checked before the merge window, so with a gap set a merged (+N) cannot appear");
         /* Answer first, draw after: on this screen the card takes twenty to thirty seconds (the
            D-Bus call goes through the root daemon), and a phone that waits for it gives up with
            "timeout" although the card is on its way. The reply says the request was taken; the
