@@ -141,6 +141,19 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
         auto.ids.length >= 2 && auto.ids[auto.ids.length - 1] === "APLMusalla.Bridge", JSON.stringify(auto.ids));
     check("and it does not ask more than a handful of times", launches >= 2 && launches <= 5, launches);
 
+    /* v8.9.326: a platform error whose text is one useless word still names its code */
+    var coded = load({
+        apps: [{ id: "APLMusalla.Bridge" }],
+        launch: function (ok) { ok(); },
+        trusted: function () { var e = new Error("لم"); e.code = 404; throw e; },
+        plain: function () { return {}; },
+        bridge: function () { return Promise.reject(new Error("bridge unavailable")); }
+    });
+    coded.APL.ezviz.diagnose();
+    await tick(); await tick(); await tick();
+    var msg5 = String((coded.alerts[0] && coded.alerts[0].message) || "");
+    check("the port error carries its code, not only the platform's word", /trusted: .*code 404/.test(msg5), msg5);
+
     console.log((fail ? "FAIL " : "") + "ezviz-diagnose: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);
 })();

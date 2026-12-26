@@ -2991,6 +2991,43 @@ window.APL_LANG_AR_EXTRA = {
     "no": "لا",
     "Feature": "الميزة",
     "Phones paired": "الموبايلات المقترنة",
+    "Unpair every phone": "إلغاء كل الموبايلات المقترنة",
+    "Clears every saved token, so a paired phone has to pair again with a new code.": "بيمسح كل التوكنات المحفوظة، فأي موبايل مقترن لازم يقترن من جديد بكود جديد.",
+    "Unpairing did not work: {why}": "إلغاء الاقتران مانجحش: {why}",
+    "Every phone was unpaired. A phone has to pair again with a new code.": "اتلغى اقتران كل الموبايلات. أي موبايل لازم يقترن من جديد بكود جديد.",
+    "Started by hand": "تشغيل يدوي",
+    "Alert: {k}": "تنبيه: {k}",
+    "(unknown)": "(غير معروف)",
+    "Notifications received: {n}": "الإشعارات الواصلة: {n}",
+    "none yet": "مفيش لسه",
+    "{n} chars": "{n} حرف",
+    "picture {kb} KB ({why})": "صورة {kb} ك.ب ({why})",
+    "no picture": "مفيش صورة",
+    "sent but dropped": "اتبعتت واترفضت",
+    "stored": "محفوظة",
+    "waiting": "لسه بتترسم",
+    "posted": "طلعت على الشاشة",
+    "not posted": "ماطلعتش",
+    "card: {c}": "الكارت: {c}",
+    "Notifications received": "آخر الإشعارات الواصلة",
+    "camera:": "الكاميرا:",
+    "text:": "النص:",
+    "image:": "الصورة:",
+    "sound:": "الصوت:",
+    "result:": "النتيجة:",
+    "card:": "الكارت:",
+    "download:": "التحميل:",
+    "why empty:": "ليه فاضي:",
+    "sent from:": "اتبعت من:",
+    "url": "رابط",
+    "picture": "صورة",
+    "KB": "ك.ب",
+    "none": "مفيش",
+    "the words never reached the card": "الكلام ماوصلش للكارت",
+    "the link did not give a picture": "الرابط ماجابش صورة",
+    "the link is not a JPEG": "الرابط مش صورة JPEG",
+    "stored from the link": "اتحفظت من الرابط",
+    "the link answered but the file could not be written": "الرابط رد بس الملف مااتكتبش",
     "Cards shown": "الإشعارات التي ظهرت",
     "Last": "آخر نتيجة",
     "not connected to the network": "غير متصل بالشبكة",
@@ -6997,6 +7034,9 @@ window.APL_LANG_FR = {
     "• Last alert probe (from the daemon) at {t}": "• Dernière sonde d'alerte (du démon) à {t}",
     "• Alert probe: no line from the daemon yet": "• Sonde d'alerte : aucune ligne du démon pour l'instant",
     "• Last launcher start: {k} at {t}": "• Dernier démarrage du lanceur : {k} à {t}",
+    "Started by hand": "Démarré à la main",
+    "Alert: {k}": "Alerte : {k}",
+    "(unknown)": "(inconnu)",
     "read from:": "lu depuis :",
 };
 
@@ -17857,6 +17897,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
     try { reportBoot(); } catch (e0) {}
 
+    /* v8.9.326: the kind this app reports at start, in words. The screen printed the raw value,
+       so an Arabic screen said "manual". An unknown value stays visible, marked as unknown, so a
+       value nobody expected is seen rather than guessed at. */
+    function bootKindText(kind) {
+        var v = String(kind || "").trim();
+        if (v === "manual") return APL.t("Started by hand");
+        var m = /^alert:(.+)$/.exec(v);
+        if (m) {
+            var key = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+            return APL.t("Alert: {k}", { k: APL.t(key) });
+        }
+        return v ? v + " " + APL.t("(unknown)") : APL.t("(unknown)");
+    }
+
     function routeCheck() {
         return daemonRoute(true).then(function (rooted) {
             diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
@@ -18203,7 +18257,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         lastAlert: lastAlert, playedRecently: playedRecently, launchPending: function () { return launchPending; },
         _releaseMute: releaseMute, _muteState: function () { return muteLift; }, _watchMuteControl: watchMuteControl,
         _sourcesPlaying: sourcesPlaying,
-        alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
+        bootKindText: bootKindText, alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,
         routeCheck: routeCheck, daemonRoute: daemonRoute, daemonPlayed: daemonPlayed,
         filesPresent: function () {
@@ -37047,6 +37101,8 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.327:  إشعارات الموبايل: صورة توصل كرابط بقى التلفزيون بيجيبها بنفسه بمهلة قصيرة وحد للحجم، والنتيجة بتتكتب سواء نجحت أو فشلت (403 أو انتهت صلاحية الرابط) — عشان تعرف هل الرابط محتاج توكن ولا خلص وقته.",
+                "✔ 8.9.326:  إشعارات الموبايل: صفحة التشخيص بقى فيها «آخر الإشعارات الواصلة» (الوقت، الكاميرا، طول النص، نوع الصورة وحجمها، ونتيجة الكارت، وليه طلع فاضي) و«إلغاء كل الموبايلات المقترنة» من الشاشة بس، وسطر «آخر قيام للانشر» بقى يقول نوع القيام بالكلام بدل القيمة الخام.",
                 "✔ 8.9.325:  تنبيه الصلاة: وحدة وقت واحدة في قراءة القياس — القيمة اللي تيجي بالملي ثانية بتتحول لثواني قبل أي مقارنة أو عرض، فمفيش ملفين من نسختين مختلفتين بيترتبوا على وحدتين مختلفتين.",
                 "✔ 8.9.324:  تنبيه الصلاة: صفحة القياس بقت تاخد أحدث ملف قياس مش أول ملف فيه أي حاجة (ملف قديم كان بيطغى على اللي الديمون بيكتبه دلوقتي)، و«العدد كان صفر وجاء منبه» مابقاش يتقال إلا لو العدّ اشتغل فعلًا — لو مش عارفين بنقول مش عارفين.",
                 "✔ 8.9.323:  تنبيه الصلاة: صفحة القياس بقت تقول آخر مرة اللانشر قام فيها وإزاي اتفتح (من التقرير اللي التطبيق بيبعته للديمون)، والباتش ده كله تعديلات قياس وتشخيص — مفيش تغيير في سلوك التنبيه نفسه.",
@@ -37287,6 +37343,8 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.327:  phone notifications: a picture that arrives as a link is now fetched by the TV itself with a short timeout and a size cap, and the answer is written down whether it worked or failed (403, or the link had expired) - so you can tell whether the link needs a token or was already gone.",
+                "✔ 8.9.326:  phone notifications: the diagnosis page now has \"Notifications received\" (time, camera, text length, picture kind and size, the card result, and why it came up empty) and \"Unpair every phone\" from the screen only, and the \"last launcher start\" line says the kind in words instead of the raw value.",
                 "✔ 8.9.325:  the prayer alert: one time unit when the probe is read - a value that arrives in milliseconds is brought down to seconds before anything compares or shows it, so two files written by two builds are never ranked in different units.",
                 "✔ 8.9.324:  the prayer alert: the probe page now takes the newest probe file instead of the first one with anything in it (an old file used to outrank the one the daemon is writing now), and \"the count was zero and an alarm came back\" is only said when this pass could actually count - when it could not, it says so.",
                 "✔ 8.9.323:  the prayer alert: the probe page now shows the last time the launcher started and how it was opened (from the report the app sends the daemon). This release is probe and diagnosis work only - the alert behaviour itself is unchanged.",
@@ -45465,6 +45523,21 @@ window.APL_DEVICES = [
                 lines.push(t("Phones paired") + ": " + (st ? st.paired : 0));
                 lines.push(t("Cards shown") + ": " + (st ? st.count : 0));
                 if (st && st.last && st.last.note) lines.push(t("Last") + ": " + (st.last.ok ? "✔ " : "✖ ") + st.last.note);
+                /* v8.9.327: the last few requests as they arrived, and what the card was built with:
+                   the only way to see from this screen whether the picture came and whether the words
+                   reached the card. */
+                var rec = (st && st.recent && st.recent.length) ? st.recent : [];
+                lines.push("");
+                lines.push(t("Notifications received: {n}", { n: rec.length }) + (rec.length ? "" : " — " + t("none yet")));
+                rec.slice(-5).reverse().forEach(function (x) {
+                    var when = "";
+                    try { when = new Date(Number(x.at) || 0).toTimeString().slice(0, 8); } catch (eW) { when = "?"; }
+                    var pic = x.img ? t("picture {kb} KB ({why})", { kb: Math.round(Number(x.img) / 1024), why: t(String(x.imgWhy || "none")) })
+                                    : t("no picture") + (x.imgWhy === "sent but dropped" ? " (" + t("sent but dropped") + ")" : "");
+                    lines.push("  " + when + " · " + String(x.camera || "?") + " · " + t("{n} chars", { n: Number(x.textLen) || 0 }) +
+                               " · " + pic + " · " + t(String(x.result || "waiting")) +
+                               (x.card ? " · " + t("card: {c}", { c: String(x.card) }) : ""));
+                });
             }
             lastStateText = answered ? stateLine(st) : t("The bridge did not answer.");
             if (!answered || !(st && st.running)) {
@@ -45789,11 +45862,98 @@ window.APL_DEVICES = [
         });
     }
 
+    /* v8.9.327: the last few requests as they arrived, in words the owner can read from the sofa:
+       what fields came, of what kind and size the picture was, what the link answered if there was
+       one, and what the card was actually built with. This is the answer to "why is the card empty". */
+    var recentCache = null;
+    function picText(x) {
+        var kind = String(x.imgKind || "none");
+        if (kind === "none") return t("no picture");
+        var kb = Math.round((Number(x.img) || 0) / 1024);
+        var line = (kind === "url" ? t("url") : t("base64")) + (kb ? " · " + kb + " " + t("KB") : "");
+        if (x.imgFetch) line += " · " + t("download:") + " " + String(x.imgFetch);
+        else if (x.imgWhy && x.imgWhy !== "stored") line += " · " + t(String(x.imgWhy));
+        return line;
+    }
+    function shortLine(x) {
+        var when = "";
+        try { when = new Date(Number(x.at) || 0).toTimeString().slice(0, 8); } catch (e) {}
+        return when + " · " + String(x.camera || "?") + " · " + t("{n} chars", { n: Number(x.textLen) || 0 }) +
+               " · " + (String(x.imgKind || "none") === "none" ? t("no picture") : t("picture")) +
+               " · " + t(String(x.result || "waiting"));
+    }
+    function recentRefresh() {
+        return status().then(function (st) {
+            recentCache = (st && st.ezviz && st.ezviz.recent) || [];
+            return recentCache;
+        }, function () { return recentCache || []; });
+    }
+    function recentText() {
+        try { recentRefresh(); } catch (e) {}
+        if (!recentCache) return t("Press OK");
+        if (!recentCache.length) return t("none yet");
+        return shortLine(recentCache[recentCache.length - 1]);
+    }
+    function recent() {
+        recentRefresh().then(function (list) {
+            var lines = [];
+            if (!list.length) lines.push(t("none yet"));
+            list.slice(-5).reverse().forEach(function (x) {
+                var when = "";
+                try { when = new Date(Number(x.at) || 0).toTimeString().slice(0, 8); } catch (e) { when = "?"; }
+                lines.push("• " + when + " · " + String(x.camera || "?"));
+                lines.push("   " + t("text:") + " " + t("{n} chars", { n: Number(x.textLen) || 0 }));
+                lines.push("   " + t("image:") + " " + picText(x));
+                lines.push("   " + t("sound:") + " " + String(x.sound || "off"));
+                lines.push("   " + t("result:") + " " + t(String(x.result || "waiting")) + (x.id ? " · id " + String(x.id) : ""));
+                if (x.card) lines.push("   " + t("card:") + " " + String(x.card));
+                if (x.try1) lines.push("   " + t("sent from:") + " " + String(x.try1));
+                if (x.why) lines.push("   " + t("why empty:") + " " + t(String(x.why)));
+            });
+            APL.alert({ title: t("Notifications received"), message: lines.join("\n"), buttons: [{ label: t("OK") }] });
+        });
+    }
+
+    /* v8.9.326: forget every paired phone. The tokens live in the receiver's file and in its own
+       memory, so the receiver clears both; this side only asks, over the loopback, and reports what
+       it answered. Read-only for everything else: no settings are touched. */
+    function unpairAll() {
+        var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931);
+        function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("POST", "http://127.0.0.1:" + port + "/ez-unpair", true);
+                x.timeout = 6000;
+                x.onload = function () {
+                    var o = null;
+                    try { o = JSON.parse(x.responseText); } catch (e) { o = null; }
+                    done(o && o.ok ? { ok: true, paired: (typeof o.paired === "number" ? o.paired : 0) }
+                                   : { ok: false, why: (o && o.why) || (ar ? "رد غير مفهوم" : "unclear answer") });
+                };
+                x.onerror = function () { done({ ok: false, why: ar ? "المستقبِل مش بيرد" : "the receiver did not answer" }); };
+                x.ontimeout = function () { done({ ok: false, why: ar ? "مفيش رد في ٦ ثواني" : "no answer in 6 s" }); };
+                x.send("{}");
+            } catch (e) { done({ ok: false, why: String((e && e.message) || e) }); }
+        }).then(function (r) {
+            if (!r.ok) { say(t("Unpairing did not work: {why}", { why: r.why || "?" })); return r; }
+            say(t("Every phone was unpaired. A phone has to pair again with a new code."));
+            return r;
+        });
+    }
+
     function diagnose() {
         var ar = APL.lang === "ar", tz = global.tizen, lines = [];
         function add(k, v) { lines.push(k + ": " + v); }
         function errText(e) {
             var s = String((e && (e.message || e.name)) || e || "").replace(/\s+/g, " ").slice(0, 140);
+            /* v8.9.326: the platform's own text is sometimes one useless word; the code says what happened */
+            var code = "";
+            try {
+                if (e && e.code !== undefined && e.code !== null && String(e.code) !== "") code = "code " + e.code;
+                else if (e && e.name) code = String(e.name);
+            } catch (eC) { code = ""; }
+            if (code && s.indexOf(code) < 0) s = s ? s + " (" + code + ")" : code;
             return s || (ar ? "خطأ بلا نص" : "error without a message");
         }
         function show() {
@@ -45805,22 +45965,26 @@ window.APL_DEVICES = [
         function installedLine() {
             return new Promise(function (ok) {
                 var settled = false;
-                function done(text) { if (settled) return; settled = true; add(ar ? "الخدمة مثبتة" : "Service installed", text); ok(); }
+                /* v8.9.326: the answer carries whether the service is certainly absent, so the port
+                   wait is skipped when no port could possibly open (an app that is not installed). */
+                function done(text, present) { if (settled) return; settled = true; add(ar ? "الخدمة مثبتة" : "Service installed", text); ok(present === undefined ? null : present); }
                 try {
                     if (!tz || !tz.application || !tz.application.getAppsInfo) throw new Error(ar ? "الواجهة غير متاحة" : "the API is not there");
                     function look(list) {
                         var found = false;
                         for (var i = 0; i < (list || []).length; i++) if (list[i] && list[i].id === BRIDGE_ID) found = true;
-                        done(found ? (ar ? "نعم" : "yes") : (ar ? "لا" : "no"));
+                        done(found ? (ar ? "نعم" : "yes") : (ar ? "لا" : "no"), found);
                     }
                     var maybe = tz.application.getAppsInfo(look, function (e) { done(errText(e)); });
                     if (maybe && maybe.length !== undefined) look(maybe);   /* a platform that answers at once */
                 } catch (e) { done(errText(e)); return; }
-                global.setTimeout(function () { done(ar ? "الواجهة مارَدّتش في ٣ ثواني" : "the API did not answer in 3 s"); }, 3000);
+                /* his TV answers this API slowly: three seconds called a service that was there "not there" */
+                global.setTimeout(function () { done(ar ? "الواجهة مارَدّتش في ١٠ ثواني" : "the API did not answer in 10 s"); }, 10000);
             });
         }
 
-        installedLine().then(function () { return new Promise(function (ok) {
+        var installedPresent = null;
+        installedLine().then(function (present) { installedPresent = present; return new Promise(function (ok) {
             try {
                 if (!tz || !tz.application || !tz.application.launchAppControl) throw new Error("no application API");
                 tz.application.launchAppControl(new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
@@ -45830,31 +45994,53 @@ window.APL_DEVICES = [
             } catch (e) { ok(errText(e)); }
         }); }).then(function (launch) {
             add(ar ? "تشغيل الخدمة" : "Service launch", launch);
-            var ports = [];
-            try {
-                if (!tz || !tz.messageport) throw new Error("no messageport API");
-                try { tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT); ports.push(ar ? "الموثوق: تم" : "trusted: ok"); }
-                catch (e1) { ports.push((ar ? "الموثوق: " : "trusted: ") + errText(e1)); }
-                try { tz.messageport.requestRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT_PLAIN); ports.push(ar ? "العادي: تم" : "plain: ok"); }
-                catch (e2) { ports.push((ar ? "العادي: " : "plain: ") + errText(e2)); }
-            } catch (e) { ports.push(errText(e)); }
-            add(ar ? "البورت" : "Port", ports.join(" · "));
-            /* What this screen can run: the page receiver needs one of these. */
-            /* Through the bridge's own exec first: on this TV the page's own exec does not answer
-               inside six seconds, while the bridge answers. */
-            var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
-            return rootExec(toolsCmd, 30000).then(function (direct) {
-                var t0 = String(direct || "").replace(/\s+/g, " ").trim();
-                if (t0) return t0;
-                return runViaBridge(toolsCmd, 12000);
-            }).then(function (tools) {
-                var t1 = String(tools || "").replace(/\s+/g, " ").trim();
-                if (t1) return t1;
-                return run(toolsCmd, 12000).then(function (t2) { return String(t2 || "").replace(/\s+/g, " ").trim(); },
-                                                   function () { return ""; });
-            }).then(function (tools) {
-                add(ar ? "أدوات الشاشة" : "Screen tools", tools || (ar ? "مفيش رد" : "no answer"));
-            }, function () { add(ar ? "أدوات الشاشة" : "Screen tools", ar ? "مفيش رد" : "no answer"); });
+            /* v8.9.326: the service opens its ports a few seconds after it starts, so one try said
+               "no" about a bridge that was about to answer. Poll both ports until they open (250 ms,
+               up to 10 s) and keep the last error, with its code, for when neither ever opens.
+               When the app list already said the service is not installed, one try is the answer. */
+            function openPorts(waitForIt) {
+                var until = Date.now() + 10000, last = { trusted: "", plain: "" };
+                return new Promise(function (okP) {
+                    (function poll() {
+                        if (!tz || !tz.messageport) {
+                            var noApi = ar ? "مفيش API للبورتات" : "no messageport API";
+                            okP({ trusted: noApi, plain: noApi });
+                            return;
+                        }
+                        var got = { trusted: "", plain: "" }, missing = 0;
+                        try { tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT); got.trusted = ar ? "تم" : "ok"; }
+                        catch (e1) { last.trusted = errText(e1); missing++; }
+                        try { tz.messageport.requestRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT_PLAIN); got.plain = ar ? "تم" : "ok"; }
+                        catch (e2) { last.plain = errText(e2); missing++; }
+                        /* one open port is an answer: the service is up, and the other port's error is shown as it is */
+                        if (got.trusted || got.plain || waitForIt === false || Date.now() >= until) {
+                            okP({ trusted: got.trusted || last.trusted, plain: got.plain || last.plain });
+                            return;
+                        }
+                        global.setTimeout(poll, 250);
+                    })();
+                });
+            }
+            return openPorts(installedPresent).then(function (ports) {
+                add(ar ? "البورت" : "Port",
+                    (ar ? "الموثوق: " : "trusted: ") + ports.trusted + " · " + (ar ? "العادي: " : "plain: ") + ports.plain);
+                /* What this screen can run: the page receiver needs one of these. */
+                /* Through the bridge's own exec first: on this TV the page's own exec does not answer
+                   inside six seconds, while the bridge answers. */
+                var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
+                return rootExec(toolsCmd, 30000).then(function (direct) {
+                    var t0 = String(direct || "").replace(/\s+/g, " ").trim();
+                    if (t0) return t0;
+                    return runViaBridge(toolsCmd, 12000);
+                }).then(function (tools) {
+                    var t1 = String(tools || "").replace(/\s+/g, " ").trim();
+                    if (t1) return t1;
+                    return run(toolsCmd, 12000).then(function (t2) { return String(t2 || "").replace(/\s+/g, " ").trim(); },
+                                                       function () { return ""; });
+                }).then(function (tools) {
+                    add(ar ? "أدوات الشاشة" : "Screen tools", tools || (ar ? "مفيش رد" : "no answer"));
+                }, function () { add(ar ? "أدوات الشاشة" : "Screen tools", ar ? "مفيش رد" : "no answer"); });
+            });
         }).then(function () {
             return status();
         }).then(function (st) {
@@ -45924,7 +46110,7 @@ window.APL_DEVICES = [
     try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {}
 
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
-                  diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
+                  diagnose: diagnose, unpairAll: unpairAll, recent: recent, recentText: recentText, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
                   stateText: function () { return lastStateText; },

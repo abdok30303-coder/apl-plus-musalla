@@ -975,6 +975,10 @@ var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0, ez
 var ezPairFails = {}, ezPairWrongN = 0, ezPairWrongCode = "";
 var ezLastResult = { at: 0, ok: false, note: "" };
 var ezCount = 0;
+/* v8.9.327: what arrived, last eight. The card is drawn by the TV's own service, so the only way
+   to see from the screen whether the phone sent a picture, whether the words reached the card, and
+   which bundle layout was posted is to keep what was received next to what the card was built with. */
+var ezRecent = [];
 
 function ezNote(ok, note) {
     ezLastResult = { at: Date.now(), ok: !!ok, note: String(note || "").slice(0, 200) };
@@ -1089,6 +1093,31 @@ function ezSilentWav() {
     } catch (e) { return ""; }
 }
 
+/* v8.9.327: a picture that arrives as a link instead of bytes. The TV fetches it itself, with a
+   short timeout and a size cap, and the answer is written down either way - "it failed with 403"
+   is the fact that says whether the camera app's link needs a token or had already expired. */
+function ezFetchImage(url, cb) {
+    var fin = false;
+    function done(ok, info, buf) { if (fin) return; fin = true; cb(ok, info, buf); }
+    try {
+        var mod = null;
+        try { mod = /^https:/i.test(url) ? require("https") : require("http"); } catch (eM) { mod = require("http"); }
+        var rq = mod.get(url, { timeout: 6000, headers: { "user-agent": "SalahLauncher" } }, function (rs) {
+            if (rs.statusCode !== 200) { try { rs.resume(); } catch (eR) {} done(false, "http " + rs.statusCode); return; }
+            var parts = [], size = 0;
+            rs.on("data", function (c) {
+                size += c.length;
+                if (size > 400000) { try { rq.destroy(); } catch (eD) {} done(false, "too large"); return; }
+                parts.push(c);
+            });
+            rs.on("end", function () { done(true, "ok " + size + " bytes", Buffer.concat(parts)); });
+            rs.on("error", function (e2) { done(false, String((e2 && (e2.code || e2.message)) || e2)); });
+        });
+        rq.on("timeout", function () { try { rq.destroy(); } catch (eT) {} done(false, "timeout"); });
+        rq.on("error", function (e3) { done(false, String((e3 && (e3.code || e3.message)) || e3)); });
+    } catch (e4) { done(false, String((e4 && e4.message) || e4)); }
+}
+
 function ezPost(title, message, iconPath, hide, done, sound) {
     var roots = packageRoots();
     /* How the picture travels: the settings choose, so one build answers which way this firmware
@@ -1111,11 +1140,11 @@ function ezPost(title, message, iconPath, hide, done, sound) {
         var m = /EZ_ID=(\d+)/.exec(out);
         if (err || status !== 200 || !m) {
             ezNote(false, "post failed: " + (err ? String(err.message || err) : out.replace(/\s+/g, " ").slice(0, 160)));
-            done(false, out);
+            done(false, out, out);
             return;
         }
         ezNote(true, "posted " + m[1]);
-        done(true, m[1]);
+        done(true, m[1], out);
     });
 }
 
@@ -1180,6 +1209,21 @@ function ezHandleInner(req, res) {
             return;
         }
         ezReply(res, 404, { ok: false });
+        return;
+    }
+    if (req.method === "POST" && String(req.url || "").split("?")[0] === "/ez-unpair") {
+        /* v8.9.326: forget every paired phone. The screen only - a device on the Wi-Fi must not be
+           able to unpair the owner's phone. The copy held in memory goes too, or a token that was
+           only ever written there would keep working after the file was cleared. */
+        if (!ezLocal(req)) { ezNote(false, "unpair refused: not the screen (" + ezClientIp(req) + ")"); ezReply(res, 403, { ok: false, why: "not the screen" }); return; }
+        ezMemTokens = [];
+        var clearedU = 0;
+        [EZ_TOKENS, EZ_TOKENS_OLD].forEach(function (pU) {
+            try { fs.writeFileSync(pU, "[]"); clearedU++; }
+            catch (eU) { try { fs.unlinkSync(pU); clearedU++; } catch (eU2) {} }
+        });
+        ezNote(true, "unpaired every phone: " + clearedU + " file(s) cleared");
+        ezReply(res, 200, { ok: true, paired: ezReadTokens().length });
         return;
     }
     if (req.method === "POST" && String(req.url || "").split("?")[0] === "/pair-request") {
@@ -1351,7 +1395,11 @@ function ezHandleInner(req, res) {
            picture (his 25 Dec report: a card that said "Motion detected" with no picture).
            The cap is 400 KB so a full 1280-wide frame is never thrown away, and a picture that
            is too big or is not a JPEG leaves the card without one instead of losing the card. */
-        if (msg && typeof msg.image === "string" && msg.image.length > 100) {
+        /* v8.9.327: the picture may arrive as bytes or as a link. Both are recorded by kind. */
+        var imgKind = "none", imgUrl = "", imgFetch = "";
+        if (msg && typeof msg.image === "string" && /^https?:\/\//i.test(msg.image)) { imgKind = "url"; imgUrl = msg.image.slice(0, 400); }
+        else if (msg && typeof msg.image === "string" && msg.image.length > 100) { imgKind = "base64"; }
+        if (imgKind === "base64") {
             try {
                 var buf = Buffer.from(msg.image, "base64");
                 if (buf.length > 120 && buf.length <= 400000 && buf[0] === 0xFF && buf[1] === 0xD8) {
@@ -1374,11 +1422,58 @@ function ezHandleInner(req, res) {
            D-Bus call goes through the root daemon), and a phone that waits for it gives up with
            "timeout" although the card is on its way. The reply says the request was taken; the
            result of the drawing is kept for the status screen and the error log. */
+        /* v8.9.327: what this request carried, and (below) what the card was really built with */
+        var recR = {
+            at: now, camera: String(camera).slice(0, 40), textLen: String(text || "").length,
+            img: imgBytes || 0, imgMode: imgMode || "", imgKind: imgKind, imgUrl: imgUrl ? "yes" : "",
+            imgFetch: "", imgWhy: icon ? "stored" : (imgKind === "none" ? "none" : "sent but dropped"),
+            sound: (msg && msg.sound === true) ? "on" : "off",
+            result: "waiting", id: "", card: "", why: ""
+        };
+        ezRecent.push(recR);
+        if (ezRecent.length > 8) ezRecent = ezRecent.slice(-8);
         ezReply(res, 200, { ok: true, accepted: true, sound: (msg && msg.sound === true) ? "on" : "off",
-                            image: (icon ? "ok, " + imgBytes + " bytes, mode=" + imgMode : "none") });
-        ezPost(camera, text + extra, icon, cfg2.hide, function (ok) {
-            if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
-        }, msg && msg.sound === true);
+                            image: (icon ? "ok, " + imgBytes + " bytes, mode=" + imgMode : "none"),
+                            got: { camera: recR.camera, textLen: recR.textLen, image: recR.img, imageWhy: recR.imgWhy } });
+        function postNow(iconPath, bytes, whyNote) {
+            recR.img = bytes || 0;
+            recR.imgWhy = whyNote || "none";
+            ezPost(camera, text + extra, iconPath, cfg2.hide, function (ok, id, out) {
+                if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
+                try {
+                    var o = String(out || "");
+                    function gv2(k) { var m2 = new RegExp("^" + k + "=([^\\n]*)$", "m").exec(o); return m2 ? m2[1].trim() : ""; }
+                    recR.result = ok ? "posted" : "not posted";
+                    recR.id = String(id || gv2("EZ_ID") || "");
+                    /* the card's own numbers: the title and text lengths the TV was handed, and the layout */
+                    recR.card = "title=" + (gv2("EZ_TITLE_LEN") || "?") + " msg=" + (gv2("EZ_MSG_LEN") || "?") +
+                                " v=" + (gv2("EZ_V") || "?") + " icon=" + (gv2("EZ_ICON") ? "yes" : "no");
+                    var tr = /^EZ_TRY=(.*)$/m.exec(o);
+                    if (tr) recR.try1 = tr[1].trim().slice(0, 90);
+                    /* the one answer that matters when the card came up blank: were there words at all */
+                    if (!ok) recR.why = "not posted";
+                    else if (gv2("EZ_TITLE_LEN") === "0" && gv2("EZ_MSG_LEN") === "0") recR.why = "the words never reached the card";
+                } catch (eR) {}
+            }, msg && msg.sound === true);
+        }
+        if (imgKind === "url") {
+            /* answer the phone first, then fetch and draw: a link that takes seconds must not hold the reply */
+            ezFetchImage(imgUrl, function (okF, info, buf) {
+                recR.imgFetch = String(info || "").slice(0, 60);
+                if (okF && buf && buf.length > 120 && buf[0] === 0xFF && buf[1] === 0xD8) {
+                    try {
+                        fs.writeFileSync(EZ_IMG, buf);
+                        try { fs.chmodSync(EZ_IMG, 420); } catch (e1b) {}
+                        recR.imgMode = (ezCfg && String(ezCfg.imageMode)) || "inline";
+                        postNow(EZ_IMG, buf.length, "stored from the link");
+                    } catch (e5) { postNow("", 0, "the link answered but the file could not be written"); }
+                } else {
+                    postNow("", 0, okF ? "the link is not a JPEG" : "the link did not give a picture");
+                }
+            });
+            return;
+        }
+        postNow(icon, imgBytes, recR.imgWhy);
         } catch (eEnd) {
             /* Whatever went wrong, the phone gets an answer instead of a dropped connection. */
             ezNote(false, "notify: " + String(eEnd && eEnd.message || eEnd));
@@ -1608,7 +1703,7 @@ function ezStatus() {
         enabled: !!(ezCfg && ezCfg.enabled),
         cfgPresent: !!ezCfg, why: why, bindError: ezBindError,
         paired: ezReadTokens().length,
-        count: ezCount, last: ezLastResult
+        count: ezCount, last: ezLastResult, recent: ezRecent.slice(-8)
     };
 }
 

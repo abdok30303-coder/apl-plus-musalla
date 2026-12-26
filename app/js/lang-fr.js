@@ -3977,5 +3977,8 @@ window.APL_LANG_FR = {
     "• Last alert probe (from the daemon) at {t}": "• Dernière sonde d'alerte (du démon) à {t}",
     "• Alert probe: no line from the daemon yet": "• Sonde d'alerte : aucune ligne du démon pour l'instant",
     "• Last launcher start: {k} at {t}": "• Dernier démarrage du lanceur : {k} à {t}",
+    "Started by hand": "Démarré à la main",
+    "Alert: {k}": "Alerte : {k}",
+    "(unknown)": "(inconnu)",
     "read from:": "lu depuis :",
 };

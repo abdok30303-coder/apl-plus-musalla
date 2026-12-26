@@ -1700,7 +1700,9 @@
                                 if (boots.length) {
                                     var bl = boots[boots.length - 1], bt = "";
                                     try { bt = new Date(bl.at).toTimeString().slice(0, 8); } catch (e) {}
-                                    out += APL.t("• Last launcher start: {k} at {t}", { k: String(bl.kind || "?"), t: bt }) + "\n";
+                                    /* v8.9.326: the kind in words, not the raw value */
+                                    var kt = (APL.prayerAlert && APL.prayerAlert.bootKindText) ? APL.prayerAlert.bootKindText(bl.kind) : String(bl.kind || "?");
+                                    out += APL.t("• Last launcher start: {k} at {t}", { k: kt, t: bt }) + "\n";
                                 }
                                 if (!pl) out += APL.t("• Alert probe: no line from the daemon yet") + "\n";
                                 if (pl) {
@@ -1988,6 +1990,12 @@
                             }),
                         ezAction(APL.lang === "ar" ? "اختبار قناة الروت" : TX("Root channel test"), "channelTest",
                             APL.lang === "ar" ? "أمر واحد بسيط (id) بمهلة ٣٠ ثانية على كل طريق: القناة المباشرة، والجسر، والصفحة. بيقول إذا كان أي طريق بيشغّل أمر على الشاشة." : TX("One simple command (id) with a 30-second limit on every route: the direct channel, the bridge, and the page. It says whether any route can run a command on this screen."),
+                            APL.lang === "ar" ? "اضغط" : TX("Press OK")),
+                        ezAction(APL.lang === "ar" ? "آخر الإشعارات الواصلة" : TX("Notifications received"), "recent",
+                            APL.lang === "ar" ? "آخر ٥ إشعارات وصلت من الموبايل: الوقت، والكاميرا، وطول النص، ونوع الصورة وحجمها، ونتيجة تحميلها لو كانت رابط، ونتيجة الكارت، وليه طلع فاضي." : TX("The last five notifications from the phone: time, camera, text length, picture kind and size, the link's answer when there was one, the card's result, and why it came up empty."),
+                            function () { return (APL.ezviz && APL.ezviz.recentText) ? APL.ezviz.recentText() : (APL.lang === "ar" ? "اضغط" : TX("Press OK")); }),
+                        ezAction(APL.lang === "ar" ? "إلغاء كل الموبايلات المقترنة" : TX("Unpair every phone"), "unpairAll",
+                            APL.lang === "ar" ? "بيمسح كل التوكنات المحفوظة، فأي موبايل مقترن لازم يقترن من جديد بكود جديد." : TX("Clears every saved token, so a paired phone has to pair again with a new code."),
                             APL.lang === "ar" ? "اضغط" : TX("Press OK")),
                         ezAction(APL.lang === "ar" ? "تشخيص الجسر" : TX("Bridge diagnostics"), "diagnose",
                             APL.lang === "ar" ? "ثلاث حاجات: هل خدمة الجسر مثبتة، وهل تقوم، وهل بورت الاتصال يفتح — ومع كل واحدة سببها لو فشلت." : TX("Three things: whether the bridge service is installed, whether it starts, and whether its port opens - each with its reason when it fails."),

@@ -29,8 +29,8 @@ function lift(name) {
     var b = alertJs.indexOf("\n    }", a);
     return alertJs.slice(a, b + 6);
 }
-var code = ['var ALERT_PARAM = "apl_alert";', lift("hiddenNow"), lift("alertFromLaunch"), lift("reportBoot")].join("\n") +
-    "\n;this.reportBoot=reportBoot;";
+var code = ['var ALERT_PARAM = "apl_alert";', lift("hiddenNow"), lift("alertFromLaunch"), lift("reportBoot"), lift("bootKindText")].join("\n") +
+    "\n;this.reportBoot=reportBoot;this.bootKindText=bootKindText;";
 
 function world(opts) {
     opts = opts || {};
@@ -39,7 +39,7 @@ function world(opts) {
         Promise: Promise, Date: Date, Number: Number, String: String, JSON: JSON,
         setTimeout: function (fn, ms) { timers.push({ fn: fn, ms: ms }); return timers.length; },
         APL_BUILD: { version: "8.9.323" },
-        APL: {},
+        APL: { t: function (s, o) { return o ? String(s).replace(/\{(\w+)\}/g, function (_, k) { return o[k]; }) : String(s); } },
         document: { hidden: !!opts.hidden },
         sys: {
             bridge: function (m, p, body, ms) {
@@ -85,6 +85,12 @@ function world(opts) {
     await new Promise(function (r) { setTimeout(r, 20); });
     var sent2 = JSON.parse(w2.calls[0].body);
     check("an alarm launch is reported with its prayer", sent2.kind === "alert:dhuhr", JSON.stringify(sent2));
+
+    /* 2b. the kind in words (v8.9.326): the screen printed the raw value, so an Arabic screen said "manual" */
+    check("a manual start reads as a hand start", w.ctx.bootKindText("manual") === "Started by hand", w.ctx.bootKindText("manual"));
+    check("an alarm start names the prayer", w.ctx.bootKindText("alert:fajr") === "Alert: Fajr", w.ctx.bootKindText("alert:fajr"));
+    check("an unknown kind stays visible and is marked", w.ctx.bootKindText("weird") === "weird (unknown)", w.ctx.bootKindText("weird"));
+    check("no kind at all is unknown, not blank", w.ctx.bootKindText("") === "(unknown)", JSON.stringify(w.ctx.bootKindText("")));
 
     /* 3. a bridge that is not up yet: two more tries */
     var w3 = world({ launch: null, failTimes: 2 });

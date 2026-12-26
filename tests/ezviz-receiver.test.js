@@ -39,7 +39,7 @@ var ctx = {
     packageRoots: function () { return ["/opt/usr/apps/APLMusalla"]; },
     forwardToVetro: function (method, p, body, timeout, cb) {
         posted.push(JSON.parse(body).cmd);
-        function answer() { cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\n"); }
+        function answer() { cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\nEZ_TITLE_LEN=7\nEZ_MSG_LEN=9\nEZ_V=0\n"); }
         if (slowMs) setTimeout(answer, slowMs); else answer();
     }
 };
@@ -166,6 +166,10 @@ function signed(token, body, ts, nonce) {
     await new Promise(r => setTimeout(r, 200));
     check("and the counter moved by exactly one", api.ezStatus().count === countBefore + 1, countBefore + " -> " + api.ezStatus().count);
     var cmd = posted[0] || "";
+    var recR = (api.ezStatus().recent || []).slice(-1)[0] || {};
+    check("the receive log keeps what arrived", recR.camera === "الباب الأمامي" && recR.textLen === "حركة · 12:34".length, JSON.stringify(recR));
+    check("and what the card was built with", recR.result === "posted" && recR.card === "title=7 msg=9 v=0 icon=no", JSON.stringify(recR));
+    check("a request with no picture says so", recR.img === 0 && recR.imgWhy === "none", JSON.stringify(recR));
     check("the camera name travels base64-encoded", cmd.indexOf("EZ_T=" + Buffer.from("الباب الأمامي", "utf8").toString("base64")) > 0, cmd.slice(0, 120));
     check("the text travels base64-encoded", cmd.indexOf("EZ_M=" + Buffer.from("حركة · 12:34", "utf8").toString("base64")) > 0, cmd.slice(0, 200));
     check("the hide time comes from the settings", cmd.indexOf("EZ_H=8") > 0, cmd.slice(0, 200));
@@ -452,6 +456,24 @@ function signed(token, body, ts, nonce) {
     await new Promise(r => setTimeout(r, 200));
     var typed = await post("/pair", JSON.stringify({ code: "909090", name: "typed" }));
     check("a code typed by hand still pairs", typed.status === 200 && /"token":"[a-f0-9]{48}"/.test(typed.body), typed.body);
+
+    /* v8.9.326: forget every paired phone. The screen asks over the loopback; the tokens go from the
+       file and from the receiver's memory, so a token that was only ever held in memory dies too. */
+    var tokU = /"token":"([a-f0-9]{48})"/.exec(typed.body)[1];
+    var beforeU = JSON.parse(fs.readFileSync(path.join(dir, "tokens.json"), "utf8"));
+    check("a paired phone is on disk before the unpair", beforeU.length >= 1, JSON.stringify(beforeU).slice(0, 120));
+    var bodyU = JSON.stringify({ camera: "door", text: "before" });
+    var okBeforeU = await post("/notify", bodyU, signed(tokU, bodyU));
+    check("and its token works before the unpair", okBeforeU.status === 200, okBeforeU.status + " " + okBeforeU.body);
+    var getU = await get("/ez-unpair");
+    check("the unpair is POST only", getU.status === 404, getU.status);
+    var unU = await post("/ez-unpair", "{}");
+    check("the screen can unpair every phone", unU.status === 200 && /"paired":0/.test(unU.body), unU.status + " " + unU.body);
+    var afterU = JSON.parse(fs.readFileSync(path.join(dir, "tokens.json"), "utf8"));
+    check("the token file is emptied", Array.isArray(afterU) && afterU.length === 0, JSON.stringify(afterU).slice(0, 120));
+    var bodyU2 = JSON.stringify({ camera: "door", text: "after" });
+    var refusedU = await post("/notify", bodyU2, signed(tokU, bodyU2));
+    check("and the old token no longer sends anything", refusedU.status === 403, refusedU.status + " " + refusedU.body);
 
     api.ezStop();
     console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");

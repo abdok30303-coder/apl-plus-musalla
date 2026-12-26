@@ -791,6 +791,20 @@
     }
     try { reportBoot(); } catch (e0) {}
 
+    /* v8.9.326: the kind this app reports at start, in words. The screen printed the raw value,
+       so an Arabic screen said "manual". An unknown value stays visible, marked as unknown, so a
+       value nobody expected is seen rather than guessed at. */
+    function bootKindText(kind) {
+        var v = String(kind || "").trim();
+        if (v === "manual") return APL.t("Started by hand");
+        var m = /^alert:(.+)$/.exec(v);
+        if (m) {
+            var key = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+            return APL.t("Alert: {k}", { k: APL.t(key) });
+        }
+        return v ? v + " " + APL.t("(unknown)") : APL.t("(unknown)");
+    }
+
     function routeCheck() {
         return daemonRoute(true).then(function (rooted) {
             diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
@@ -1137,7 +1151,7 @@
         lastAlert: lastAlert, playedRecently: playedRecently, launchPending: function () { return launchPending; },
         _releaseMute: releaseMute, _muteState: function () { return muteLift; }, _watchMuteControl: watchMuteControl,
         _sourcesPlaying: sourcesPlaying,
-        alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
+        bootKindText: bootKindText, alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,
         routeCheck: routeCheck, daemonRoute: daemonRoute, daemonPlayed: daemonPlayed,
         filesPresent: function () {
