@@ -25,6 +25,12 @@ The launcher draws the card; this app is what tells it a camera fired.
     export ANDROID_HOME=/path/to/sdk
     ./build.sh          # writes EzCamToTV.apk and prints its sha256
 
+Or let GitHub build it: `.github/workflows/apk.yml` runs on every push that touches this folder
+(and on demand), on a machine that already has the SDK. It needs two repository secrets once:
+`APK_KEYSTORE_B64` (`base64 -w0 keystore.jks`) and `APK_KEYSTORE_PASS`. The key must be the one the
+phone already trusts - Android refuses an update signed with a different key - so the keystore is
+never committed and never regenerated.
+
 ## Test off the phone
 
 `hosttest/` compiles the real `TvClient.java` and `Filter.java` for a desktop JVM

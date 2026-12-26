@@ -1,0 +1,66 @@
+name: Android APK
+
+# Builds the phone half (android/ezviz-notifier) into a signed APK, on GitHub's machine, so no
+# Android SDK has to exist anywhere else. The TV build is separate: that one is a .wgt and is
+# published by release.yml.
+#
+# Two secrets are needed once, in Settings > Secrets and variables > Actions:
+#   APK_KEYSTORE_B64  - the signing key, base64:  base64 -w0 keystore.jks
+#   APK_KEYSTORE_PASS - its password (the build script's default is used when this is empty)
+# The key must be the SAME one the phone already has: Android refuses an update signed with a
+# different key. Losing it means uninstalling the app before the next install.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/ezviz-notifier/**"
+      - ".github/workflows/apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK pieces (platform 34 + build tools 34)
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" >/dev/null
+
+      - name: The signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
+        run: |
+          set -e
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::secret APK_KEYSTORE_B64 is missing - an APK without the phone's key would not install over the one already there"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+          echo "KSPASS=${KEYSTORE_PASS:-ezcam123}" >> "$GITHUB_ENV"
+
+      - name: Build the APK
+        run: |
+          set -e
+          cd android/ezviz-notifier
+          KS="$RUNNER_TEMP/keystore.jks" ./build.sh
+          sha256sum EzCamToTV.apk | tee EzCamToTV.apk.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EzCamToTV-apk
+          path: |
+            android/ezviz-notifier/EzCamToTV.apk
+            android/ezviz-notifier/EzCamToTV.apk.sha256
