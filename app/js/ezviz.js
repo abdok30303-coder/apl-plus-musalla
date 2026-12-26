@@ -380,6 +380,14 @@
     var lastCfgJson = "";
 
     function prefBool(k) { return !!sys.pref(k); }
+    /* v8.9.341: camera notifications are on by default (his decision). Only an explicit off turns them
+       off; the receiver itself still waits for a paired phone before it listens (bridge/service.js). */
+    function camOn() {
+        try {
+            var v = sys.pref("ezvizOn");
+            return (v === undefined || v === null || v === "") ? true : !!v;
+        } catch (e) { return true; }
+    }
     /* v8.9.335: 0 is a real choice for the windows - "no gap" and a merge window that is off - so
        only an absent or unreadable value falls back to the default. Before this, prefNum answered
        the default for every value <= 0, and the owner's "no gap" never left the settings screen. */
@@ -412,7 +420,7 @@
     function settings() {
         var c = storedCode();
         return {
-            enabled: prefBool("ezvizOn"),
+            enabled: camOn(),
             port: prefPort("ezvizPort", 8931),
             hide: prefNum("ezvizHide", 10),
             cooldown: prefNum("ezvizCool", 30),     /* the merge window, unchanged in meaning */
@@ -971,7 +979,7 @@
 
     /* Called from watch(): the service first, then the same code as a root process, then the page. */
     function ensureReceiver() {
-        if (!prefBool("ezvizOn")) {
+        if (!camOn()) {
             if (receiverMode === "root" || receiverMode === "page") return stopStarted();
             return Promise.resolve(false);
         }
@@ -1373,7 +1381,7 @@
         }).then(function (procs) {
             /* Nothing running and the feature is on: start it here and say so, instead of telling
                the owner there are zero processes and leaving him with a dead screen (8.9.299). */
-            if (procs !== 0 || !prefBool("ezvizOn")) return false;
+            if (procs !== 0 || !camOn()) return false;
             var tries = 0;
             function attempt() {
                 tries++;

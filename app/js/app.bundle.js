@@ -2992,6 +2992,8 @@ window.APL_LANG_AR_EXTRA = {
     "Feature": "الميزة",
     "Phones paired": "الموبايلات المقترنة",
     "Unpair every phone": "إلغاء كل الموبايلات المقترنة",
+    "Last Game Mode error": "آخر خطأ في وضع الألعاب",
+    "Shown only when switching the input failed to apply Game Mode.": "بيظهر بس لما تبديل المدخل مايفعّلش وضع الألعاب.",
     "Gap is on - notification merging does not apply": "الفاصل شغال — دمج الإشعارات مش بيتطبق",
     "Not applied": "مش بيتطبق",
     "While a gap is set, a motion inside it is dropped outright, so there is nothing to merge. Choose \"No gap\" to bring merging back.": "لما «الفاصل بين الإشعارات» يكون أي مدة، الحركة جوّه الفاصل بتتلغي خالص، فمفيش دمج أصلاً. اختار «بدون فاصل» لو عايز الدمج يرجع.",
@@ -7046,6 +7048,8 @@ window.APL_LANG_FR = {
     "• Alert probe: the daemon's log could not be read": "• Sonde d'alerte : le journal du démon n'a pas pu être lu",
     "• Alert engine: running (pid {p})": "• Moteur d'alerte : en marche (pid {p})",
     "Started by hand": "Démarré à la main",
+    "Last Game Mode error": "Dernière erreur du mode Jeu",
+    "Shown only when switching the input failed to apply Game Mode.": "Affiché seulement quand le changement d'entrée n'a pas appliqué le mode Jeu.",
     "Alert: {k}": "Alerte : {k}",
     "(unknown)": "(inconnu)",
     "read from:": "lu depuis :",
@@ -9501,6 +9505,13 @@ window.APL_CATALOG = [
             }
             return check();
         }
+        /* v8.9.341: the last Game Mode failure, with the input it was for and why, so the status row
+           can say "it did not apply" instead of showing nothing at all. */
+        function gameFailed(n, err) {
+            var why = String((err && (err.message || err)) || "unknown");
+            note("game-error", { input: n, error: why });
+            try { global.__aplGameError = { at: Date.now(), input: n, why: why }; } catch (eS) {}
+        }
         function attempt(route, run, ms) {
             note(route + "-start", { input: n });
             return within(ms, run).then(function (used) {
@@ -9514,7 +9525,9 @@ window.APL_CATALOG = [
         return (quiet ? Promise.resolve("") : releaseMediaForSource()).then(function () {
             return attempt("app-control", viaAppControl, 2500);
         }).then(function (used) {
-            return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 6000));
+            /* v8.9.341: 6 s was shorter than the 25,095 ms his own root test measured, so a working
+               root route was thrown away as a failure. Same wait as every other root route. */
+            return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 90000));
         }).then(function (used) {
             note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
@@ -9529,6 +9542,11 @@ window.APL_CATALOG = [
                back with it on and the others with it off. No record for this input: the 8.9.188 behaviour, unchanged. */
             /* v8.9.190: "Game Mode on HDMI" is the master switch: off, the launcher touches nothing on any input, record
                or not. On, the input's own record decides (off or on); an input with no record gets it on. */
+            /* v8.9.341: the class the visibilitychange handler clears, cleared here too. The switch
+               succeeded and the screen really moved, so nothing of the launcher may stay above the
+               input - .sky and .bgblur left on top of HDMI were the yellow tint he reported. If the
+               visibility event never arrives, this is the only place that removes it. */
+            try { overInputClass(false); setTimeout(overInputRecheck, 3000); } catch (eOI) {}
             var gRec = (pref("gameInputs") || {})["IN" + n];
             if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
                 var gWant = (gRec !== false);
@@ -10604,13 +10622,23 @@ window.APL_CATALOG = [
                    hand-off. Opening an input whose Game Mode is already on now sends nothing at all;
                    the report from his screen is the input not opening while Game Mode is on, and this
                    is the only thing the launcher still writes to the TV in that moment. */
+                /* v8.9.341: this compares the screen's own answer read a moment ago, not a flag we
+                   stored - so a call that failed left the screen saying the old value, and the next
+                   attempt sends again. The skip never blocks a retry. */
                 if (g.on === !!on) { setPref("gameWanted", false); return { available: true, on: !!on }; }
                 return tvExec(AVOC + "SetGameMode ii 1 " + (on ? 1 : 0) + " 2>&1; sleep 1; " + AVOC + "GetGameMode i 0 2>&1").then(function (r) {
                     var lines = String(r.output || "").trim().split("\n");
                     var now = answerValue(lines[lines.length - 1]) === 1;
                     tvCache = null;
                     if (now !== !!on) throw new Error(APL.t("The screen refused Game Mode for now"));
+                    try { global.__aplGameError = null; } catch (eOk) {}
                     return { available: true, on: now };
+                }, function (errSet) {
+                    /* v8.9.341: a Game Mode call that failed used to leave no trace at all - the
+                       Settings row said nothing and the owner could not tell a failure from a screen
+                       that was already right. The reason is kept for that row. */
+                    try { global.__aplGameError = { at: Date.now(), input: 0, why: String((errSet && (errSet.message || errSet)) || "unknown") }; } catch (eRec) {}
+                    throw errSet;
                 });
             });
         },
@@ -37129,6 +37157,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.341:  HDMI: لما تبديل المدخل ينجح، لون اللانشر (.sky و.bgblur) بيتشال فورًا بدل ما يستنى حدث visibilitychange — ده كان سبب الصفرة فوق HDMI؛ ومسار الروت الاحتياطي بقى بينتظر ٩٠ ثانية زي باقي المسارات؛ وفشل وضع الألعاب التلقائي بقى بيتسجل وبيظهر في صف «آخر خطأ في وضع الألعاب» بدل ما يختفي.",
                 "✔ 8.9.339:  إشعارات الموبايل: صورة الموبايل بقت بدقة الكاميرا الأصلية (شيلنا سقف ١٩٢٠)، والجسر بيقرأ مقاس الصورة من الـJPEG ويكتبه في السجل — عشان «الصورة صغيرة» تبقى رقم مش إحساس.",
                 "✔ 8.9.338:  إشعارات الموبايل: صوت قناة الإشعارات بيتلغى بثلاث طرق (ملف WAV فاضي، أو شيل المفاتيح 57/58، أو 57=0) تختارها من الإعدادات، وسقف الصورة بقى ١.٥ ميجا بدل ٤٠٠ ك.ب، وكل طلب جاي من الشبكة بيتسجل (العنوان والمسار والرد)، وGET / و/ping بيرجعوا 200.",
                 "✔ 8.9.337:  الروت: أمر الروت الكامل بقى ينتظر ٩٠ ثانية والسؤال الخفيف ٦٠ (قياسه على الشاشة كان ٢٥ ثانية، فكان بيقرأ «مفيش رد» وهو شغال)، و«مفيش رد خالص» بيتعاد مرة واحدة بس، و«رد بطيء» بقى حاجة تانية غير الفشل — وصفحة التشخيص بتقول حالة الروت وآخر طلب جاي من الشبكة.",
@@ -37379,6 +37408,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.341:  HDMI: when an input switch succeeds, the launcher's own tint (.sky and .bgblur) is removed at once instead of waiting for visibilitychange - that was the yellow tint over HDMI; the root fallback route now waits 90 s like every other route; and an automatic Game Mode failure is written down and shown in a \"last Game Mode error\" row instead of vanishing.",
                 "✔ 8.9.339:  phone notifications: the picture is sent at the camera's own resolution (the 1920 cap is gone) and the bridge reads the pixel size from the JPEG itself and writes it in the log - so \"the picture is small\" is a number, not an impression.",
                 "✔ 8.9.338:  phone notifications: the channel's tone is silenced in three ways (a WAV with no samples, keys 57/58 left out, or 57=0) chosen in the settings; the picture cap is 1.5 MB instead of 400 KB; every request that arrives from the network is written down (address, path, answer); and GET / and /ping answer 200.",
                 "✔ 8.9.337:  root: a full root command now waits 90 s and the light question 60 (his own measurement was ~25 s, so a working root read as \"no answer\"); a total silence is retried once and never chained; a slow answer is a separate fact from a failure; and the diagnosis page shows the root's own state and the last request that came from the network.",
@@ -45184,6 +45214,14 @@ window.APL_DEVICES = [
     var lastCfgJson = "";
 
     function prefBool(k) { return !!sys.pref(k); }
+    /* v8.9.341: camera notifications are on by default (his decision). Only an explicit off turns them
+       off; the receiver itself still waits for a paired phone before it listens (bridge/service.js). */
+    function camOn() {
+        try {
+            var v = sys.pref("ezvizOn");
+            return (v === undefined || v === null || v === "") ? true : !!v;
+        } catch (e) { return true; }
+    }
     /* v8.9.335: 0 is a real choice for the windows - "no gap" and a merge window that is off - so
        only an absent or unreadable value falls back to the default. Before this, prefNum answered
        the default for every value <= 0, and the owner's "no gap" never left the settings screen. */
@@ -45216,7 +45254,7 @@ window.APL_DEVICES = [
     function settings() {
         var c = storedCode();
         return {
-            enabled: prefBool("ezvizOn"),
+            enabled: camOn(),
             port: prefPort("ezvizPort", 8931),
             hide: prefNum("ezvizHide", 10),
             cooldown: prefNum("ezvizCool", 30),     /* the merge window, unchanged in meaning */
@@ -45775,7 +45813,7 @@ window.APL_DEVICES = [
 
     /* Called from watch(): the service first, then the same code as a root process, then the page. */
     function ensureReceiver() {
-        if (!prefBool("ezvizOn")) {
+        if (!camOn()) {
             if (receiverMode === "root" || receiverMode === "page") return stopStarted();
             return Promise.resolve(false);
         }
@@ -46177,7 +46215,7 @@ window.APL_DEVICES = [
         }).then(function (procs) {
             /* Nothing running and the feature is on: start it here and say so, instead of telling
                the owner there are zero processes and leaving him with a dead screen (8.9.299). */
-            if (procs !== 0 || !prefBool("ezvizOn")) return false;
+            if (procs !== 0 || !camOn()) return false;
             var tries = 0;
             function attempt() {
                 tries++;

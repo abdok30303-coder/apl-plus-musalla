@@ -3980,6 +3980,8 @@ window.APL_LANG_FR = {
     "• Alert probe: the daemon's log could not be read": "• Sonde d'alerte : le journal du démon n'a pas pu être lu",
     "• Alert engine: running (pid {p})": "• Moteur d'alerte : en marche (pid {p})",
     "Started by hand": "Démarré à la main",
+    "Last Game Mode error": "Dernière erreur du mode Jeu",
+    "Shown only when switching the input failed to apply Game Mode.": "Affiché seulement quand le changement d'entrée n'a pas appliqué le mode Jeu.",
     "Alert: {k}": "Alerte : {k}",
     "(unknown)": "(inconnu)",
     "read from:": "lu depuis :",

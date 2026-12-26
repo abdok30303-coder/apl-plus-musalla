@@ -877,6 +877,13 @@
             }
             return check();
         }
+        /* v8.9.341: the last Game Mode failure, with the input it was for and why, so the status row
+           can say "it did not apply" instead of showing nothing at all. */
+        function gameFailed(n, err) {
+            var why = String((err && (err.message || err)) || "unknown");
+            note("game-error", { input: n, error: why });
+            try { global.__aplGameError = { at: Date.now(), input: n, why: why }; } catch (eS) {}
+        }
         function attempt(route, run, ms) {
             note(route + "-start", { input: n });
             return within(ms, run).then(function (used) {
@@ -890,7 +897,9 @@
         return (quiet ? Promise.resolve("") : releaseMediaForSource()).then(function () {
             return attempt("app-control", viaAppControl, 2500);
         }).then(function (used) {
-            return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 6000));
+            /* v8.9.341: 6 s was shorter than the 25,095 ms his own root test measured, so a working
+               root route was thrown away as a failure. Same wait as every other root route. */
+            return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 90000));
         }).then(function (used) {
             note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
@@ -905,6 +914,11 @@
                back with it on and the others with it off. No record for this input: the 8.9.188 behaviour, unchanged. */
             /* v8.9.190: "Game Mode on HDMI" is the master switch: off, the launcher touches nothing on any input, record
                or not. On, the input's own record decides (off or on); an input with no record gets it on. */
+            /* v8.9.341: the class the visibilitychange handler clears, cleared here too. The switch
+               succeeded and the screen really moved, so nothing of the launcher may stay above the
+               input - .sky and .bgblur left on top of HDMI were the yellow tint he reported. If the
+               visibility event never arrives, this is the only place that removes it. */
+            try { overInputClass(false); setTimeout(overInputRecheck, 3000); } catch (eOI) {}
             var gRec = (pref("gameInputs") || {})["IN" + n];
             if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
                 var gWant = (gRec !== false);
@@ -1980,13 +1994,23 @@
                    hand-off. Opening an input whose Game Mode is already on now sends nothing at all;
                    the report from his screen is the input not opening while Game Mode is on, and this
                    is the only thing the launcher still writes to the TV in that moment. */
+                /* v8.9.341: this compares the screen's own answer read a moment ago, not a flag we
+                   stored - so a call that failed left the screen saying the old value, and the next
+                   attempt sends again. The skip never blocks a retry. */
                 if (g.on === !!on) { setPref("gameWanted", false); return { available: true, on: !!on }; }
                 return tvExec(AVOC + "SetGameMode ii 1 " + (on ? 1 : 0) + " 2>&1; sleep 1; " + AVOC + "GetGameMode i 0 2>&1").then(function (r) {
                     var lines = String(r.output || "").trim().split("\n");
                     var now = answerValue(lines[lines.length - 1]) === 1;
                     tvCache = null;
                     if (now !== !!on) throw new Error(APL.t("The screen refused Game Mode for now"));
+                    try { global.__aplGameError = null; } catch (eOk) {}
                     return { available: true, on: now };
+                }, function (errSet) {
+                    /* v8.9.341: a Game Mode call that failed used to leave no trace at all - the
+                       Settings row said nothing and the owner could not tell a failure from a screen
+                       that was already right. The reason is kept for that row. */
+                    try { global.__aplGameError = { at: Date.now(), input: 0, why: String((errSet && (errSet.message || errSet)) || "unknown") }; } catch (eRec) {}
+                    throw errSet;
                 });
             });
         },

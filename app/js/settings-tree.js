@@ -1193,6 +1193,16 @@
             /* -------- Gaming -------- */
             menu(APL.t("Gaming"), "gamepad", [
                 { type: "game", label: APL.t("Game Mode"), desc: APL.t("Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.") },
+                /* v8.9.341: a Game Mode call that failed during an input switch used to vanish in an
+                   empty catch. Here it says which input, when, and why - and says nothing when all is well. */
+                info(APL.t("Last Game Mode error"), function () {
+                    var e = null;
+                    try { e = global.__aplGameError || null; } catch (eG) { e = null; }
+                    if (!e) return APL.t("none");
+                    var t = "";
+                    try { t = new Date(e.at).toTimeString().slice(0, 8); } catch (eT) {}
+                    return "IN" + e.input + " · " + t + " · " + String(e.why || "").slice(0, 80);
+                }, APL.t("Shown only when switching the input failed to apply Game Mode.")),
             ], APL.t("Game Mode.")),
 
             /* -------- Sound -------- */
@@ -1961,7 +1971,7 @@
                     ], "\u0643\u0644 \u0645\u064a\u0632\u0629 \u0644\u0648\u062d\u062f\u0647\u0627\u060c \u0648\u0643\u0644\u0647\u0627 \u0645\u0642\u0641\u0648\u0644\u0629 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u064b\u0627."),
                     menu(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"), "shield", [
                         toggle(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"), "ezvizOn",
-                            APL.lang === "ar" ? "عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل يظهر إشعار صغير أعلى يمين الشاشة فوق أي تطبيق، من دون فتح أي تطبيق. معطّل افتراضيًا." : TX("When the EZVIZ app on the phone reports motion, a small notification appears top right over whatever is on screen, without opening anything. Off by default.")),
+                            APL.lang === "ar" ? "عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل يظهر إشعار صغير أعلى يمين الشاشة فوق أي تطبيق، من دون فتح أي تطبيق. مفعّل افتراضيًا، ومايشتغلش غير لما يكون فيه موبايل مقترن." : TX("When the EZVIZ app on the phone reports motion, a small notification appears top right over whatever is on screen, without opening anything. On by default, and idle until a phone is paired.")),
                         choice(APL.lang === "ar" ? "مدة عرض الإشعار" : TX("Display duration"), "ezvizHide", [
                             [10, APL.lang === "ar" ? "١٠ ثوانٍ" : TX("10 seconds")],
                             [15, APL.lang === "ar" ? "١٥ ثانية" : TX("15 seconds")],

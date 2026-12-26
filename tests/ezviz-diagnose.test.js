@@ -64,6 +64,19 @@ function load(opts) {
 
 function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
 
+/* v8.9.341: with camera notifications on by default the diagnostics screen also starts the receiver,
+   so its answer comes after the receiver's own waits (1.2 s and 2 s) instead of three ticks. The test
+   waits for the dialog itself rather than counting ticks. */
+function waitAlert(alerts, ms) {
+    var until = Date.now() + (ms || 8000);
+    return new Promise(function (ok) {
+        (function step() {
+            if (alerts.length || Date.now() > until) return ok();
+            setTimeout(step, 50);
+        }());
+    });
+}
+
 function body(info) { return function () { return Promise.resolve({ status: 200, body: JSON.stringify(info) }); }; }
 
 (async function () {
@@ -76,7 +89,7 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
         bridge: body({ ezviz: { running: true, listening: true, port: 8931, enabled: true, paired: 0, count: 0 } })
     });
     good.APL.ezviz.diagnose();
-    await tick(); await tick(); await tick();
+    await waitAlert(good.alerts);
     var msg = String((good.alerts[0] && good.alerts[0].message) || "");
     check("the diagnostics dialog opens", good.alerts.length === 1, good.alerts.length);
     check("it says the service is installed", /Service installed: yes/.test(msg), msg);
@@ -94,7 +107,7 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
         bridge: function () { return Promise.reject(new Error("bridge unavailable")); }
     });
     missing.APL.ezviz.diagnose();
-    await tick(); await tick(); await tick();
+    await waitAlert(missing.alerts);
     var msg2 = String((missing.alerts[0] && missing.alerts[0].message) || "");
     check("a missing service is reported", /Service installed: no/.test(msg2), msg2);
     check("the launch error text is shown", /Service launch: AbortError: launch failed/.test(msg2), msg2);
@@ -110,7 +123,7 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
         bridge: body({ bridge: true })
     });
     old.APL.ezviz.diagnose();
-    await tick(); await tick(); await tick();
+    await waitAlert(old.alerts);
     var msg3 = String((old.alerts[0] && old.alerts[0].message) || "");
     check("a bridge without a receiver is said plainly", /Answer: answered, no receiver/.test(msg3), msg3);
 
@@ -123,7 +136,7 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
         bridge: function () { return Promise.reject(new Error("bridge unavailable")); }
     });
     bare.APL.ezviz.diagnose();
-    await tick(); await tick(); await tick();
+    await waitAlert(bare.alerts);
     check("the row still answers on a bare tizen", bare.alerts.length === 1, bare.alerts.length);
 
     /* His 8.9.299 report: after the old receiver was stopped there were zero processes and
@@ -138,7 +151,7 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
         prefs: { ezvizOn: "1" }
     });
     auto.APL.ezviz.diagnose();
-    await tick(); await tick(); await tick(); await tick(); await tick();
+    await waitAlert(auto.alerts);
     var msg4 = String((auto.alerts[0] && auto.alerts[0].message) || "");
     /* The platform is asked to start the bridge service again, by its own id, and the dialog
        says it is starting instead of leaving him with "zero processes". */
@@ -155,7 +168,7 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
         bridge: function () { return Promise.reject(new Error("bridge unavailable")); }
     });
     coded.APL.ezviz.diagnose();
-    await tick(); await tick(); await tick();
+    await waitAlert(coded.alerts);
     var msg5 = String((coded.alerts[0] && coded.alerts[0].message) || "");
     check("the port error carries its code, not only the platform's word", /trusted: .*code 404/.test(msg5), msg5);
 
@@ -170,7 +183,8 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
         portStep: 5
     });
     waiting.APL.ezviz.diagnose();
-    await new Promise(function (r) { setTimeout(r, 200); });
+    /* v8.9.341: the dialog now comes after the receiver's own start chain, so the test waits for it */
+    await waitAlert(waiting.alerts);
     var msgW = String((waiting.alerts[0] && waiting.alerts[0].message) || "");
     check("a service that is still starting is not called a failure", /still opening its port/.test(msgW), msgW);
     check("and the port's own error is still shown", /trusted: NotFoundError/.test(msgW), msgW);

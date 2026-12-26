@@ -23,7 +23,9 @@ assert(/switchSource\(rec\.input, rec\.name, \{ quiet: true \}\)/.test(sys), "it
 assert(sys.indexOf("function switchSource(type, label, opts)") > 0, "switchSource takes the quiet option");
 assert(/return \(quiet \? Promise\.resolve\(""\) : releaseMediaForSource\(\)\)\.then/.test(sys),
     "the launcher's own sound is left alone on the way back");
-assert(sys.indexOf('(quiet ? null : attempt("app-launcher", viaVetro, 6000))') > 0,
+/* v8.9.341: the fallback route waits 90 s, like every other root route - his own root test measured
+   25,095 ms, so the old 6 s threw away a working route. */
+assert(sys.indexOf('(quiet ? null : attempt("app-launcher", viaVetro, 90000))') > 0,
     "no Vetro on the way back: this screen has no root");
 assert(sys.indexOf("if (!quiet && pref(\"gameWanted\"))") > 0, "Game Mode is not applied on the way back");
 assert(sys.indexOf("if (!quiet) restoreMedia()") > 0, "a failed way back does not restart the radio");

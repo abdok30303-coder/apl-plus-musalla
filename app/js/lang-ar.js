@@ -1799,6 +1799,8 @@ window.APL_LANG_AR_EXTRA = {
     "Feature": "الميزة",
     "Phones paired": "الموبايلات المقترنة",
     "Unpair every phone": "إلغاء كل الموبايلات المقترنة",
+    "Last Game Mode error": "آخر خطأ في وضع الألعاب",
+    "Shown only when switching the input failed to apply Game Mode.": "بيظهر بس لما تبديل المدخل مايفعّلش وضع الألعاب.",
     "Gap is on - notification merging does not apply": "الفاصل شغال — دمج الإشعارات مش بيتطبق",
     "Not applied": "مش بيتطبق",
     "While a gap is set, a motion inside it is dropped outright, so there is nothing to merge. Choose \"No gap\" to bring merging back.": "لما «الفاصل بين الإشعارات» يكون أي مدة، الحركة جوّه الفاصل بتتلغي خالص، فمفيش دمج أصلاً. اختار «بدون فاصل» لو عايز الدمج يرجع.",
