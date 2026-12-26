@@ -9571,7 +9571,11 @@ window.APL_CATALOG = [
                v8.9.342: this call was the other way round - removing the class on a successful switch
                put the tint back on top of HDMI and undid the fix. */
             try {
-                if (!inFrontNow()) { overInputClass(true); setTimeout(overInputRecheck, 3000); }
+                /* v8.9.343: added unconditionally on a successful switch - a launcher that is still
+                   counted as "in front" for a moment must not leave the tint on top of the input.
+                   overInputRecheck removes it 3 s later if the launcher really is back. */
+                overInputClass(true);
+                setTimeout(overInputRecheck, 3000);
             } catch (eOI) {}
             var gRec = (pref("gameInputs") || {})["IN" + n];
             gameLastInput = n;      /* v8.9.342: a failure names the input it was for, not IN0 */
@@ -22057,9 +22061,18 @@ window.APL_KEYS = {
         var routes = [
             { name: "tizen-launch", run: function () { return launchApp(SAMSUNG_HOME); } },
             { name: "root-app_launcher", run: function () {
-                return global.APL.sys.exec("app_launcher -s " + SAMSUNG_HOME + " 2>&1").then(function (r) {
+                /* v8.9.343: this route does not hold the chain for the bridge's full 90 s. Twelve seconds
+                   is longer than a launch needs on this screen; if it has not answered by then the next
+                   route is tried, and the command itself is left running - it may still open the screen. */
+                var run = global.APL.sys.exec("app_launcher -s " + SAMSUNG_HOME + " 2>&1").then(function (r) {
                     var out = String((r && r.output) || "");
                     if (!/launch|already/i.test(out)) throw new Error(out.slice(0, 120) || "no answer from app_launcher");
+                });
+                return new Promise(function (ok, no) {
+                    var done = false;
+                    var t = setTimeout(function () { if (done) return; done = true; no(new Error("no answer in 12 s")); }, 12000);
+                    run.then(function () { if (done) return; done = true; clearTimeout(t); ok(); },
+                             function (e) { if (done) return; done = true; clearTimeout(t); no(e); });
                 });
             } },
             { name: "alt-id", run: function () { return launchApp(SAMSUNG_HOME_ALT); } }
@@ -37238,6 +37251,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.343:  التلوين فوق HDMI بقى يتضاف على النجاح دايمًا (مش مربوط بفحص «المدخل مش في المقدمة» اللي كان ممكن يمنعه في لحظة النجاح) وفحص الـ٣ ثواني هو اللي بيشيله؛ ومسار app_launcher لأيقونة سامسونج بقى يستنى ١٢ ثانية بدل ٩٠ فلو مش شغال الصف بيكمّل على المسار اللي بعده بدل ما يعلّق، والأمر نفسه بيفضل شغال؛ وأمر صوت القناة من الموبايل: الكود بيمرّره للموبايل كـ«مين طلب» والاختبار بيتأكد إنه بيوصل (service.js:1648 و1676).",
                 "✔ 8.9.342:  أيقونة سامسونج في أول صف التطبيقات بتفتح شاشة سامسونج الرئيسية بثلاث مسارات بالترتيب (تطبيق سامسونج، ثم app_launcher عبر الروت، ثم المعرّف البديل) — بتشتغل واللانشر هو الافتراضي، ولو كلها فشلت الشاشة بتقول ليه؛ وكمان إصلاح التلوين (الكلاس بيتضاف لما المدخل يفتح مش العكس)، وكل فشل في وضع الألعاب بقى بيتسجل بالمدخل الحقيقي وبيفضل بعد إعادة التحميل، ومفتاح إشعارات الكاميرا بيعرض قيمته الفعلية فأول ضغطة بتقفل، وصوت القناة بيطيع أمر الموبايل لو بعته ويسجّل مين طلبه.",
                 "✔ 8.9.341:  HDMI: لما تبديل المدخل ينجح، لون اللانشر (.sky و.bgblur) بيتشال فورًا بدل ما يستنى حدث visibilitychange — ده كان سبب الصفرة فوق HDMI؛ ومسار الروت الاحتياطي بقى بينتظر ٩٠ ثانية زي باقي المسارات؛ وفشل وضع الألعاب التلقائي بقى بيتسجل وبيظهر في صف «آخر خطأ في وضع الألعاب» بدل ما يختفي.",
                 "✔ 8.9.339:  إشعارات الموبايل: صورة الموبايل بقت بدقة الكاميرا الأصلية (شيلنا سقف ١٩٢٠)، والجسر بيقرأ مقاس الصورة من الـJPEG ويكتبه في السجل — عشان «الصورة صغيرة» تبقى رقم مش إحساس.",
@@ -37490,6 +37504,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.343:  the tint over HDMI is now added on success every time (it no longer depends on the \"input is not in front\" check, which could block it at the moment of success) and the 3-second recheck is what removes it; the app_launcher route for the Samsung tile waits 12 s instead of 90, so a dead route lets the row move on instead of hanging, and the command itself keeps running; and the phone's channel-tone command: the code passes who asked along with it and the test proves it arrives (service.js:1648 and 1676).",
                 "✔ 8.9.342:  a Samsung tile first in the apps row opens Samsung's own main screen through three routes in order (the Samsung app, then app_launcher as root, then the alternative id) - it works while this launcher is the default, and if every route fails the screen says why; also the tint fix (the class goes on when an input opens, not off), every Game Mode failure recorded with the real input and kept across a reload, the camera switch showing its real value so the first press turns it off, and the channel tone obeying the phone's own command when it sends one and saying who asked.",
                 "✔ 8.9.341:  HDMI: when an input switch succeeds, the launcher's own tint (.sky and .bgblur) is removed at once instead of waiting for visibilitychange - that was the yellow tint over HDMI; the root fallback route now waits 90 s like every other route; and an automatic Game Mode failure is written down and shown in a \"last Game Mode error\" row instead of vanishing.",
                 "✔ 8.9.339:  phone notifications: the picture is sent at the camera's own resolution (the 1920 cap is gone) and the bridge reads the pixel size from the JPEG itself and writes it in the log - so \"the picture is small\" is a number, not an impression.",

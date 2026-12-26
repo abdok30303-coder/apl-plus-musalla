@@ -41,9 +41,18 @@
         var routes = [
             { name: "tizen-launch", run: function () { return launchApp(SAMSUNG_HOME); } },
             { name: "root-app_launcher", run: function () {
-                return global.APL.sys.exec("app_launcher -s " + SAMSUNG_HOME + " 2>&1").then(function (r) {
+                /* v8.9.343: this route does not hold the chain for the bridge's full 90 s. Twelve seconds
+                   is longer than a launch needs on this screen; if it has not answered by then the next
+                   route is tried, and the command itself is left running - it may still open the screen. */
+                var run = global.APL.sys.exec("app_launcher -s " + SAMSUNG_HOME + " 2>&1").then(function (r) {
                     var out = String((r && r.output) || "");
                     if (!/launch|already/i.test(out)) throw new Error(out.slice(0, 120) || "no answer from app_launcher");
+                });
+                return new Promise(function (ok, no) {
+                    var done = false;
+                    var t = setTimeout(function () { if (done) return; done = true; no(new Error("no answer in 12 s")); }, 12000);
+                    run.then(function () { if (done) return; done = true; clearTimeout(t); ok(); },
+                             function (e) { if (done) return; done = true; clearTimeout(t); no(e); });
                 });
             } },
             { name: "alt-id", run: function () { return launchApp(SAMSUNG_HOME_ALT); } }

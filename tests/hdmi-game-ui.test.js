@@ -23,7 +23,10 @@ function check(name, ok, detail) {
 /* 1. the tint */
 var sw = sys.slice(sys.indexOf("function switchSource"), sys.indexOf("/* Apps running right now"));
 check("the tint class is added after a successful switch, never removed there",
-    /if \(!inFrontNow\(\)\) \{ overInputClass\(true\); setTimeout\(overInputRecheck, 3000\); \}/.test(sw) &&
+    /* v8.9.343: added on success every time - the "input is not in front" check used to block it
+       at the exact moment of success; the 3 s recheck is what takes it off. */
+    /overInputClass\(true\);\s*\n\s*setTimeout\(overInputRecheck, 3000\);/.test(sw) &&
+    sw.indexOf("inFrontNow") < 0 &&
     sw.indexOf("overInputClass(false)") < 0,
     (sw.match(/overInputClass\((true|false)\)/g) || []).join(","));
 check("and it is still the visibility handler that removes it when the launcher is back",

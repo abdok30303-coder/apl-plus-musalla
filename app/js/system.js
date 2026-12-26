@@ -931,7 +931,11 @@
                v8.9.342: this call was the other way round - removing the class on a successful switch
                put the tint back on top of HDMI and undid the fix. */
             try {
-                if (!inFrontNow()) { overInputClass(true); setTimeout(overInputRecheck, 3000); }
+                /* v8.9.343: added unconditionally on a successful switch - a launcher that is still
+                   counted as "in front" for a moment must not leave the tint on top of the input.
+                   overInputRecheck removes it 3 s later if the launcher really is back. */
+                overInputClass(true);
+                setTimeout(overInputRecheck, 3000);
             } catch (eOI) {}
             var gRec = (pref("gameInputs") || {})["IN" + n];
             gameLastInput = n;      /* v8.9.342: a failure names the input it was for, not IN0 */
