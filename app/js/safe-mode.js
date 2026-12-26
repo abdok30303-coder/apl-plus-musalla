@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.321:  تنبيه الصلاة: لما التنبيهات مقفولة مفيش لانشر بيتبعت للمقدمة خالص، ومسار التنبيه بقى مسار واحد واضح ومختبر.",
                 "✔ 8.9.320:  تنبيه الصلاة: مسار ملف القياس اتوحّد بين الديمون والجسر (نفس المكان مع بدائل مرتبة)، ومسح المنبهات بقى بيمشي على الـids اللي التطبيق كتبها وقت الإضافة صح.",
                 "✔ 8.9.319:  تنبيه الصلاة: قياس لحظة التنبيه بقى من الديمون والجسر بدل التطبيق (التطبيق هو اللي ممكن يكون موقوف وقت التنبيه)، وملف alert-probe.log بيتكتب في مساحة الديمون، والتنبيه مابقاش يطلّع اللانشر للمقدمة فيقطع HDMI.",
                 "✔ 8.9.318:  تنبيه الصلاة: «الشاشة بتقول مفيش منبهات» بقت مختلفة عن «الشاشة مش بتقول» — كان الاتنين بيتعاملوا زي بعض فالمسح بيعدّي وهو لسه فيه منبهات. والمسح بقى بيمشي على سجل الـids اللي التطبيق كتبها وقت الإضافة، والقياس بيقول كام منبه من بتوعنا لسه على الشاشة.",
@@ -342,6 +343,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.321:  the prayer alert: when alerts are off the launcher is not brought to the front at all, and the alert path is one clear, tested route.",
                 "✔ 8.9.320:  the prayer alert: the probe file path is one place for both the daemon and the bridge (with ordered fallbacks), and the alarm sweep follows the ids the app wrote down when it added each alarm.",
                 "✔ 8.9.319:  the prayer alert: the moment-of-alert probe now comes from the daemon and the bridge instead of the app (the app is the one that may be suspended at that moment), the alert-probe.log is written in the daemon's own folder, and the alert no longer brings the launcher to the front and cuts HDMI.",
                 "✔ 8.9.318:  the prayer alert: 'the screen says none' and 'the screen does not say' are now different answers - they used to be treated alike, so the sweep passed while alarms were still there. The sweep follows the ids this app wrote down when it added each alarm, and the probe says how many of ours are still on the screen.",

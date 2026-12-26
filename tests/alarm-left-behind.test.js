@@ -122,7 +122,9 @@ var w2 = world({
     getAll: false
 });
 w2.ctx.clearAlarms();
-check("a screen that cannot be asked keeps the old behaviour", w2.ctx.alarmList().length === 0 && w2.removed.indexOf("old-2") !== -1, JSON.stringify(w2.ctx.alarmList()));
+/* v8.9.321: with no list to read, removeAll() returning is not proof. The id stays, marked unverified, and
+   the next pass tries it again instead of losing track of it. */
+check("a screen that cannot be asked keeps the id, marked unverified", w2.ctx.alarmList().length === 1 && w2.ctx.alarmList()[0].id === "old-2" && w2.ctx.alarmList()[0].unverified === true, JSON.stringify(w2.ctx.alarmList()));
 
 /* 3. an alarm that is not ours is never touched. */
 var w3 = world({
@@ -236,6 +238,19 @@ w10d.ctx.clearAlarms();
 var keptD = w10d.ctx.alarmList();
 check("two refused removals leave two ids in the record", keptD.length === 2, JSON.stringify(keptD));
 check("each still knows its prayer and is marked failed", keptD.every(function (e) { return e.failed === true && e.key; }), JSON.stringify(keptD));
+
+/* 10e. v8.9.321: the whole point of this patch. getAll throws, removeAll says it is done: the record must
+   not be emptied, because nothing confirmed the alarms are gone. */
+var w10e = world({
+    stored: JSON.stringify([{ id: "u1", at: 1, key: "fajr" }, { id: "u2", at: 2, key: "asr" }]),
+    alarms: [{ id: "u1", alert: true }, { id: "u2", alert: true }],
+    getAllThrows: true
+});
+w10e.ctx.clearAlarms();
+var keptE = w10e.ctx.alarmList();
+check("a screen whose list throws does not lose the record", keptE.length === 2, JSON.stringify(keptE));
+check("the ids stay with their prayers, marked unverified", keptE.every(function (e) { return e.unverified === true && e.key; }), JSON.stringify(keptE));
+check("and the diagnosis says the count is unknown", (w10e.diagNow().alarms || {}).still === "unknown", JSON.stringify(w10e.diagNow().alarms));
 
 /* 11. v8.9.318: the id is written down when the alarm is added, so the sweep never has to guess what an
    alarm object looks like. */

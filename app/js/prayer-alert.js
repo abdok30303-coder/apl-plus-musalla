@@ -427,7 +427,7 @@
             if (typeof e === "string") { out.push({ id: e, at: 0, key: "" }); return; }
             /* v8.9.320: an entry marked as a failed removal keeps that mark through the record, so the next
                pass knows it was tried and refused rather than never tried at all. */
-            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), failed: !!e.failed });
+            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), failed: !!e.failed, unverified: !!e.unverified });
         });
         return out;
     }
@@ -479,9 +479,13 @@
         var st0 = pre, st1 = pre;
         var cameBack = false;
         if (before && before.still === 0 && ((st0.known && idsBefore.length > 0) || !st0.known)) cameBack = true;
-        if (st1.known && idsBefore.length) {
-            idsBefore.forEach(function (id) { try { A.remove(id); swept++; } catch (e9) {} });
+        /* what is still on the screen after removeAll, read now: the pre-snapshot is only for the comparison */
+        var mid = alertsState(A, alarmList());
+        if (mid.known && Object.keys(mid.ids).length) {
+            Object.keys(mid.ids).forEach(function (id) { try { A.remove(id); swept++; } catch (e9) {} });
             st1 = alertsState(A, alarmList());
+        } else if (mid.known) {
+            st1 = mid;
         }
         var idsAfter = st1.known ? Object.keys(st1.ids) : [];
         /* which ids were there before and are still there (a refusal), and which ones appeared meanwhile (a
@@ -500,14 +504,19 @@
                 var e = mineIds[id];
                 return { id: String(id), at: e ? (Number(e.at) || 0) : 0, key: e ? String(e.key || "") : "", failed: true };
             });
-        } else if (allGone) {
-            left = [];   /* the screen cannot be asked: the old rule, removeAll() said it took them all */
+        } else {
+            /* v8.9.321: the screen cannot be asked. removeAll() returning is not proof that anything went -
+               an id leaves the record only when a list we can read says it is gone. The record stays, marked
+               unverified, and the next pass tries those ids again. */
+            left = list.map(function (e) {
+                return { id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), unverified: true };
+            });
         }
         try {
             if (left.length) global.localStorage.setItem(ALARM_KEY, JSON.stringify(left));
             else global.localStorage.removeItem(ALARM_KEY);
         } catch (e6) {}
-        if (left.length || swept || unsure || stillCount > 0) {
+        if (left.length || swept || unsure || stillCount > 0 || idsBefore.length) {
             diag({ alarms: { cleared: n, swept: swept, left: left.length,
                              still: unsure ? "unknown" : stillCount,
                              appControl: st1.shape ? "yes" : "unknown",

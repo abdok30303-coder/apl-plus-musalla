@@ -17489,7 +17489,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (typeof e === "string") { out.push({ id: e, at: 0, key: "" }); return; }
             /* v8.9.320: an entry marked as a failed removal keeps that mark through the record, so the next
                pass knows it was tried and refused rather than never tried at all. */
-            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), failed: !!e.failed });
+            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), failed: !!e.failed, unverified: !!e.unverified });
         });
         return out;
     }
@@ -17541,9 +17541,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var st0 = pre, st1 = pre;
         var cameBack = false;
         if (before && before.still === 0 && ((st0.known && idsBefore.length > 0) || !st0.known)) cameBack = true;
-        if (st1.known && idsBefore.length) {
-            idsBefore.forEach(function (id) { try { A.remove(id); swept++; } catch (e9) {} });
+        /* what is still on the screen after removeAll, read now: the pre-snapshot is only for the comparison */
+        var mid = alertsState(A, alarmList());
+        if (mid.known && Object.keys(mid.ids).length) {
+            Object.keys(mid.ids).forEach(function (id) { try { A.remove(id); swept++; } catch (e9) {} });
             st1 = alertsState(A, alarmList());
+        } else if (mid.known) {
+            st1 = mid;
         }
         var idsAfter = st1.known ? Object.keys(st1.ids) : [];
         /* which ids were there before and are still there (a refusal), and which ones appeared meanwhile (a
@@ -17562,14 +17566,19 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 var e = mineIds[id];
                 return { id: String(id), at: e ? (Number(e.at) || 0) : 0, key: e ? String(e.key || "") : "", failed: true };
             });
-        } else if (allGone) {
-            left = [];   /* the screen cannot be asked: the old rule, removeAll() said it took them all */
+        } else {
+            /* v8.9.321: the screen cannot be asked. removeAll() returning is not proof that anything went -
+               an id leaves the record only when a list we can read says it is gone. The record stays, marked
+               unverified, and the next pass tries those ids again. */
+            left = list.map(function (e) {
+                return { id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), unverified: true };
+            });
         }
         try {
             if (left.length) global.localStorage.setItem(ALARM_KEY, JSON.stringify(left));
             else global.localStorage.removeItem(ALARM_KEY);
         } catch (e6) {}
-        if (left.length || swept || unsure || stillCount > 0) {
+        if (left.length || swept || unsure || stillCount > 0 || idsBefore.length) {
             diag({ alarms: { cleared: n, swept: swept, left: left.length,
                              still: unsure ? "unknown" : stillCount,
                              appControl: st1.shape ? "yes" : "unknown",
@@ -37008,6 +37017,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.321:  تنبيه الصلاة: لما التنبيهات مقفولة مفيش لانشر بيتبعت للمقدمة خالص، ومسار التنبيه بقى مسار واحد واضح ومختبر.",
                 "✔ 8.9.320:  تنبيه الصلاة: مسار ملف القياس اتوحّد بين الديمون والجسر (نفس المكان مع بدائل مرتبة)، ومسح المنبهات بقى بيمشي على الـids اللي التطبيق كتبها وقت الإضافة صح.",
                 "✔ 8.9.319:  تنبيه الصلاة: قياس لحظة التنبيه بقى من الديمون والجسر بدل التطبيق (التطبيق هو اللي ممكن يكون موقوف وقت التنبيه)، وملف alert-probe.log بيتكتب في مساحة الديمون، والتنبيه مابقاش يطلّع اللانشر للمقدمة فيقطع HDMI.",
                 "✔ 8.9.318:  تنبيه الصلاة: «الشاشة بتقول مفيش منبهات» بقت مختلفة عن «الشاشة مش بتقول» — كان الاتنين بيتعاملوا زي بعض فالمسح بيعدّي وهو لسه فيه منبهات. والمسح بقى بيمشي على سجل الـids اللي التطبيق كتبها وقت الإضافة، والقياس بيقول كام منبه من بتوعنا لسه على الشاشة.",
@@ -37243,6 +37253,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.321:  the prayer alert: when alerts are off the launcher is not brought to the front at all, and the alert path is one clear, tested route.",
                 "✔ 8.9.320:  the prayer alert: the probe file path is one place for both the daemon and the bridge (with ordered fallbacks), and the alarm sweep follows the ids the app wrote down when it added each alarm.",
                 "✔ 8.9.319:  the prayer alert: the moment-of-alert probe now comes from the daemon and the bridge instead of the app (the app is the one that may be suspended at that moment), the alert-probe.log is written in the daemon's own folder, and the alert no longer brings the launcher to the front and cuts HDMI.",
                 "✔ 8.9.318:  the prayer alert: 'the screen says none' and 'the screen does not say' are now different answers - they used to be treated alike, so the sweep passed while alarms were still there. The sweep follows the ids this app wrote down when it added each alarm, and the probe says how many of ours are still on the screen.",
