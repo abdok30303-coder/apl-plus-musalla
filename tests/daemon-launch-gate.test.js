@@ -588,13 +588,14 @@ if (haveGate && loop) {
     check("a launch whose target never came to the front leaves its record for the retry window",
         r4.launched === 1, JSON.stringify(r4));
 
-    /* v8.9.367: the other path that starts an app - the supervisor's foreground-transition check - was
-       launching a mapped app that was already in front, with no press behind it, on every daemon start.
-       It now asks only when the foreground has changed since the last observation, and the first
-       observation is the baseline. */
+    /* v8.9.369: rules belong to the remap loop alone. The transition path ran the remap table with its
+       own idea of when a press had happened, and the two paths disagreeing produced every defect in the
+       last three builds. The transition path must start nothing at all, whatever the foreground does. */
     var tr = fn(daemon, "check_foreground_transition");
     check("the foreground-transition check is there", !!tr);
     if (tr) {
+        check("the transition path no longer starts an app", tr.indexOf("launch_gate") < 0 && tr.indexOf("app_launcher") < 0,
+            tr.slice(0, 120));
         var td = fs.mkdtempSync(path.join(os.tmpdir(), "apl-tr-"));
         fs.writeFileSync(path.join(td, "remap-table.tsv"), NF + "\t" + HOME + "\n");
         fs.writeFileSync(path.join(td, "fg"), NF + "\n");
@@ -603,41 +604,24 @@ if (haveGate && loop) {
             'foreground_app() { cat "' + td + '/fg"; }',
             'log_msg() { :; }', 'launch_note() { :; }',
             'is_apl_foreground() { return 1; }', 'repair_pulse_streams() { :; }',
-            'launch_gate() { printf "ASK %s\n" "$1" >> "' + td + '/asks.log"; cat "' + td + '/kind" > "' + td + '/launch.kind" 2>/dev/null; return 1; }',
+            'launch_gate() { printf "ASK %s\n" "$1" >> "' + td + '/asks.log"; return 0; }',
+            'app_launcher() { printf "LAUNCH %s\n" "$1" >> "' + td + '/launch.log"; }',
             tr, 'check_foreground_transition'
         ].join("\n") + "\n";
         fs.writeFileSync(path.join(td, "tr.sh"), ts);
         function trRun(fg) {
             fs.writeFileSync(path.join(td, "fg"), fg + "\n");
             try { cp.execFileSync("sh", [path.join(td, "tr.sh")], { encoding: "utf8", timeout: 20000 }); } catch (e) { }
-            return fs.existsSync(path.join(td, "asks.log")) ? (fs.readFileSync(path.join(td, "asks.log"), "utf8").match(/^ASK /gm) || []).length : 0;
+            var a = fs.existsSync(path.join(td, "asks.log")) ? (fs.readFileSync(path.join(td, "asks.log"), "utf8").match(/^ASK /gm) || []).length : 0;
+            var l = fs.existsSync(path.join(td, "launch.log")) ? (fs.readFileSync(path.join(td, "launch.log"), "utf8").match(/^LAUNCH /gm) || []).length : 0;
+            return { asks: a, launched: l };
         }
-        fs.writeFileSync(path.join(td, "kind"), "retry\n");
-        var a1 = trRun(NF);
-        var a2 = trRun(NF);
-        var a3 = trRun(TV);
-        var a4 = trRun(NF);
-        check("the transition check does not launch the app already in front at daemon start", a1 === 0, "asks=" + a1);
-        check("and it does not ask again while the foreground stays the same", a2 === 0, "asks=" + a2);
-        check("a change to another app is not a rule", a3 === 0, "asks=" + a3);
-        check("but a change back to the mapped app is a press and asks", a4 === 1, "asks=" + a4);
-
-        /* v8.9.368: a transient refusal on this path is not a decision about the foreground, so the
-           observation stays where it was and the next pass asks again; a standing one is remembered */
-        function trKind(kind, fg) {
-            fs.writeFileSync(path.join(td, "kind"), kind + "\n");
-            return trRun(fg);
-        }
-        var b0 = trKind("busy", TV);
-        var b1 = trKind("busy", NF);
-        var b2 = trKind("busy", NF);
-        check("a transient refusal on the transition path asks again with the foreground unchanged",
-            b1 - b0 === 1 && b2 - b1 === 1, b0 + "->" + b1 + "->" + b2);
-        var s0 = trKind("retry", TV);
-        var s1 = trKind("retry", NF);
-        var s2 = trKind("retry", NF);
-        check("a standing refusal on the transition path is remembered",
-            s1 - s0 === 1 && s2 === s1, s0 + "->" + s1 + "->" + s2);
+        var z1 = trRun(NF);      /* mapped app already in front at start */
+        var z2 = trRun(TV);
+        var z3 = trRun(NF);      /* back to the mapped app */
+        check("the transition path starts nothing, with a mapped app in front at start and on every change",
+            z1.asks === 0 && z1.launched === 0 && z2.asks === 0 && z3.asks === 0 && z3.launched === 0,
+            JSON.stringify({ z1: z1, z2: z2, z3: z3 }));
     }
 
     /* v8.9.366: the first foreground read after the daemon starts is the baseline, not a press. The

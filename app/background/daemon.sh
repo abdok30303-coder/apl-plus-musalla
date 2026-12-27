@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.32"   # v8.9.368: a transient refusal on the transition path is not remembered
+DAEMON_VER="4.33"   # v8.9.369: rules live in the remap loop alone
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -1258,37 +1258,11 @@ check_foreground_transition() {
     APL_FG_REBOUND=0
     now_fg=$(foreground_app 2>/dev/null || echo "")
     [ -n "$now_fg" ] || return 0
-    # v8.9.367: a remap rule is press-driven on this path too. The rule fires only when the foreground has
-    # actually changed since the last observation, and the first observation after the daemon starts is
-    # the baseline - never a press. Without this the guard's restart of the daemon launched a mapped app
-    # that was already in front, with nobody pressing anything, on this path as well as in the loop.
-    lprevfg=$(cat "$FOREGROUNDFILE" 2>/dev/null)
-    lpress=0
-    if [ -n "$lprevfg" ] && [ "$now_fg" != "$lprevfg" ]; then lpress=1; fi
-    # Check remapped apps table
-    if [ "$lpress" = "1" ] && [ -f "$DATADIR/remap-table.tsv" ]; then
-        for fg_part in $now_fg; do
-            target_app=$(awk -v app="$fg_part" '$1 == app { print $2; exit }' "$DATADIR/remap-table.tsv" 2>/dev/null)
-            if [ -n "$target_app" ] && [ "$target_app" != "none" ]; then
-                # v8.9.368: the change is used up only when the gate decided about it. A transient
-                # refusal - the lock was busy, or the foreground could not be read - is not a decision,
-                # so the observation stays where it was and the next pass asks again, which is what a
-                # press that was not answered should do. A standing refusal is remembered.
-                rm -f "$DATADIR/launch.kind" 2>/dev/null
-                if launch_gate "$target_app" foreground-transition "$fg_part"; then
-                    printf '%s\n' "$now_fg" > "$FOREGROUNDFILE" 2>/dev/null
-                    log_msg "foreground transition: intercepted $fg_part -> launching $target_app"
-                    case "$target_app" in APLMusalla|APLMusalla.Home) launch_note ;; esac
-                    return 0
-                fi
-                case "$(cat "$DATADIR/launch.kind" 2>/dev/null)" in
-                    busy|foreground-unknown) : ;;
-                    *) printf '%s\n' "$now_fg" > "$FOREGROUNDFILE" 2>/dev/null ;;
-                esac
-                return 0
-            fi
-        done
-    fi
+    # v8.9.369: rules belong to the remap loop alone. This path also ran the remap table, with its own
+    # idea of when a press had happened, and every defect in the last three builds came out of the two
+    # paths disagreeing: a launch at daemon start with no press, and a refusal that was remembered on one
+    # path and not the other. One path does one job. If the remap watcher dies, rules stop until the
+    # guard restarts it, which is the same restart that keeps this daemon alive.
     prev_fg=$(cat "$FOREGROUNDFILE" 2>/dev/null)
     [ "$now_fg" = "$prev_fg" ] && return 0
     printf '%s\n' "$now_fg" > "$FOREGROUNDFILE" 2>/dev/null
