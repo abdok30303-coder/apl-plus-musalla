@@ -1851,7 +1851,10 @@ function ezHandleInner(req, res) {
                 }, msg && msg.sound === true, recR.asked);
                 if (iconPath) ezImgCleanup(cfg2.hide);
             }
-            if (iconPath && !ezLayoutProbeDone) {
+            /* v8.9.358a: the probe is opt-in. It used to run for any card that carried a picture, so
+               the first real camera notification after a restart was replaced by three test cards.
+               Now it runs only when the request says layoutProbe: true. */
+            if (iconPath && !ezLayoutProbeDone && msg && msg.layoutProbe === true) {
                 try {
                     /* Preserve one exact camera image for all three notification types. It is copied
                        byte-for-byte and kept private; the notification script makes its own readable

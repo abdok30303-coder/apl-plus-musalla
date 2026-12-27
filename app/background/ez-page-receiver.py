@@ -142,6 +142,13 @@ def post_card(title, message, icon_path, hide, layout_type=0, probe=False):
     return False, "EZ_NO_SCRIPT"
 
 
+def wants_layout_probe(data):
+    """v8.9.358a: the layout probe is opt-in by name. It used to run for any card that carried a
+    picture, so the owner's first real camera notification after a restart became three test cards
+    with [K1=n] on the title. A real card - camera, text, image - is never a probe."""
+    return isinstance(data, dict) and data.get("layoutProbe") is True
+
+
 def post_layout_probe(title, message, icon_path, hide):
     """Post one exact camera image as three tagged cards, changing only Samsung key 1."""
     probe_path = "/tmp/apl-ez-layout-probe-page-%d.jpg" % os.getpid()
@@ -452,7 +459,11 @@ class Handler(BaseHTTPRequestHandler):
             # for the screen is a request that times out. The result goes to /page-status.
             self.reply(200, {"ok": True, "accepted": True, "merged": False})
             layout_probe = False
-            if icon:
+            # v8.9.358a: the layout probe runs only when the request asks for it by name. Before this,
+            # any card that carried a picture started the probe, so the owner's first real camera
+            # notification after a restart became three test cards with "[K1=n]" on the title.
+            want_probe = wants_layout_probe(data)
+            if icon and want_probe:
                 with LOCK:
                     if not STATE.get("layoutProbeDone"):
                         STATE["layoutProbeDone"] = True
