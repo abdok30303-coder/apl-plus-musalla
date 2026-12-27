@@ -153,6 +153,86 @@ var again = run({ vc: "other", target: "APLMusalla.Home", why: "foreground-trans
 check("a slow first launch cannot be started a second time by the other path",
     r.rc === 0 && again.rc === 1 && /why=retry/.test(again.log), JSON.stringify({ first: r, again: again }));
 
+
+/* v8.9.360 (lock, second round): the token is one per attempt, not the pid. Both paths run inside this
+   daemon, so a pid cannot tell two attempts apart, and the attempt that broke a stale lock and took it
+   again must survive the replaced attempt's unlock. */
+var tdir = fs.mkdtempSync(path.join(os.tmpdir(), "apl-locktok-"));
+fs.writeFileSync(path.join(tdir, "run.sh"), [
+    '#!/bin/sh', 'DATADIR="$TMPDIR_TEST"',
+    "launch_token() {" + between(daemon, "launch_token() {", "launch_gate() {"),
+    'a=$(launch_token); b=$(launch_token)',
+    'echo "A=$a"', 'echo "B=$b"',
+    'printf "%s\n" "$$:1234" > "$DATADIR/launch.lock"; launch_unlock "$$-999:1234"',
+    'echo "PIDLOCK=$(cat "$DATADIR/launch.lock" 2>/dev/null)"',
+    'printf "%s\n" "$$-999:1234" > "$DATADIR/launch.lock"; launch_unlock "$$-999:1234"',
+    'echo "OWNLOCK=$(cat "$DATADIR/launch.lock" 2>/dev/null)"',
+    'printf "%s\n" "other-1:1234" > "$DATADIR/launch.lock"; launch_unlock ""',
+    'echo "NOLOCK=$(cat "$DATADIR/launch.lock" 2>/dev/null)"',
+    'printf "%s\n" "$$-1000:1234" > "$DATADIR/launch.lock"; launch_unlock "$$-999:1234"',
+    'echo "SLOWLOCK=$(cat "$DATADIR/launch.lock" 2>/dev/null)"'
+].join("\n") + "\n");
+var tokOut = "";
+try {
+    tokOut = cp.execFileSync("sh", [path.join(tdir, "run.sh")],
+        { env: Object.assign({}, process.env, { TMPDIR_TEST: tdir }), encoding: "utf8" });
+} catch (e) { tokOut = "TOKENRUNNER-FAILED " + String(e.stderr || e.message); }
+function fld(name) { var m = new RegExp("^" + name + "=(.*)$", "m").exec(tokOut); return m ? m[1] : null; }
+check("two attempts in the same process get different lock tokens",
+    !!fld("A") && !!fld("B") && fld("A") !== fld("B") && /^[0-9]+-[0-9]+-[0-9]+-[0-9]+$/.test(fld("A")), tokOut);
+check("an unlock with another attempt's token leaves a pid-shaped lock alone",
+    /^[0-9]+:1234$/.test(fld("PIDLOCK") || ""), JSON.stringify(fld("PIDLOCK")));
+check("an unlock with the exact token removes the lock",
+    (fld("OWNLOCK") || "") === "", JSON.stringify(fld("OWNLOCK")));
+check("an unlock with no token removes nothing", /^other-1:1234$/.test(fld("NOLOCK") || ""), JSON.stringify(fld("NOLOCK")));
+check("a slow attempt that outlived the age threshold does not delete the lock that replaced it",
+    /-1000:1234$/.test(fld("SLOWLOCK") || ""), JSON.stringify(fld("SLOWLOCK")));
+
+/* the attempt that is still inside the gate when another attempt takes the lock must not delete it */
+var gdir = fs.mkdtempSync(path.join(os.tmpdir(), "apl-lockown-"));
+fs.writeFileSync(path.join(gdir, "vconftool"), '#!/bin/sh\necho "org.tizen.youtube"\n');
+fs.chmodSync(path.join(gdir, "vconftool"), 493);
+var hook = [
+    '#!/bin/sh',
+    'LOG=""',
+    'guard_event() { LOG="$LOG|$1"; case "$1" in launch\\ by=*)',
+    '  if [ ! -f "$TMPDIR_TEST/took" ]; then printf "%s\n" "$$:0" > "$TMPDIR_TEST/launch.lock"; : > "$TMPDIR_TEST/took"; fi ;; esac; }',
+    'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
+    read, hdmi, cooled, note, gate,
+    'launch_gate "$GATE_TARGET" "$GATE_WHY"; echo "RC=$?"',
+    'echo "LOG=$LOG"', 'echo "LEFT=$(cat "$TMPDIR_TEST/launch.lock" 2>/dev/null)"'
+].join("\n") + "\n";
+fs.writeFileSync(path.join(gdir, "run.sh"), hook);
+var out2 = cp.execFileSync("sh", [path.join(gdir, "run.sh")], {
+    env: Object.assign({}, process.env, { VC: "other", GATE_TARGET: "APLMusalla.Home", GATE_WHY: "remap",
+        TMPDIR_TEST: gdir, PATH: gdir + ":" + process.env.PATH }), encoding: "utf8" });
+check("a live lock taken over by another attempt while the first is still inside is not deleted by the first",
+    /RC=0/.test(out2) && /LEFT=[0-9]+:0/.test(out2), out2);
+
+/* the lock is read back after it is taken: if the value in the file is not this attempt's token, the gate
+   backs off instead of launching beside the attempt that owns it */
+var sdir = fs.mkdtempSync(path.join(os.tmpdir(), "apl-lockback-"));
+fs.writeFileSync(path.join(sdir, "vconftool"), '#!/bin/sh\necho "org.tizen.youtube"\n');
+fs.chmodSync(path.join(sdir, "vconftool"), 493);
+fs.writeFileSync(path.join(sdir, "cat"),
+    '#!/bin/sh\nfor a in "$@"; do case "$a" in */launch.lock) if [ -f "' + sdir + '/swap" ]; then' +
+    ' printf "%s\n" "foreign-9:123" > "$a"; rm -f "' + sdir + '/swap"; fi ;; esac; done\nexec /bin/cat "$@"\n');
+fs.chmodSync(path.join(sdir, "cat"), 493);
+fs.writeFileSync(path.join(sdir, "swap"), "");
+var back = [
+    '#!/bin/sh', 'LOG=""', 'guard_event() { LOG="$LOG|$1"; }',
+    'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
+    read, hdmi, cooled, note, gate,
+    'launch_gate "$GATE_TARGET" "$GATE_WHY"; echo "RC=$?"',
+    'echo "LOG=$LOG"'
+].join("\n") + "\n";
+fs.writeFileSync(path.join(sdir, "run.sh"), back);
+var out3 = cp.execFileSync("sh", [path.join(sdir, "run.sh")], {
+    env: Object.assign({}, process.env, { VC: "other", GATE_TARGET: "APLMusalla.Home", GATE_WHY: "remap",
+        TMPDIR_TEST: sdir, PATH: sdir + ":" + process.env.PATH }), encoding: "utf8" });
+check("a lock that is not this attempt's token when it is read back refuses the launch",
+    /RC=1/.test(out3) && /why=busy/.test(out3) && !/launch by=/.test(out3), out3);
+
 }
 
 /* ---- static: no ungated app_launcher -s left in the daemon ---- */

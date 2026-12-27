@@ -476,13 +476,30 @@ launch_refused() {
     printf '%s|%s\n' "$rmsg" "$rnow" > "$RUNDIR/launch.refused" 2>/dev/null
     guard_event "$rmsg"
 }
-# v8.9.360: only the owner releases the lock. A slow first path must not delete a lock the second path
-# took after breaking it.
+# v8.9.360: only the owner releases the lock, and the owner is one attempt, not one process. Both paths
+# run inside this daemon, so a pid cannot tell them apart: the token carries the attempt.
+# the token is one per attempt: the pid alone cannot tell two attempts inside this daemon apart. The clock
+# and the attempt counter make it different even when two calls land in the same tick, and the two attempts
+# that can ever hold the lock at once - the one that broke it and the one it replaced - are five seconds
+# apart, so their tokens always differ.
+launch_token() {
+    lseq=$(cat "$DATADIR/launch.seq" 2>/dev/null)
+    case "$lseq" in ''|*[!0-9]*) lseq=0 ;; esac
+    lseq=$(( lseq + 1 ))
+    printf '%s\n' "$lseq" > "$DATADIR/launch.seq" 2>/dev/null || true
+    ltup=$(cut -d' ' -f1 /proc/uptime 2>/dev/null | tr -d '.' 2>/dev/null)
+    case "$ltup" in ''|*[!0-9]*) ltup=0 ;; esac
+    ltnow=$(date +%s 2>/dev/null || echo 0)
+    case "$ltnow" in ''|*[!0-9]*) ltnow=0 ;; esac
+    printf '%s-%s-%s-%s\n' "$$" "$ltnow" "$ltup" "$lseq"
+}
+# the lock is released only when its whole value is this attempt's token: a pid prefix is not enough,
+# because the attempt that broke a stale lock and took it again has the same pid as the one it replaced.
 launch_unlock() {
+    [ -n "$1" ] || return 0
     lown=$(cat "$DATADIR/launch.lock" 2>/dev/null)
-    case "$lown" in
-        "$$:"*) rm -f "$DATADIR/launch.lock" 2>/dev/null ;;
-    esac
+    if [ "$lown" = "$1" ]; then rm -f "$DATADIR/launch.lock" 2>/dev/null; fi
+    return 0
 }
 launch_gate() {
     ltarget="$1"
@@ -493,12 +510,14 @@ launch_gate() {
     llock="$DATADIR/launch.lock"
     lnow=$(date +%s 2>/dev/null || echo 0)
     case "$lnow" in ''|*[!0-9]*) lnow=0 ;; esac
-    if ! ( set -C; printf '%s:%s\n' "$$" "$lnow" > "$llock" ) 2>/dev/null; then
+    ltok=$(launch_token)
+    lval="$ltok:$lnow"
+    if ! ( set -C; printf '%s\n' "$lval" > "$llock" ) 2>/dev/null; then
         lheld=$(cat "$llock" 2>/dev/null)
         lts=${lheld##*:}
         case "$lheld" in
             '')
-                # v8.9.360: an empty lock is the window between creating the file and writing the pid
+                # v8.9.360: an empty lock is the window between creating the file and writing the token
                 # into it - never a dead lock. It is left alone for a bounded moment instead of broken.
                 lts="wait"
                 ;;
@@ -531,12 +550,25 @@ launch_gate() {
             launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
             return 1
         fi
-        printf '%s:%s\n' "$$" "$lnow" > "$llock" 2>/dev/null || true
+        # the stale lock is broken and taken again with an exclusive create, never overwritten: two paths
+        # that break it in the same tick race for the create, and only one of them gets it.
+        rm -f "$llock" 2>/dev/null
+        if ! ( set -C; printf '%s\n' "$lval" > "$llock" ) 2>/dev/null; then
+            launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
+            return 1
+        fi
+    fi
+    # v8.9.360: the lock is read back after it is taken. If the value in the file is not this attempt's
+    # token, another attempt owns it and this one backs off instead of launching beside it.
+    lgot=$(cat "$llock" 2>/dev/null)
+    if [ "$lgot" != "$lval" ]; then
+        launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
+        return 1
     fi
     rm -f "$DATADIR/launch.locktry" 2>/dev/null
     if is_hdmi_fg; then
         launch_refused "launch refused by=$lwhy target=$ltarget why=hdmi-foreground fg=$lfg"
-        launch_unlock
+        launch_unlock "$lval"
         return 1
     fi
     # v8.9.360: automatic retries are suppressed, not presses. The remap loop clears last_fg and runs
@@ -553,7 +585,7 @@ launch_gate() {
             case "$rts" in ''|*[!0-9]*) rts=0 ;; esac
             if [ "$rnow" != "0" ] && [ $((rnow - rts)) -lt 30 ]; then
                 launch_refused "launch refused by=$lwhy target=$ltarget why=retry fg=$lfg"
-                launch_unlock
+                launch_unlock "$lval"
                 return 1
             fi
             ;;
@@ -562,7 +594,7 @@ launch_gate() {
     # the lock's five seconds must not be startable a second time by the other path.
     printf '%s|%s\n' "$rkey" "$rnow" > "$DATADIR/launch.retry" 2>/dev/null
     guard_event "launch by=$lwhy target=$ltarget fg=$lfg"
-    launch_unlock
+    launch_unlock "$lval"
     return 0
 }
 # #launch-gate-end
