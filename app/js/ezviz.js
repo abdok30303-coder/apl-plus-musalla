@@ -140,6 +140,7 @@
         /* v8.9.337: the same 90 s as every other full root command. The 8 s default lost the race against a
            root that answers in ~25 s and reported an empty answer for a command that had in fact run. */
         var wait = timeoutMs || 90000;
+        countShell("bridge-run");   /* v8.9.359: this is a shell command as much as run() is */
         var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), wait);
         var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, wait); });
         return Promise.race([call, stop]).then(function (r) {
@@ -177,6 +178,7 @@
 
     function rawVetro(cmd, ms) {
         if (!sys.vetroPost) return Promise.resolve({ out: "", raw: "", err: "no direct channel" });
+        countShell("vetro-direct");   /* v8.9.359: the direct channel runs a command too */
         var call = sys.vetroPost("/exec", { cmd: cmd });
         var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, ms || 15000); });
         return Promise.race([call, stop]).then(function (r) {
@@ -495,6 +497,7 @@
             function finish(v, down) {
                 if (settled) return;
                 settled = true;
+                askLastReason = String((v && v.reason) || (down ? "down" : "ask"));
                 if (down) { try { countAskDown(); } catch (e) {} }
                 done(v);
             }
@@ -503,19 +506,26 @@
                 x.open("GET", "http://127.0.0.1:" + localPort() + "/pair-ask", true);
                 x.timeout = 4000;
                 x.onload = function () {
-                    /* An error answer with a body that is not JSON is not "answered with no ask": it is
-                       no answer at all, and it must not be read as one. */
                     /* v8.9.357: a bridge that answers 500 every time is a bridge that is not replying, and
                        the diagnosis has to say so - this branch used to leave the counter at zero. */
-                    if (x.status !== 200) { finish({ answered: false, at: "" }, true); return; }
-                    var at = "";
-                    try { at = String(JSON.parse(x.responseText).at || ""); } catch (e) { at = ""; }
-                    finish({ answered: true, at: /^\d{10,}$/.test(at) ? at : "" });
+                    if (x.status !== 200) { finish({ answered: false, at: "", reason: "http-" + x.status }, true); return; }
+                    /* v8.9.359: a 200 whose body is not our JSON is "answered, no request" - the bridge
+                       is there and said something we cannot read as an ask, which is a different fact
+                       from "the bridge is not replying". It gets its own reason so the screen can say so. */
+                    var at = "", parsed = null;
+                    try { parsed = JSON.parse(x.responseText); } catch (e) { parsed = null; }
+                    if (!parsed || typeof parsed !== "object") {
+                        finish({ answered: true, at: "", reason: "unreadable-body" });
+                        return;
+                    }
+                    at = String(parsed.at || "");
+                    if (!/^\d{10,}$/.test(at)) { finish({ answered: true, at: "", reason: "no-request" }); return; }
+                    finish({ answered: true, at: at, reason: "ask" });
                 };
-                x.onerror = function () { finish({ answered: false, at: "" }, true); };
-                x.ontimeout = function () { finish({ answered: false, at: "" }, true); };
+                x.onerror = function () { finish({ answered: false, at: "", reason: "error" }, true); };
+                x.ontimeout = function () { finish({ answered: false, at: "", reason: "timeout" }, true); };
                 x.send();
-            } catch (e) { finish({ answered: false, at: "" }, true); }
+            } catch (e) { finish({ answered: false, at: "", reason: "throw" }, true); }
         });
     }
     function pairAskOverLocal() { return pairAskProbe().then(function (r) { return r.at; }); }
@@ -565,6 +575,7 @@
     /* v8.9.356: three numbers instead of a line in the Error Log on every cycle - how often the screen
        asks, how often the bridge does not answer, and how often it reaches for a shell, and why. */
     var shellByWhy = {};
+    var askLastReason = "";   /* v8.9.359: why the last probe ended the way it did */
     var pairAskN = 0, pairAskAt = 0, pairAskRate = 0, shellN = 0, shellAt = 0, shellRate = 0, shellWhy = "";
     var pairAskDownN = 0, pairAskDownAt = 0, pairAskDownRate = 0;
     function countAsk() {
@@ -1706,10 +1717,16 @@
 
     if (!global.IS_WEBOS) { try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {} }
 
+    /* v8.9.359: a copy, so a caller that reads the tally cannot change it. */
+    function copyWhy() {
+        var out = {};
+        for (var k in shellByWhy) if (Object.prototype.hasOwnProperty.call(shellByWhy, k)) out[k] = shellByWhy[k];
+        return out;
+    }
     /* v8.9.357: the counters the diagnosis row prints, readable so a test can prove they move. */
     function counters() {
         return { askRate: pairAskRate, askTotal: pairAskN, askDownRate: pairAskDownRate, askDownTotal: pairAskDownN,
-                 shellRate: shellRate, shellTotal: shellN, shellWhy: shellWhy, shellByWhy: shellByWhy };
+                 shellRate: shellRate, shellTotal: shellN, shellWhy: shellWhy, shellByWhy: copyWhy(), askLastReason: askLastReason };
     }
     APL.ezviz = { counters: counters, notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, unpairAll: unpairAll, testCard: testCard, recent: recent, recentText: recentText, settings: settings, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,

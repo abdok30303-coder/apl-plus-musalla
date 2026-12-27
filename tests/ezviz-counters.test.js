@@ -36,7 +36,8 @@ function load(opts) {
                 if (opts.throwOnSend) throw new Error("no transport");
                 self.status = opts.status || 200;
                 if (self.onload) {
-                    self.responseText = self.status === 200 ? JSON.stringify({ ok: true, at: "" }) : "<html>busy</html>";
+                    self.responseText = opts.body !== undefined ? opts.body
+                        : (self.status === 200 ? JSON.stringify({ ok: true, at: "" }) : "<html>busy</html>");
                     self.onload();
                 }
             };
@@ -50,7 +51,8 @@ function load(opts) {
                 pref: function (k) { return k === "ezvizOn" ? true : null; },
                 setPref: function () {},
                 exec: function (cmd) { execs.push(cmd); return Promise.resolve({ output: "" }); },
-                vetroPost: function () { return Promise.resolve({ status: 200 }); },
+                vetroPost: function () { return Promise.resolve({ status: 200, output: "" }); },
+                bridge: opts.bridge ? function () { return Promise.resolve({ body: JSON.stringify({ output: "" }) }); } : undefined,
                 noVetro: function () { return false; }
             }
         },
@@ -87,6 +89,41 @@ function tick(ms) { return new Promise(function (ok) { setTimeout(ok, ms || 60);
     await tick();
     var c3 = ok200.APL.ezviz.counters();
     check("a bridge that answers with no request is not a no-reply", c3.askDownTotal === 0, JSON.stringify(c3));
+
+    /* v8.9.359: a 200 whose body is not our JSON is "answered, no request", not a no-reply and not a
+       silent "answered" either - it carries its own reason. */
+    var unreadable = load({ status: 200, body: "<html>login</html>" });
+    try { unreadable.APL.ezviz.watch(); } catch (e) {}
+    await tick();
+    var c6 = unreadable.APL.ezviz.counters();
+    check("a 200 with an unreadable body is not counted as a no-reply", c6.askDownTotal === 0, JSON.stringify(c6));
+    check("and it says the body was unreadable, not that nothing was asked",
+        c6.askLastReason === "unreadable-body", String(c6.askLastReason));
+
+    /* v8.9.359: the bridge path and the direct channel are shell commands too */
+    var br = load({ status: 200, bridge: true });
+    try { br.APL.ezviz.diagnose(); } catch (e) {}
+    await tick(120);
+    var c7 = br.APL.ezviz.counters();
+    check("a bridge command is counted as a shell command",
+        (c7.shellByWhy || {})["bridge-run"] >= 1 || (c7.shellByWhy || {})["vetro-direct"] >= 1, JSON.stringify(c7.shellByWhy));
+
+    /* v8.9.359: the direct Vetro channel runs commands too, and it is counted */
+    var vd = load({ status: 200 });
+    try { vd.APL.ezviz.rootExec("echo hi", 500); } catch (e) {}
+    await tick(80);
+    var c10 = vd.APL.ezviz.counters();
+    check("a direct-channel command is counted as a shell command",
+        (c10.shellByWhy || {})["vetro-direct"] >= 1, JSON.stringify(c10.shellByWhy));
+
+    /* v8.9.359: the tally a reader gets is a copy */
+    var copy = load({ status: 200 });
+    try { copy.APL.ezviz.run("echo hi", 500); } catch (e) {}
+    await tick();
+    var c8 = copy.APL.ezviz.counters();
+    c8.shellByWhy["injected"] = 99;
+    var c9 = copy.APL.ezviz.counters();
+    check("a reader cannot change the tally it was given", (c9.shellByWhy || {}).injected === undefined, JSON.stringify(c9.shellByWhy));
 
     /* every shell command ezviz runs is counted, not only the ask-file read */
     var shell = load({ status: 200 });
