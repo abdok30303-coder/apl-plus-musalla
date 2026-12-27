@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EZVIZ to TV</string>
+    <string name="status_title">Camera alerts</string>
+    <string name="status_text">Sending camera alerts to the TV</string>
+    <string name="tv_addr_hint">TV address, e.g. 192.168.1.20</string>
+    <string name="phone_addr">Phone address: %1$s · the scan tries %2$s</string>
+    <string name="phone_unknown">Phone address: not known yet</string>
+    <string name="same_as_phone">That is the phone\'s address. Enter the TV\'s address.</string>
+    <string name="not_sent">Not sent</string>
+    <string name="search_again">Search again</string>
+    <string name="unknown">unknown</string>
+    <string name="failed_hints">The card did not reach the TV. Check, in this order:
+
+• The TV is on, the launcher is installed, and Camera notifications are switched on.
+• The TV is on the same Wi-Fi as this phone (phone: %1$s).
+• The router does not keep its devices apart: some routers have a setting that stops one device seeing another, and it has to be off.
+• The address above is the TV\'s, not the phone\'s.
+
+Ranges tried: %2$s</string>
+    <string name="samsung_found">Samsung TV found</string>
+    <string name="receiver_silent">The launcher\'s receiver is not answering on this TV.</string>
+    <string name="receiver_hint">On the TV: open the launcher, Settings \u2192 Camera notifications, switch it on, stay on that page about 20 seconds, then try again.</string>
+    <string name="tried_all">The phone looked for the TV in three ways: the launcher\'s own announcement on the network, a call to every screen that answers on this Wi-Fi, and a sweep of the addresses this Wi-Fi uses.</string>
+    <string name="pkg_hint">EZVIZ app (leave this as it is)</string>
+    <string name="why_not_paired">The phone is not paired with the TV yet. Pair it first.</string>
+    <string name="why_cut">The connection dropped before the TV answered. Try again.</string>
+    <string name="why_refused">The TV refused the request. Pair again.</string>
+    <string name="why_unreachable">The TV is not answering. Check that it is on and on the same Wi-Fi.</string>
+    <string name="why_generic">That did not go through. Try again in a moment.</string>
+    <string name="hint_short">Check that the TV is on, on the same Wi-Fi, and that Camera notifications is on in the launcher.</string>
+    <string name="no_tv_title">No TV found</string>
+    <string name="no_tv_short">The phone looked for the launcher on this Wi-Fi and found nothing. Check that the TV is on and on the same Wi-Fi, then search again.</string>
+    <string name="why_no_receiver">The TV is not receiving. Open the launcher on the TV \u2192 Settings \u2192 Camera notifications, switch it on, then press Start it.</string>
+    <string name="start_it">Start it</string>
+    <string name="last_no_picture">The notification had no picture.</string>
+    <string name="last_picture">Picture sent: %1$d KB</string>
+    <string name="numbers_on_screen">The numbers are on the TV screen. Pairing…</string>
+    <string name="numbers_no_answer">The TV did not answer. Check that it is on, on the same Wi-Fi, and that Camera notifications is on.</string>
+    <string name="numbers_old_tv">This TV build cannot be asked. Open Camera notifications &#8250; Pairing code on the TV, then type the numbers here.</string>
+    <string name="numbers_asking">Not paired — asking the screen for the numbers</string>
+    <string name="numbers_no_tv">No TV address yet. Press Find the TV first.</string>
+    <string name="numbers_paired">Paired. The numbers are spent and off the screen.</string>
+    <string name="numbers_paired_ask_failed">Paired with %1$s:%2$s, but the request for the numbers failed.</string>
+    <string name="numbers_already">Asked a moment ago — look at the TV screen.</string>
+    <string name="numbers_why_title">Why the TV did not answer</string>
+    <string name="paused_note">Paused — nothing is sent to the TV</string>
+</resources>

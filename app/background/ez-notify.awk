@@ -42,6 +42,9 @@ BEGIN {
     pkg = ENVIRON["EZ_PKG"]; if (pkg == "") pkg = "APLMusalla"
     appid = ENVIRON["EZ_APP"]; if (appid == "") appid = "APLMusalla.Home"
     label = ENVIRON["EZ_LABEL"]; if (label == "") label = "Salah Launcher"
+    # v8.9.358 experiment: vary notification key 1 while keeping the photo untouched.
+    k1 = ENVIRON["EZ_K1"]
+    if (k1 != "1" && k1 != "2") k1 = "0"
     svc = ENVIRON["EZ_DBUS"]; if (svc == "") svc = "org.tizen.data_provider_service"
 
     # ---- which SMACK label to send from ----
@@ -134,11 +137,11 @@ BEGIN {
     if (smode == "wav") sndpart = sprintf("57: <'%s'>, ", sraw)
     else if (smode == "flag0") sndpart = sprintf("57: <%d>, 58: <%d>, ", snd, vib)
     # "none": neither 57 nor 58 goes into the payload
-    printf "<{1: <0>, 2: <1>, 3: <-1>, 4: <0>, 5: <0>, 6: <'%s'>, 7: <'%s'>, " \
+    printf "<{1: <%s>, 2: <1>, 3: <-1>, 4: <0>, 5: <0>, 6: <'%s'>, 7: <'%s'>, " \
            "30: <'%s'>, 34: <'%s'>, 36: <-1>, 39: <-1>, 42: <-1>, 46: <%d>, 47: <%d>, 49: <17>, " \
            "53: <'%s'>, %s59: <0>, 60: <0>, 61: <0>, 62: <0>, " \
            "63: <%d>, 64: <%d>, 65: <0>, 66: <0>, 67: <1>, 68: <0>, 69: <0>, 70: <0>, 71: <5001>}>", \
-           pkg, appid, text, img, now, now, label, sndpart, hide, hide > gv
+           k1, pkg, appid, text, img, now, now, label, sndpart, hide, hide > gv
     close(gv)
     system("chmod 600 " gv " 2>/dev/null")
 
@@ -146,6 +149,7 @@ BEGIN {
     print "EZ_APP=" appid
     print "EZ_HIDE=" hide
     print "EZ_IMGMODE=" imode
+    print "EZ_K1=" k1
     print "EZ_SOUND=off"
     print "EZ_SOUND_FORCED=silent"
     print "EZ_SNDMODE=" smode (smode == "wav" ? " (" sraw ")" : "")

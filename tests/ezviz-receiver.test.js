@@ -23,6 +23,8 @@ var rcA = SRC.indexOf("/* #root-call-begin"), rcB = SRC.indexOf("/* #root-call-e
 assert.ok(rcA > 0 && rcB > rcA, "the root-call block is where the test expects it");
 var rootBlock = SRC.slice(rcA, rcB);
 var block = rootBlock + "\n" + SRC.slice(start, end);
+var probeHarness = { module: { exports: {} }, setTimeout: function (fn) { fn(); return 0; } };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "app", "bridge", "notification-layout-probe.js"), "utf8"), probeHarness);
 
 var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezrecv-"));
 block = block
@@ -31,21 +33,30 @@ block = block
     .replace(/var EZ_TOKENS = "[^"]+";/, 'var EZ_TOKENS = "' + dir + '/tokens.json";')
     .replace(/var EZ_TOKENS_OLD = "[^"]+";/, 'var EZ_TOKENS_OLD = "' + dir + '/tokens-old.json";')
     .replace(/var EZ_PAIR_REQ = "[^"]+";/, 'var EZ_PAIR_REQ = "' + dir + '/pair-request";')
-    .replace(/var EZ_IMG = "[^"]+";/, 'var EZ_IMG = "' + dir + '/cam.jpg";');
+    .replace(/var EZ_IMG = "[^"]+";/, 'var EZ_IMG = "' + dir + '/cam.jpg";')
+    .replace(/var EZ_LAYOUT_PROBE_IMG = "[^"]+";/, 'var EZ_LAYOUT_PROBE_IMG = "' + dir + '/layout-probe.jpg";');
 
-var posted = [];
+var posted = [], postedImages = [];
 var slowMs = 0;          /* how long the card takes on this screen (his: 20-30 s) */
 var failPost = false;    /* v8.9.336: the card fails, as it does when the viewer is gone */
 var ctx = {
     APL_EZ_IMG_EXTRA_MS: 50,     /* v8.9.335: the picture's cleanup timer, short enough to test */
     setTimeout: setTimeout,
     require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,
+    notificationLayoutProbe: probeHarness.module.exports,
     setInterval: setInterval, clearInterval: clearInterval, console: console,
     errorLog: [],
     noteBridgeError: function () {},
     packageRoots: function () { return ["/opt/usr/apps/APLMusalla"]; },
     forwardToVetro: function (method, p, body, timeout, cb) {
-        posted.push(JSON.parse(body).cmd);
+        var command = JSON.parse(body).cmd;
+        posted.push(command);
+        var pathMatch = /(?:^|\s)EZ_I=([^\s]+)/.exec(command);
+        if (pathMatch) {
+            var imagePath = Buffer.from(pathMatch[1], "base64").toString("utf8");
+            try { postedImages.push({ path: imagePath, bytes: fs.readFileSync(imagePath) }); }
+            catch (eImage) { postedImages.push({ path: imagePath, bytes: null }); }
+        } else postedImages.push({ path: "", bytes: null });
         function answer() { if (failPost) { cb(new Error("viewer gone"), 500, "EZ_DBUS_RC=1"); return; } cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\nEZ_TITLE_LEN=7\nEZ_MSG_LEN=9\nEZ_V=0\n"); }
         if (slowMs) setTimeout(answer, slowMs); else answer();
     }
@@ -75,6 +86,9 @@ function check(name, cond, detail) {
     if (cond) { pass++; console.log("PASS  " + name); }
     else { fail++; console.log("FAIL  " + name + (detail !== undefined ? "  ->  " + detail : "")); }
 }
+var rootRunner = fs.readFileSync(path.join(__dirname, "..", "app", "background", "ez-receiver-node.js"), "utf8");
+check("root mode injects the layout-probe helper into the lifted service block",
+    rootRunner.indexOf('notificationLayoutProbe: require("../bridge/notification-layout-probe")') >= 0);
 function post(p, body, headers) {
     return fetch("http://127.0.0.1:" + PORT + p, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, headers || {}), body: body })
         .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
@@ -385,11 +399,17 @@ function signed(token, body, ts, nonce) {
         enabled: true, port: PORT, hide: 1, cooldown: 0, image: true, code: code, codeExp: Date.now() + 60000
     });
     posted.length = 0;
-    var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
+    postedImages.length = 0;
+    var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64"), layoutProbe: true });
     var pic = await post("/notify", body6, signed(token, body6));
     check("a picture notification is accepted", pic.status === 200, pic.body);
     check("the picture is written whole for the viewer", fs.existsSync(path.join(dir, "cam.jpg")) && fs.statSync(path.join(dir, "cam.jpg")).size === jpeg.length, "size " + (fs.existsSync(path.join(dir, "cam.jpg")) ? fs.statSync(path.join(dir, "cam.jpg")).size : "missing") + "/" + jpeg.length);
-    check("the card points at that picture", (posted[0] || "").indexOf("EZ_I=" + Buffer.from(path.join(dir, "cam.jpg"), "utf8").toString("base64")) > 0, (posted[0] || "").slice(0, 200));
+    var keyValues = posted.map(function (cmd) { var m = /(?:^|\s)EZ_K1=([012])(?:\s|$)/.exec(cmd); return m ? m[1] : "missing"; });
+    var probePaths = postedImages.map(function (image) { return image.path; });
+    check("the service receiver posts exactly three probe cards", posted.length === 3, String(posted.length));
+    check("the service receiver actually passes K1=0,1,2 in order", keyValues.join(",") === "0,1,2", JSON.stringify(keyValues));
+    check("all three cards read the same byte-identical camera photo", postedImages.length === 3 && postedImages.every(function (image) { return image.bytes && image.bytes.equals(jpeg); }) && probePaths[0] !== path.join(dir, "cam.jpg") && probePaths.every(function (p) { return p === probePaths[0]; }), JSON.stringify({ paths: probePaths, lengths: postedImages.map(function (i) { return i.bytes ? i.bytes.length : 0; }) }));
+    check("the private probe copy is removed when all cards finish", !fs.existsSync(path.join(dir, "layout-probe.jpg")), "still exists");
     /* v8.9.335: the source picture is root's alone, and it does not stay in /tmp */
     var imgMode = (fs.statSync(path.join(dir, "cam.jpg")).mode & 0o777).toString(8);
     /* v8.9.349: 0600 is right after all - the card reads the copy ez-notify.awk makes in /tmp (0644 on

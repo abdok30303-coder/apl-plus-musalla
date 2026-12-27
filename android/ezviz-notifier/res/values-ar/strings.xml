@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">إشعارات كاميرا EZVIZ</string>
+    <string name="status_title">إشعارات الكاميرا</string>
+    <string name="status_text">بيبعت إشعارات الكاميرا للتلفزيون</string>
+    <string name="tv_addr_hint">عنوان التلفزيون، مثال 192.168.1.20</string>
+    <string name="phone_addr">عنوان الموبايل: %1$s · البحث بيجرب %2$s</string>
+    <string name="phone_unknown">عنوان الموبايل: لسه مش معروف</string>
+    <string name="same_as_phone">ده عنوان الموبايل، محتاج عنوان التلفزيون.</string>
+    <string name="not_sent">ماوصلش</string>
+    <string name="search_again">ابحث تاني</string>
+    <string name="unknown">غير معروف</string>
+    <string name="failed_hints">الإشعار ماوصلش للتلفزيون. اتأكد بالترتيب:
+
+• التلفزيون شغال، واللانشر متثبت، و«إشعارات الكاميرا» مفتوحة.
+• التلفزيون على نفس شبكة الموبايل (عنوان الموبايل: %1$s).
+• الراوتر مابيمنعش الأجهزة تشوف بعض: فيه راوترات فيها إعداد بيمنع جهاز يشوف جهاز تاني، ولازم يكون مقفول.
+• العنوان اللي فوق بتاع التلفزيون، مش بتاع الموبايل.
+
+النطاقات اللي اتفحصت: %2$s</string>
+    <string name="samsung_found">لقيت شاشة سامسونج</string>
+    <string name="receiver_silent">مستقبِل اللانشر مش بيرد على الشاشة دي.</string>
+    <string name="receiver_hint">على التلفزيون: افتح اللانشر، الإعدادات ← إشعارات الكاميرا، افتح المفتاح، واستنى على الصفحة دي ٢٠ ثانية، وبعدها جرّب تاني.</string>
+    <string name="tried_all">الموبايل دوّر على التلفزيون بثلاث طرق: إعلان اللانشر نفسه على الشبكة، ونداء لكل شاشة بترد على الواي فاي ده، ومسح للعناوين اللي الشبكة بتستخدمها.</string>
+    <string name="pkg_hint">تطبيق EZVIZ (سيبه زي ما هو)</string>
+    <string name="why_not_paired">الموبايل لسه مش مقترن بالتلفزيون. اقترن الأول.</string>
+    <string name="why_cut">الاتصال اتقطع قبل ما التلفزيون يرد. جرّب تاني.</string>
+    <string name="why_refused">التلفزيون رفض الطلب. اقترن تاني.</string>
+    <string name="why_unreachable">التلفزيون مش بيرد. اتأكد إنه شغال وعلى نفس الشبكة.</string>
+    <string name="why_generic">ما نجحش. جرّب تاني بعد لحظة.</string>
+    <string name="hint_short">اتأكد إن التلفزيون شغال وعلى نفس الشبكة، وإن «إشعارات الكاميرا» مفتوحة في اللانشر.</string>
+    <string name="no_tv_title">مالقيتش تلفزيون</string>
+    <string name="no_tv_short">الموبايل دوّر على اللانشر على الشبكة دي ومالقاش حاجة. اتأكد إن التلفزيون شغال وعلى نفس الشبكة، وبعدها ابحث تاني.</string>
+    <string name="why_no_receiver">التلفزيون مش شغّل الاستقبال. افتح اللانشر على التلفزيون ← الإعدادات ← إشعارات الكاميرا، افتح المفتاح، وبعدها اضغط «شغّله».</string>
+    <string name="start_it">شغّله</string>
+    <string name="last_no_picture">الإشعار مفيهوش صورة.</string>
+    <string name="last_picture">اتبعثت صورة %1$d ك.ب</string>
+    <string name="paused_note">متوقف — مفيش حاجة بتتبعت للتلفزيون</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher's receiver on the TV speaks plain HTTP on the home network, and the TV's
+     address is typed by the owner, so the host is not known when the app is built. Android's
+     domain rules match host names, not address ranges (192.168.0.0/16 cannot be named), so
+     cleartext is permitted for every host here. The app contacts nothing outside the home
+     network: the only host it ever reaches is the TV address the owner typed. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
