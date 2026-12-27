@@ -400,7 +400,7 @@ function signed(token, body, ts, nonce) {
     });
     posted.length = 0;
     postedImages.length = 0;
-    var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
+    var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64"), layoutProbe: true });
     var pic = await post("/notify", body6, signed(token, body6));
     check("a picture notification is accepted", pic.status === 200, pic.body);
     check("the picture is written whole for the viewer", fs.existsSync(path.join(dir, "cam.jpg")) && fs.statSync(path.join(dir, "cam.jpg")).size === jpeg.length, "size " + (fs.existsSync(path.join(dir, "cam.jpg")) ? fs.statSync(path.join(dir, "cam.jpg")).size : "missing") + "/" + jpeg.length);

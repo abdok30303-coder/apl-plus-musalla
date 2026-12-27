@@ -176,7 +176,7 @@ readyFor(/EZ_PAGE_OK/, 15000).then(async function () {
         // the picture, and the cooldown
         writeCfg({ cooldown: 0, image: true });
         var jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(200, 3)]);
-        var body2 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
+        var body2 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64"), layoutProbe: true });
         var n4 = crypto.randomBytes(8).toString("hex"), ts4 = String(Math.floor(Date.now() / 1000));
         var pic = await req("POST", "/notify", body2, { "Authorization": "Bearer " + token, "X-EZ-TS": ts4, "X-EZ-NONCE": n4, "X-EZ-SIG": signed(token, ts4, n4, body2) });
         check("a picture request is accepted", pic.status === 200, pic.body);

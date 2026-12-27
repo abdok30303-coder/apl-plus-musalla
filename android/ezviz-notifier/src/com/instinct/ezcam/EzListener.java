@@ -359,7 +359,20 @@ public class EzListener extends NotificationListenerService {
     private static int lastW = 0, lastH = 0;
     static String lastPicture() { return lastPic; }
 
-    private static String shrink(Bitmap src) {
+    /* v8.9.371: the cap is on what actually goes over the wire, not on the JPEG. The picture travels
+       base64 inside a JSON body that the bridge refuses above 1,500,000 bytes (service.js:1304, 413 at
+       :1568), and base64 is 4/3 of the file plus the rest of the JSON. A JPEG under the old 1,200,000
+       cap arrived as 1.6 MB and was answered 413 - the card then had no picture at all, which is the
+       "no picture" he reports. The ceiling is computed on the encoded body so a picture this passes
+       cannot be refused on arrival. */
+    private static final int BRIDGE_BODY_MAX = 1500000;
+    private static final int BODY_RESERVE = 60000;   /* camera, text, signature and JSON punctuation */
+    static boolean fitsBody(int jpegBytes) {
+        long b64 = 4L * ((jpegBytes + 2L) / 3L);
+        return b64 + BODY_RESERVE <= BRIDGE_BODY_MAX;
+    }
+
+    static String shrink(Bitmap src) {
         if (src == null) return "";
         int w = src.getWidth(), h = src.getHeight();
         if (w <= 0 || h <= 0) return "";
@@ -379,7 +392,7 @@ public class EzListener extends NotificationListenerService {
             for (int q = 92; q >= 40; q -= 6) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 scaled.compress(Bitmap.CompressFormat.JPEG, q, out);
-                if (out.size() <= 1200000) { lastW = tw; lastH = th; return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP); }
+                if (fitsBody(out.size())) { lastW = tw; lastH = th; return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP); }
             }
         }
         return "";
