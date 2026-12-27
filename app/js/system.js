@@ -1702,9 +1702,12 @@
         };
         g.up = g.connected === true || g.agentUid === 0;
         if (g.up) g.why = "";
-        else if (g.mode && g.mode !== "tv-integration") g.why = APL.t("app-only");
+        /* the agent falling off is a runtime failure with its own code, and it must be named before the
+           firmware verdict and before the mode: that is the one his screen showed and never printed. */
+        else if (g.failure === "agent-disconnected") g.why = APL.t("last failure: {code}", { code: g.failure });
         else if (g.unsupported) g.why = APL.t(g.failure === "vddebugTaskRefused" ? "this firmware refuses root" : "this screen cannot run the root agent");
         else if (g.failure) g.why = APL.t("last failure: {code}", { code: g.failure });
+        else if (g.mode && g.mode !== "tv-integration") g.why = APL.t("app-only");
         else g.why = APL.t("Vetro's root is not connected");
         /* The raw answer, short, in Vetro's own key names: what a screenshot of the health screen shows. */
         g.keys = "agent.connected=" + (g.connected === null ? "?" : String(g.connected)) +

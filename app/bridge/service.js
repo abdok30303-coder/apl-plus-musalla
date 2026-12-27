@@ -300,11 +300,30 @@ var heartbeatFailures = 0;
 var lastDaemonOkAt = 0, daemonState = "";
 var BRIDGE_VERSION = "8.7.7";      // v1.2.108 (was 1.2.107): must equal version.json (tools/make-bundle.py checks it)
 var startedAt = Date.now();
-var vetroUp = false, vetroLastOkAt = 0, vetroLastLatencyMs = 0, vetroFailStreak = 0, replyDrops = 0;
+var vetroUp = false, vetroLastOkAt = 0, vetroLastLatencyMs = 0, vetroFailStreak = 0, replyDrops = 0, lastRefusal = "";
 var portWatchTimer = null, portWatchTicks = 0;
 var recovery = { attempts: 0, lastAt: 0, target: "", windowStart: 0, windowCount: 0 };
 
 /* Every Vetro answer (or failure) updates one health record; /bridge-info and /__vetro-health report it. */
+/* #vetro-health-begin */
+/* v8.9.355: "Vetro answered" is not "Vetro works". A 5xx, or a status body that says its root agent is not
+   connected, is a failure exactly like a dead socket. Without this, a screen whose agent fell off looked
+   healthy to the bridge, the failure streak stayed at zero, and tryRecoverVetro never ran - his 8.9.354
+   screenshot: Vetro 0.7.9.45 answering with agent.connected=false and nothing ever restarting it. */
+function vetroAnswerFailed(status, text) {
+    if (status >= 500) return "status " + status;
+    try {
+        var s = JSON.parse(String(text || ""));
+        var agent = (s && s.agent) || {}, rooting = (s && s.rooting) || {};
+        if (agent.connected === false) return "agent-disconnected";
+        var f = rooting.failure && (rooting.failure.code || rooting.failure);
+        if (f) return String(f).slice(0, 40);
+        if (s && s.unsupported === true) return "unsupported";
+    } catch (e) {}
+    return "";
+}
+/* #vetro-health-end */
+
 function noteVetro(ok, latency) {
     if (ok) {
         var wasDown = vetroFailStreak >= 2;
@@ -566,7 +585,15 @@ function forwardToVetro(method, path, body, timeout, cb, vetroAuth) {
             }
             workingHost = host;
             lastErrors = {};
-            noteVetro(true, Date.now() - startMs);
+            /* A refused answer counts as a failure, so the streak and the recovery path see it. */
+            var refusedWhy = vetroAnswerFailed(status, text);
+            if (refusedWhy) {
+                lastRefusal = refusedWhy;
+                noteVetro(false);
+            } else {
+                lastRefusal = "";
+                noteVetro(true, Date.now() - startMs);
+            }
             /* Learn custom Vetro port if /status reports one */
             if (path === "/status" && text) {
                 try {
@@ -653,7 +680,7 @@ function handleMessage(data, reply, preferPlain) {
                 ms: Date.now() - t0,
                 reached: workingHost || "",
                 port: VETRO_PORT,
-                streak: vetroFailStreak,
+                streak: vetroFailStreak, refusal: lastRefusal,
                 error: errH ? String(errH.message || errH) : ""
             }), reply, preferPlain);
         });
@@ -976,6 +1003,9 @@ function tryRecoverVetro() {
             recovery.lastAt = Date.now();
             if (!ids.length) { recovery.target = "service not found"; return; }
             recovery.attempts++; recovery.windowCount++; recovery.target = ids[0];
+            /* v8.9.355: every attempt is written down, with the reason and the window's count, so a restart
+               loop would be visible in the log instead of guessed. The cap stays: 90 s apart, 8 per 30 min. */
+            try { noteBridgeError("vetro", "recovery: restarting " + ids[0] + " (attempt " + recovery.attempts + ", " + recovery.windowCount + "/8 this window, reason " + (lastRefusal || "no answer") + ")"); } catch (eRL) {}
             try { tizen.application.launch(ids[0], function () {}, function () {}); } catch (eL) {}
             /* v8.7.16: did it come back? look 4, 10 and 20 s after the restart instead of waiting for the next heartbeat */
             [4000, 10000, 20000].forEach(function (ms) {
