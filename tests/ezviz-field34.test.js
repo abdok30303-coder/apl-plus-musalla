@@ -36,7 +36,7 @@ fs.writeFileSync(path.join(binDir, "rm"), '#!/bin/sh\nkeep=""\nfor a in "$@"; do
 function captureCard(env2) {
     for (var attempt = 0; attempt < 3; attempt++) {
         try { fs.unlinkSync(gvPath); } catch (e0) {}
-        var out = cp.execFileSync("awk", ["-f", AWK], { env: Object.assign({}, env, env2, { PATH: binDir + ":" + process.env.PATH }), encoding: "utf8" });
+        var out = cp.execFileSync("awk", ["-f", AWK], { env: Object.assign({}, env, env2, { LC_ALL: "C", LANG: "C", PATH: binDir + ":" + process.env.PATH }), encoding: "utf8" });
         if (fs.existsSync(gvPath) && fs.statSync(gvPath).size > 0) return { gv: fs.readFileSync(gvPath, "utf8"), out: out };
     }
     return { gv: "", out: "" };

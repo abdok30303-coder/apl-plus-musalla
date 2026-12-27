@@ -1402,7 +1402,12 @@ function ezPost(title, message, iconPath, hide, done, sound, phoneMode, notifica
               " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_IMGMODE=" + imode + " EZ_K1=" + layoutKey1 + " EZ_DIR=$r " +
               (iconPath ? "EZ_I=" + Buffer.from(String(iconPath), "utf8").toString("base64") + " " : "");
     var cmd = "for r in " + roots.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
-              env + "awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
+              /* v8.9.372: LC_ALL=C. The card bundle is binary and the script writes its bytes with
+                 printf "%c", which under a UTF-8 locale emits a multi-byte character for anything above
+                 127 - the length fields then shift and the whole bundle is malformed. That is the
+                 ERR_OUT_OF_RANGE the release workflow hit on a runner whose locale is C.UTF-8, and on
+                 a TV with a UTF-8 locale it would be a card that does not parse. */
+              env + "LC_ALL=C awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
     rootExec(cmd, ROOT_TIMEOUT_MS, function (err, status, text) {
         var out = String(text || "");
         var m = /EZ_ID=(\d+)/.exec(out);

@@ -54,7 +54,7 @@ function sandboxSeq(steps) {
 
 function run(dir, env) {
     return execFileSync("awk", ["-f", AWK], {
-        env: Object.assign({}, process.env, { PATH: path.join(dir, "bin") + ":" + process.env.PATH }, env),
+        env: Object.assign({}, process.env, { LC_ALL: "C", PATH: path.join(dir, "bin") + ":" + process.env.PATH }, env),
         encoding: "utf8"
     });
 }
