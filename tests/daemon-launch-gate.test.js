@@ -37,6 +37,7 @@ var read = fn(daemon, "foreground_app_read");
 var cooled = fn(daemon, "launch_cooled");
 var note = fn(daemon, "launch_note");
 var verdictFn = fn(daemon, "fg_verdict");
+var aliveFn = fn(daemon, "alive");
 check("the launch gate is marked for this test", !!gate);
 check("the remap loop is marked for this test", !!loop);
 check("its helpers are all there", !!hdmi && !!read && !!cooled && !!note);
@@ -54,7 +55,7 @@ var runner = [
     'guard_event() { LOG="$LOG|$1"; }',
     'RUNDIR="$TMPDIR_TEST"',
     'DATADIR="$TMPDIR_TEST"',
-    read, hdmi, cooled, note, verdictFn || "", gate,
+    read, hdmi, cooled, note, aliveFn || "", verdictFn || "", gate,
     'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
     'echo "LOG=$LOG"'
 ].join("\n") + "\n";
@@ -119,10 +120,10 @@ check("another app is not held by the launcher cooldown", r.rc === 0, JSON.strin
    launching the same app twice */
 r = run({ vc: "other", target: "APLMusalla.Home", why: "foreground-transition", fresh: true });
 check("a live lock makes the second path back off", r.rc === 0, JSON.stringify(r));
-fs.writeFileSync(path.join(dir, "launch.lock"), String(Math.floor(Date.now() / 1000)) + "\n");
+fs.writeFileSync(path.join(dir, "launch.lock"), process.pid + "-1-1-1:" + Math.floor(Date.now() / 1000) + "\n");
 r = run({ vc: "other", target: "APLMusalla.Home", why: "remap" });
-check("with the lock held the gate refuses with why=busy", r.rc === 1 && /why=busy/.test(r.log), JSON.stringify(r));
-fs.unlinkSync(path.join(dir, "launch.lock"));
+check("with the lock held by a live attempt the gate refuses with why=busy", r.rc === 1 && /why=busy/.test(r.log), JSON.stringify(r));
+try { fs.unlinkSync(path.join(dir, "launch.lock")); } catch (e) {}
 
 /* a stale lock is broken, and an age that cannot be read recovers after a bounded wait - a file left by a
    killed process must never stop a button press for good */
@@ -202,8 +203,8 @@ var hook = [
     'LOG=""',
     'guard_event() { LOG="$LOG|$1"; case "$1" in launch\\ by=*)',
     '  if [ ! -f "$TMPDIR_TEST/took" ]; then printf "%s\n" "$$:0" > "$TMPDIR_TEST/launch.lock"; : > "$TMPDIR_TEST/took"; fi ;; esac; }',
-    'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
-    read, hdmi, cooled, note, verdictFn || "", gate,
+    'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"', 'gate_launch() { printf "LAUNCH %s kill=%s\\n" "$1" "$2" >> "$TMPDIR_TEST/launch.log"; }',
+    read, hdmi, cooled, note, aliveFn || "", verdictFn || "", gate,
     'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
     'echo "LOG=$LOG"', 'echo "LEFT=$(cat "$TMPDIR_TEST/launch.lock" 2>/dev/null)"'
 ].join("\n") + "\n";
@@ -226,8 +227,8 @@ fs.chmodSync(path.join(sdir, "cat"), 493);
 fs.writeFileSync(path.join(sdir, "swap"), "");
 var back = [
     '#!/bin/sh', 'LOG=""', 'guard_event() { LOG="$LOG|$1"; }',
-    'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
-    read, hdmi, cooled, note, gate,
+    'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"', 'gate_launch() { printf "LAUNCH %s kill=%s\\n" "$1" "$2" >> "$TMPDIR_TEST/launch.log"; }',
+    read, hdmi, cooled, note, aliveFn || "", gate,
     'launch_gate "$GATE_TARGET" "$GATE_WHY"; echo "RC=$?"',
     'echo "LOG=$LOG"'
 ].join("\n") + "\n";
@@ -254,8 +255,8 @@ if (verdictFn) {
         fs.chmodSync(path.join(d, "vconftool"), 493);
         var r2 = [
             '#!/bin/sh', 'LOG=""', 'guard_event() { LOG="$LOG|$1"; }',
-            'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
-            read, hdmi, cooled, note, verdictFn, gate,
+            'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"', 'gate_launch() { printf "LAUNCH %s kill=%s\\n" "$1" "$2" >> "$TMPDIR_TEST/launch.log"; }',
+            read, hdmi, cooled, note, aliveFn || "", verdictFn, gate,
             'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
             'echo "LOG=$LOG"'
         ].join("\n") + "\n";
@@ -299,11 +300,11 @@ if (haveGate && loop) {
     var rrun = [
         '#!/bin/sh',
         'guard_event() { printf "%s\n" "$1" >> "' + rdir + '/events.log"; }',
-        'RUNDIR="' + rdir + '"', 'DATADIR="' + rdir + '"',
+        'RUNDIR="' + rdir + '"', 'DATADIR="' + rdir + '"', 'gate_launch() { printf "LAUNCH %s kill=%s\\n" "$1" "$2" >> "' + rdir + '/launch.log"; }',
         'REMAPTABLE="' + rdir + '/remap-table.tsv"', 'REMAPPID="' + rdir + '/remap.pid"', 'REMAPLOCK="' + rdir + '/remap.lock"',
         'log_msg() { printf "LOG %s\n" "$1" >> "' + rdir + '/events.log"; }', 'protect_oom() { :; }', 'oom_child() { "$@"; }',
         'app_uninstalled() { return 1; }',
-        read, hdmi, cooled, note, verdictFn || "", gate, loop,
+        read, hdmi, cooled, note, aliveFn || "", verdictFn || "", gate, loop,
         'remap_loop'
     ].join("\n") + "\n";
     fs.writeFileSync(path.join(rdir, "run.sh"), rrun);
@@ -324,8 +325,8 @@ fs.chmodSync(path.join(edir, "rm"), 493);
 fs.writeFileSync(path.join(edir, "launch.lock"), "old-1:" + (Math.floor(Date.now() / 1000) - 30) + "\n");
 var erun = [
     '#!/bin/sh', 'LOG=""', 'guard_event() { LOG="$LOG|$1"; }',
-    'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
-    read, hdmi, cooled, note, verdictFn || "", gate,
+    'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"', 'gate_launch() { printf "LAUNCH %s kill=%s\\n" "$1" "$2" >> "$TMPDIR_TEST/launch.log"; }',
+    read, hdmi, cooled, note, aliveFn || "", verdictFn || "", gate,
     'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
     'echo "LOG=$LOG"', 'echo "LEFT=$(cat "$TMPDIR_TEST/launch.lock" 2>/dev/null)"'
 ].join("\n") + "\n";
@@ -355,8 +356,8 @@ if (verdictFn) {
     fs.chmodSync(path.join(d3, "vconftool"), 493);
     var rrun2 = [
         '#!/bin/sh', 'LOG=""', 'guard_event() { LOG="$LOG|$1"; }',
-        'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
-        read, hdmi, cooled, note, verdictFn, gate,
+        'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"', 'gate_launch() { printf "LAUNCH %s kill=%s\\n" "$1" "$2" >> "$TMPDIR_TEST/launch.log"; }',
+        read, hdmi, cooled, note, aliveFn || "", verdictFn, gate,
         'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
         'echo "LOG=$LOG"'
     ].join("\n") + "\n";
@@ -383,11 +384,54 @@ if (verdictFn) {
     check("inside the window it is still refused as a retry", inside.rc === 1 && /why=retry/.test(inside.log), JSON.stringify(inside));
 }
 
+
+/* v8.9.363: the lock is held across the launch itself. Two real attempts, started in parallel from two
+   shells, the first slow past the five second stale threshold and the second taking a different target:
+   exactly one launch, and the second refuses with a reason. Before the launch moved inside the lock the
+   first attempt released it before it started the app, so both of them launched. */
+if (verdictFn && aliveFn) {
+    var pdir = fs.mkdtempSync(path.join(os.tmpdir(), "apl-parallel-"));
+    fs.writeFileSync(path.join(pdir, "vconftool"), '#!/bin/sh\necho "org.tizen.youtube"\n');
+    fs.chmodSync(path.join(pdir, "vconftool"), 493);
+    function attemptScript(name, target, slow) {
+        var lines = [
+            '#!/bin/sh',
+            'LOG=""',
+            'guard_event() { LOG="$LOG|$1"; printf "%s\n" "$1" >> "$TMPDIR_TEST/events.log"; }',
+            'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
+            read, hdmi, cooled, note, aliveFn, verdictFn, gate,
+            /* the stub comes after the gate text: the gate defines the real gate_launch, and this is the
+               harness replacing it so a launch is recorded instead of started */
+            slow ? 'gate_launch() { sleep 6; printf "LAUNCH %s\n" "$1" >> "$TMPDIR_TEST/launch.log"; }'
+                 : 'gate_launch() { printf "LAUNCH %s\n" "$1" >> "$TMPDIR_TEST/launch.log"; }',
+            'launch_gate "$1" remap "org.tizen.youtube"',
+            'echo "RC=$?"'
+        ];
+        fs.writeFileSync(path.join(pdir, name), lines.join("\n") + "\n");
+    }
+    attemptScript("runA.sh", "APLMusalla.Home", true);
+    attemptScript("runB.sh", "org.tizen.netflix", false);
+    fs.writeFileSync(path.join(pdir, "drive.sh"),
+        '#!/bin/sh\nsh "$TMPDIR_TEST/runA.sh" APLMusalla.Home &\npa=$!\nsleep 1\n' +
+        'sh "$TMPDIR_TEST/runB.sh" org.tizen.netflix\nwait $pa\necho DRIVE_DONE\n');
+    cp.execFileSync("sh", [path.join(pdir, "drive.sh")], {
+        env: Object.assign({}, process.env, { VC: "other", TMPDIR_TEST: pdir, PATH: pdir + ":" + process.env.PATH }),
+        encoding: "utf8", timeout: 40000 });
+    var launches = fs.existsSync(path.join(pdir, "launch.log")) ? fs.readFileSync(path.join(pdir, "launch.log"), "utf8") : "";
+    var events = fs.existsSync(path.join(pdir, "events.log")) ? fs.readFileSync(path.join(pdir, "events.log"), "utf8") : "";
+    check("a slow attempt past the stale threshold is not replaced: exactly one launch",
+        (launches.match(/^LAUNCH /gm) || []).length === 1, JSON.stringify(launches));
+    check("and the second attempt refuses with a reason instead of launching",
+        /launch refused by=remap target=org\.tizen\.netflix why=busy/.test(events), JSON.stringify(events));
+}
+
 }
 
 /* ---- static: no ungated app_launcher -s left in the daemon ---- */
 var lines = daemon.split("\n");
 var ungated = [];
+var gateStart = lines.findIndex(function (l) { return l.indexOf("# #launch-gate-begin") >= 0; });
+var gateEnd = lines.findIndex(function (l) { return l.indexOf("# #launch-gate-end") >= 0; });
 var guardStart = lines.findIndex(function (l) { return l.indexOf("# #guard-launcher-begin") >= 0; });
 var guardEnd = lines.findIndex(function (l) { return l.indexOf("# #guard-launcher-end") >= 0; });
 lines.forEach(function (line, i) {
@@ -397,6 +441,7 @@ lines.forEach(function (line, i) {
     if (guardStart >= 0 && guardEnd > guardStart && i > guardStart && i < guardEnd) return;  /* the guard's own start */
     var back = lines.slice(Math.max(0, i - 6), i).join("\n");
     if (/launch_gate\s+"?\$/.test(back)) return;
+    if (gateStart >= 0 && gateEnd > gateStart && i > gateStart && i < gateEnd) return;   /* the gate's own gate_launch */
     ungated.push((i + 1) + ": " + line.trim().slice(0, 70));
 });
 check("every app_launcher -s is gated, the guard's own start, or the bridge", ungated.length === 0, ungated.join(" | "));
@@ -412,10 +457,10 @@ if (haveGate && loop) {
     fs.chmodSync(path.join(ldir, "vconftool"), 493);
     var lrun = [
         '#!/bin/sh',
-        'guard_event() { printf "%s\\n" "$1" >> "$TMPDIR_TEST/events.log"; }', 'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
+        'guard_event() { printf "%s\\n" "$1" >> "$TMPDIR_TEST/events.log"; }', 'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"', 'gate_launch() { printf "LAUNCH %s kill=%s\\n" "$1" "$2" >> "$TMPDIR_TEST/launch.log"; }',
         'REMAPTABLE="$TMPDIR_TEST/remap-table.tsv"', 'REMAPPID="$TMPDIR_TEST/remap.pid"', 'REMAPLOCK="$TMPDIR_TEST/remap.lock"',
         'log_msg() { printf "LOG %s\\n" "$1" >> "$TMPDIR_TEST/events.log"; }', 'protect_oom() { :; }', 'oom_child() { "$@"; }', 'app_uninstalled() { return 1; }',
-        read, hdmi, cooled, note, verdictFn || "", gate, loop,
+        read, hdmi, cooled, note, aliveFn || "", verdictFn || "", gate, loop,
         'remap_loop'
     ].join("\n") + "\n";
     fs.writeFileSync(path.join(ldir, "run.sh"), lrun);
@@ -437,11 +482,11 @@ if (haveGate && loop) {
     var run2 = [
         '#!/bin/sh',
         'guard_event() { printf "%s\\n" "$1" >> "' + ldir2 + '/events.log"; }',
-        'RUNDIR="' + ldir2 + '"', 'DATADIR="' + ldir2 + '"',
+        'RUNDIR="' + ldir2 + '"', 'DATADIR="' + ldir2 + '"', 'gate_launch() { printf "LAUNCH %s kill=%s\\n" "$1" "$2" >> "' + ldir2 + '/launch.log"; }',
         'REMAPTABLE="' + ldir2 + '/remap-table.tsv"', 'REMAPPID="' + ldir2 + '/remap.pid"', 'REMAPLOCK="' + ldir2 + '/remap.lock"',
         'log_msg() { printf "LOG %s\\n" "$1" >> "' + ldir2 + '/events.log"; }', 'protect_oom() { :; }', 'oom_child() { "$@"; }',
         'app_uninstalled() { return 1; }',
-        read, hdmi, cooled, note, verdictFn || "", gate, loop,
+        read, hdmi, cooled, note, aliveFn || "", verdictFn || "", gate, loop,
         'remap_loop'
     ].join("\n") + "\n";
     fs.writeFileSync(path.join(ldir2, "run.sh"), run2);

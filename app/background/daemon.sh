@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.27"   # v8.9.362: the gate refuses an unreadable foreground like the guard does
+DAEMON_VER="4.28"   # v8.9.363: the gate holds the lock across the launch itself
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -493,6 +493,18 @@ launch_token() {
     case "$ltnow" in ''|*[!0-9]*) ltnow=0 ;; esac
     printf '%s-%s-%s-%s\n' "$$" "$ltnow" "$ltup" "$lseq"
 }
+# v8.9.363: the launch itself happens here, with the lock still held. The lock used to be released before
+# the caller ran app_launcher, so it serialised decisions, not launches: an attempt that stalled past the
+# stale threshold could be replaced and both would launch. Nothing starts an app now until this returns,
+# and the lock is released after it.
+gate_launch() {
+    gl_target="$1"
+    gl_kill="$2"
+    if [ -n "$gl_kill" ]; then
+        ( oom_child /usr/bin/app_launcher -k "$gl_kill" ) >/dev/null 2>&1 || true
+    fi
+    ( oom_child /usr/bin/app_launcher -s "$gl_target" ) >/dev/null 2>&1 || true
+}
 # the lock is released only when its whole value is this attempt's token: a pid prefix is not enough,
 # because the attempt that broke a stale lock and took it again has the same pid as the one it replaced.
 launch_unlock() {
@@ -546,8 +558,20 @@ launch_gate() {
                 lts=0
                 ;;
         esac
+        # v8.9.363: a lock is broken only when the attempt that wrote it is gone. Age alone is not
+        # evidence: an attempt is alive for as long as its launch takes, and the launch now happens
+        # inside the lock, so a slow one must not be replaced - the second attempt backs off instead.
+        lowner=${lheld%%-*}
+        case "$lowner" in ''|*[!0-9]*) lowner="" ;; esac
+        # a live owner holds it, but not for ever: a process that died and was never reaped still answers
+        # kill -0, so an hour-long lock is treated as dead whatever the pid says.
+        lage0=$(( lnow - lts ))
+        if [ -n "$lowner" ] && alive "$lowner" && { [ "$lts" = "0" ] || [ "$lage0" -lt 60 ] || [ "$lage0" -lt 0 ]; }; then
+            launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
+            return 1
+        fi
         lage=$(( lnow - lts ))
-        if [ "$lts" != "0" ] && [ "$lage" -lt 5 ] && [ "$lage" -ge 0 ]; then
+        if [ -z "$lowner" ] && [ "$lts" != "0" ] && [ "$lage" -lt 5 ] && [ "$lage" -ge 0 ]; then
             launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
             return 1
         fi
@@ -630,6 +654,9 @@ launch_gate() {
     # the lock's five seconds must not be startable a second time by the other path.
     printf '%s|%s\n' "$rkey" "$rnow" > "$DATADIR/launch.retry" 2>/dev/null
     guard_event "launch by=$lwhy target=$ltarget fg=$lfg verdict=$lverdict retry=$lretry"
+    # v8.9.363: the app is started here, under the lock, and the lock is released only after the start
+    # returns. The caller no longer launches; it only logs and does its own follow-up.
+    gate_launch "$ltarget" "$lexpect"
     launch_unlock "$lval"
     return 0
 }
@@ -667,9 +694,6 @@ remap_loop() {
                 if [ -n "$target" ] && [ "$target" != "none" ] && [ "$target" != "$fg" ]; then
                     if launch_gate "$target" remap "$fg"; then
                         log_msg "remap intercepted $fg -> launching $target"
-                        pkg=$(awk -v app="$fg" '$1 != "" && $1 == app { print $1; exit }' "$REMAPTABLE" 2>/dev/null)
-                        [ -n "$pkg" ] && ( oom_child /usr/bin/app_launcher -k "$pkg" ) >/dev/null 2>&1 || true
-                        ( oom_child /usr/bin/app_launcher -s "$target" ) >/dev/null 2>&1 || true
                         case "$target" in APLMusalla|APLMusalla.Home) launch_note ;; esac
                         sleep 1
                         last_fg=""
@@ -1205,8 +1229,6 @@ check_foreground_transition() {
             if [ -n "$target_app" ] && [ "$target_app" != "none" ]; then
                 if launch_gate "$target_app" foreground-transition "$fg_part"; then
                     log_msg "foreground transition: intercepted $fg_part -> launching $target_app"
-                    /usr/bin/app_launcher -k "$fg_part" >/dev/null 2>&1 || true
-                    /usr/bin/app_launcher -s "$target_app" >/dev/null 2>&1 || true
                     case "$target_app" in APLMusalla|APLMusalla.Home) launch_note ;; esac
                     return 0
                 fi
