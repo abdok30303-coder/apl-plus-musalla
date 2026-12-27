@@ -37375,6 +37375,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.359:  تشخيص الاقتران بقى بيفرّق تلات حالات بوضوح: طلب موجود، الجسر رد ومفيش طلب، ومفيش رد — والرد ٢٠٠ بجسم مش JSON بقى «رد ومفيش طلب» بسببه (unreadable-body) بدل ما يتلخبط مع «مفيش رد»؛ وعدّاد أوامر الشل بقى يعدّ أوامر الجسر والقناة المباشرة كمان مش run() بس؛ والعدّاد اللي بيتقرا من بره بقى نسخة مش المرجع نفسه.",
                 "✔ 8.9.357:  حلقة الاقتران بقت تتبع مفتاح الكاميرا والتطبيق مفتوح: قفله ثم فتحه مابيسيبش الحلقة ميتة لحد إعادة التحميل — حلقة الـ10 ثواني بتعيد تسليح الحلقة، والتيك اللي يلاقي الكاميرا مقفولة بيوقفها ويصفّر حالتها؛ وتست جديد بيغطي الاتجاهين من غير إعادة تحميل.",
                 "✔ 8.9.356:  الوميض: حارس اللانشر بقى يكتب في كل باس إذا كان اللانشر هو اللي في المقدمة والعملية عايشة، ومايطلقش اللانشر بعد الموت إلا لو كان ١ — و«مش في المقدمة» و«مفيش دليل» بقوا سطرين مختلفين بدل ما يتخلطوا؛ ومفيش إطلاق قبل ١٢٠ ثانية من الإطلاق اللي قبله؛ والقراءة التانية قبل أي إطلاق بتيجي من كل المفاتيح كشرط وقف (مصدر أو تطبيق تاني = مفيش إطلاق) مش من المفتاح الأول تاني. وفحص الاقتران: مفيش أمر شل دوري خالص — القراءة جوه نافذة الاقتران كل ٢ ثانية (أول واحدة فورًا)، و١٠ ثواني والكاميرا شغالة، وصفر وهي مقفولة؛ و«الجسر رد ومفيش طلب» بقى حالة مختلفة عن «مفيش رد» (ورد بجسم مش JSON مش «رد»)، وضغطة الإعدادات بس هي اللي بتقرا ملف الطلب. والتشخيص بقى يعرض عدّاد الاقتران وأوامر الشل في الدقيقة، وسطر الـtear بقى يسمّي آخر مهمة عملت شغل حقيقي بدل آخر مهمة اتنادت.",
                 "✔ 8.9.355:  الڤيترو بقى يعتبر «ردّه برفض» فشل زيّ السوكيت المقفول: رد ٥٠٠ أو رد بيقول إن الوكيل (root agent) مش متصل بقى بيكمّل عدّاد الفشل فإعادة التشغيل التلقائية بتحصل فعلًا، وكل محاولة إعادة تشغيل بتتكتب في السجل بسببها وعددها؛ وشاشة الحالة بقت تقول «القراءة المباشرة: الڤيترو رد — الوكيل مش متصل (الكود)» بدل «فشلت». وكمان: كود الاقتران بيظهر فور توليده ولو الحفظ فشل بيفضل الرقم على الشاشة مع تحذير وسبب وزرار «Try saving again» بنفس الرقم؛ وكارت الاختبار بيمشي على الشكل كمان (9:16 ثم 1:1 ثم 16:9) والشكل مكتوب على الصورة.",
@@ -37642,6 +37643,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.359:  the pairing diagnosis tells three states apart - a request, an answered bridge with no request, and no answer - and a 200 whose body is not our JSON is now \"answered, no request\" with its own reason (unreadable-body) instead of blurring into \"no answer\"; the shell counter now counts the bridge and the direct channel too, not only run(); and the counters a reader gets are a copy, not the live tally.",
                 "✔ 8.9.357:  the pairing loop follows the camera switch while the launcher stays open: off then on no longer leaves the loop dead until a reload - the ten-second cycle re-arms it, and a tick that finds the camera off stops it and clears its state; a new test covers both directions without a reload.",
                 "✔ 8.9.356:  the flicker: the launcher guard now writes, on every pass, whether the launcher was the one in front while the process was alive, and it does not start it after a death unless that was 1 - with 'not in front' and 'no evidence' as two different lines instead of one; no start within 120 seconds of the previous one; and the second read before any start comes from every key as a stop condition (a source or another app means no start), not from the first key again. The pairing check: no periodic shell command at all - the read runs inside the pairing window every 2 seconds (the first one at once), every 10 seconds with the camera on, and not at all with it off; 'the bridge answered and there is no ask' is now a different case from 'no answer' (an answer whose body is not JSON is not an answer), and only the Settings press reads the ask file. The diagnosis shows the ask counter and the shell commands per minute, and the tear line names the last job that did real work instead of the last job that ran.",
                 "✔ 8.9.355:  Vetro answering with a refusal now counts as a failure the way a dead socket does: a 5xx, or a body that says its root agent is not connected, keeps the failure streak moving so the automatic restart actually runs, and every attempt is logged with its reason and count; the state screen says \"Direct read: Vetro answered - the root agent is not connected (code)\" instead of \"failed\". Also: the pairing code is shown the moment it exists, and when saving fails the numbers stay on the screen with a warning, the reason, and a \"Try saving again\" button that reuses the same code; and the test card steps through the shape as well (9:16, then 1:1, then 16:9) with the shape written on the picture.",
@@ -45224,6 +45226,7 @@ window.APL_DEVICES = [
         /* v8.9.337: the same 90 s as every other full root command. The 8 s default lost the race against a
            root that answers in ~25 s and reported an empty answer for a command that had in fact run. */
         var wait = timeoutMs || 90000;
+        countShell("bridge-run");   /* v8.9.359: this is a shell command as much as run() is */
         var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), wait);
         var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, wait); });
         return Promise.race([call, stop]).then(function (r) {
@@ -45261,6 +45264,7 @@ window.APL_DEVICES = [
 
     function rawVetro(cmd, ms) {
         if (!sys.vetroPost) return Promise.resolve({ out: "", raw: "", err: "no direct channel" });
+        countShell("vetro-direct");   /* v8.9.359: the direct channel runs a command too */
         var call = sys.vetroPost("/exec", { cmd: cmd });
         var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, ms || 15000); });
         return Promise.race([call, stop]).then(function (r) {
@@ -45579,6 +45583,7 @@ window.APL_DEVICES = [
             function finish(v, down) {
                 if (settled) return;
                 settled = true;
+                askLastReason = String((v && v.reason) || (down ? "down" : "ask"));
                 if (down) { try { countAskDown(); } catch (e) {} }
                 done(v);
             }
@@ -45587,19 +45592,26 @@ window.APL_DEVICES = [
                 x.open("GET", "http://127.0.0.1:" + localPort() + "/pair-ask", true);
                 x.timeout = 4000;
                 x.onload = function () {
-                    /* An error answer with a body that is not JSON is not "answered with no ask": it is
-                       no answer at all, and it must not be read as one. */
                     /* v8.9.357: a bridge that answers 500 every time is a bridge that is not replying, and
                        the diagnosis has to say so - this branch used to leave the counter at zero. */
-                    if (x.status !== 200) { finish({ answered: false, at: "" }, true); return; }
-                    var at = "";
-                    try { at = String(JSON.parse(x.responseText).at || ""); } catch (e) { at = ""; }
-                    finish({ answered: true, at: /^\d{10,}$/.test(at) ? at : "" });
+                    if (x.status !== 200) { finish({ answered: false, at: "", reason: "http-" + x.status }, true); return; }
+                    /* v8.9.359: a 200 whose body is not our JSON is "answered, no request" - the bridge
+                       is there and said something we cannot read as an ask, which is a different fact
+                       from "the bridge is not replying". It gets its own reason so the screen can say so. */
+                    var at = "", parsed = null;
+                    try { parsed = JSON.parse(x.responseText); } catch (e) { parsed = null; }
+                    if (!parsed || typeof parsed !== "object") {
+                        finish({ answered: true, at: "", reason: "unreadable-body" });
+                        return;
+                    }
+                    at = String(parsed.at || "");
+                    if (!/^\d{10,}$/.test(at)) { finish({ answered: true, at: "", reason: "no-request" }); return; }
+                    finish({ answered: true, at: at, reason: "ask" });
                 };
-                x.onerror = function () { finish({ answered: false, at: "" }, true); };
-                x.ontimeout = function () { finish({ answered: false, at: "" }, true); };
+                x.onerror = function () { finish({ answered: false, at: "", reason: "error" }, true); };
+                x.ontimeout = function () { finish({ answered: false, at: "", reason: "timeout" }, true); };
                 x.send();
-            } catch (e) { finish({ answered: false, at: "" }, true); }
+            } catch (e) { finish({ answered: false, at: "", reason: "throw" }, true); }
         });
     }
     function pairAskOverLocal() { return pairAskProbe().then(function (r) { return r.at; }); }
@@ -45649,6 +45661,7 @@ window.APL_DEVICES = [
     /* v8.9.356: three numbers instead of a line in the Error Log on every cycle - how often the screen
        asks, how often the bridge does not answer, and how often it reaches for a shell, and why. */
     var shellByWhy = {};
+    var askLastReason = "";   /* v8.9.359: why the last probe ended the way it did */
     var pairAskN = 0, pairAskAt = 0, pairAskRate = 0, shellN = 0, shellAt = 0, shellRate = 0, shellWhy = "";
     var pairAskDownN = 0, pairAskDownAt = 0, pairAskDownRate = 0;
     function countAsk() {
@@ -46787,10 +46800,16 @@ window.APL_DEVICES = [
 
     try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {}
 
+    /* v8.9.359: a copy, so a caller that reads the tally cannot change it. */
+    function copyWhy() {
+        var out = {};
+        for (var k in shellByWhy) if (Object.prototype.hasOwnProperty.call(shellByWhy, k)) out[k] = shellByWhy[k];
+        return out;
+    }
     /* v8.9.357: the counters the diagnosis row prints, readable so a test can prove they move. */
     function counters() {
         return { askRate: pairAskRate, askTotal: pairAskN, askDownRate: pairAskDownRate, askDownTotal: pairAskDownN,
-                 shellRate: shellRate, shellTotal: shellN, shellWhy: shellWhy, shellByWhy: shellByWhy };
+                 shellRate: shellRate, shellTotal: shellN, shellWhy: shellWhy, shellByWhy: copyWhy(), askLastReason: askLastReason };
     }
     APL.ezviz = { counters: counters, notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, unpairAll: unpairAll, testCard: testCard, recent: recent, recentText: recentText, settings: settings, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
