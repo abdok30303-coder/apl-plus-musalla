@@ -163,10 +163,16 @@
         if (typeof sys.bridge === "function" && !(sys.noVetro && sys.noVetro())) {
             jobs.push(sys.bridge("GET", "/bridge-info", "", 6000).then(function (r) {
                 var i = JSON.parse(r.body), out = [];
-                out.push(line(OK, "\u0627\u0644\u062C\u0633\u0631", i.bridgeVersion || "?"));
+                /* v8.9.335: answering is not the same as being up - the line carries the uptime it was
+                   measured with, and a bridge that reports none is a warning, not a green tick. */
+                out.push(i.uptimeMs > 0 ? line(OK, "\u0627\u0644\u062C\u0633\u0631", (i.bridgeVersion || "?") + " \u00B7 " + Math.round(i.uptimeMs / 60000) + " \u062F")
+                                        : line(WARN, "\u0627\u0644\u062C\u0633\u0631", "\u0645\u0641\u064A\u0634 \u0642\u064A\u0627\u0633 \u0644\u0644\u0648\u0642\u062A"));
                 out.push(i.vetroUp ? line(OK, "Vetro", "\u0634\u063A\u0627\u0644") : line(BAD, "Vetro", "\u0645\u0634 \u0628\u064A\u0631\u062F"));
                 var age = i.lastHeartbeatOkAt ? Math.round((Date.now() - i.lastHeartbeatOkAt) / 60000) : -1;
-                if (age < 0) out.push(line(BAD, "\u062D\u0627\u0631\u0633 \u0627\u0644\u062A\u0646\u0628\u064A\u0647\u0627\u062A", "\u0645\u0641\u064A\u0634 \u0641\u062D\u0635 \u0646\u0627\u062C\u062D"));
+                /* v8.9.335: a bridge that does not carry the field at all is "not measured", not
+                   "no successful check" - the difference between a broken keeper and an older bridge. */
+                if (i.lastHeartbeatOkAt === undefined) out.push(line(WARN, "\u062D\u0627\u0631\u0633 \u0627\u0644\u062A\u0646\u0628\u064A\u0647\u0627\u062A", "\u0627\u0644\u062C\u0633\u0631 \u0645\u0627\u0628\u064A\u0628\u0639\u062A\u0634 \u0648\u0642\u062A \u0622\u062E\u0631 \u0641\u062D\u0635"));
+                else if (age < 0) out.push(line(BAD, "\u062D\u0627\u0631\u0633 \u0627\u0644\u062A\u0646\u0628\u064A\u0647\u0627\u062A", "\u0645\u0641\u064A\u0634 \u0641\u062D\u0635 \u0646\u0627\u062C\u062D"));
                 else if ((i.heartbeatFailures || 0) >= 3) out.push(line(BAD, "\u062D\u0627\u0631\u0633 \u0627\u0644\u062A\u0646\u0628\u064A\u0647\u0627\u062A", "\u0641\u0634\u0644 \u0645\u062A\u0643\u0631\u0631"));
                 else if (age > 30) out.push(line(WARN, "\u062D\u0627\u0631\u0633 \u0627\u0644\u062A\u0646\u0628\u064A\u0647\u0627\u062A", "\u0622\u062E\u0631 \u0641\u062D\u0635 \u0645\u0646 " + age + " \u062F"));
                 else out.push(line(OK, "\u062D\u0627\u0631\u0633 \u0627\u0644\u062A\u0646\u0628\u064A\u0647\u0627\u062A", "\u0645\u0646 " + age + " \u062F"));
@@ -188,13 +194,17 @@
         return Promise.all(jobs).then(function (parts) { return [].concat.apply([], parts); });
     }
 
-    function run(then) { asyncChecks().then(function (extra) { then(syncChecks().concat(extra)); }); }
+    /* v8.9.335: the head line may only say "all good" after something was really measured. The count
+       of the async answers is carried out with the list, so an empty run can never read as healthy. */
+    function run(then) { asyncChecks().then(function (extra) { then(syncChecks().concat(extra), extra.length); }); }
 
     function show() {
-        run(function (L) {
+        run(function (L, measured) {
             var bad = L.filter(function (x) { return x.charAt(0) === BAD; }).length;
             var warn = L.filter(function (x) { return x.charAt(0) === WARN; }).length;
-            var head = bad ? BAD + " " + bad + " \u0645\u0634 \u0634\u063A\u0627\u0644" : (warn ? WARN + " " + warn + " \u0645\u062D\u062A\u0627\u062C \u0627\u0646\u062A\u0628\u0627\u0647" : OK + " \u0643\u0644\u0647 \u062A\u0645\u0627\u0645");
+            var head = bad ? BAD + " " + bad + " \u0645\u0634 \u0634\u063A\u0627\u0644"
+                           : (warn ? WARN + " " + warn + " \u0645\u062D\u062A\u0627\u062C \u0627\u0646\u062A\u0628\u0627\u0647"
+                                   : (measured > 0 ? OK + " \u0643\u0644\u0647 \u062A\u0645\u0627\u0645" : WARN + " \u0645\u0641\u064A\u0634 \u0642\u064A\u0627\u0633"));
             APL.alert({
                 title: APL.t("TV Check"),
                 message: TE(head) + "\n\n" + L.join("\n"),

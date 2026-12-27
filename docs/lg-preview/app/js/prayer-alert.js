@@ -425,7 +425,9 @@
         a.forEach(function (e) {
             if (!e) return;
             if (typeof e === "string") { out.push({ id: e, at: 0, key: "" }); return; }
-            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || "") });
+            /* v8.9.320: an entry marked as a failed removal keeps that mark through the record, so the next
+               pass knows it was tried and refused rather than never tried at all. */
+            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), failed: !!e.failed, unverified: !!e.unverified });
         });
         return out;
     }
@@ -435,6 +437,10 @@
            kept opening the launcher at its prayer time while the app no longer knew what to remove. */
         var A = TZ("alarm"), n = 0, left = [], swept = 0, allGone = false;
         var list = alarmList();
+        /* v8.9.320: the picture of what the screen held BEFORE anything was removed. A before/after
+           comparison taken after the clear is a comparison of the clear with itself. */
+        var pre = alertsState(A, list);
+        var idsBefore = pre.known ? Object.keys(pre.ids) : [];
         if (A && typeof A.remove === "function") {
             list.forEach(function (e) {
                 try { A.remove(e.id); n++; } catch (e2) { left.push(e); }
@@ -449,22 +455,152 @@
             if (A && typeof A.removeAll === "function") { A.removeAll(); allGone = true; }
             else if (A && typeof A.getAll === "function") {
                 A.getAll().forEach(function (al) {
-                    var d = null;
-                    try { var ac = al && al.getAppControl ? al.getAppControl() : null; d = ac && ac.data; } catch (e3) { d = null; }
-                    var hit = false;
-                    for (var i = 0; d && i < d.length; i++) { if (d[i] && d[i].key === ALERT_PARAM) hit = true; }
-                    if (!hit) return;
+                    if (!isAlertAlarm(al)) return;
                     try { A.remove(al.id); swept++; } catch (e4) {}
                 });
             }
         } catch (e5) {}
-        if (allGone) left = [];   /* removeAll took every alarm this app registered, so no id has to be kept */
+        /* v8.9.317: removeAll() is taken on trust and never checked. A screen whose route is the daemon
+           still opened the launcher at the prayer time, and an alarm left behind is the only thing that
+           can do that - the daemon route registers none. So the list is read back and the answer is used: an alarm
+           that is still there is removed by its own id, and what survives that is kept in the record
+           instead of being declared gone.
+           v8.9.318: "the screen says none" and "the screen does not say" are different answers. Tizen's
+           documented Alarm list carries id, date, period, daysOfTheWeek and delay - no app control - so on a
+           screen shaped that way nothing of ours can be recognised in it, and reporting zero would hide a
+           real alarm behind a silent pass. Unknown is recorded as unknown. */
+        var before = lastAlarmDiag();
+        /* v8.9.318/319: the sweep goes by ids, not by what an alarm object looks like. The ids this app wrote
+           down when it added each alarm are kept for attribution - they say which alarm is which prayer - but
+           they are not a condition for cleaning: a stale alarm from an older build has neither an id in our
+           record nor an app-control mark, and that is exactly the one that pulls the launcher in front.
+           The list getAll() returns belongs to this app's own store, so everything in it is ours to remove. */
+        var mine0 = alarmList();
+        var st0 = pre, st1 = pre;
+        /* v8.9.324: three answers, not two. "The count was zero last time and there is one now" is only true
+           when this pass can actually count; if it cannot, the honest answer is that we do not know whether it
+           came back or not - a guess here would report a new alarm that may not exist. */
+        var cameBack = false;
+        if (before && before.still === 0) {
+            if (st0.known && idsBefore.length > 0) cameBack = true;
+            else if (!st0.known) cameBack = "unknown";
+        }
+        /* what is still on the screen after removeAll, read now: the pre-snapshot is only for the comparison */
+        var mid = alertsState(A, alarmList());
+        /* v8.9.322: the newest answer we have, taken whatever happens next. A read that succeeds and then
+           fails must not leave an older "none" standing as if it were the last word. */
+        st1 = mid;
+        if (mid.known && Object.keys(mid.ids).length) {
+            Object.keys(mid.ids).forEach(function (id) { try { A.remove(id); swept++; } catch (e9) {} });
+            st1 = alertsState(A, alarmList());
+        }
+        var idsAfter = st1.known ? Object.keys(st1.ids) : [];
+        /* which ids were there before and are still there (a refusal), and which ones appeared meanwhile (a
+           fresh registration, not a survivor) */
+        var survived = idsAfter.filter(function (id) { return idsBefore.indexOf(id) !== -1; });
+        var addedMeanwhile = idsAfter.filter(function (id) { return idsBefore.indexOf(id) === -1; });
+        var unsure = !st1.known;
+        var stillCount = idsAfter.length;
+        /* v8.9.320: an id leaves the record only when the screen says it is gone. One that is still there
+           stays, marked as a failed removal, and the next pass tries it again - the attribution (which alarm
+           belongs to which prayer) is not thrown away because one attempt failed. */
+        if (st1.known) {
+            var mineIds = {};
+            mine0.forEach(function (e) { if (e && e.id) mineIds[String(e.id)] = e; });
+            left = idsAfter.map(function (id) {
+                var e = mineIds[id];
+                return { id: String(id), at: e ? (Number(e.at) || 0) : 0, key: e ? String(e.key || "") : "", failed: true };
+            });
+        } else {
+            /* v8.9.321: the screen cannot be asked. removeAll() returning is not proof that anything went -
+               an id leaves the record only when a list we can read says it is gone. The record stays, marked
+               unverified, and the next pass tries those ids again. */
+            left = list.map(function (e) {
+                return { id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), unverified: true };
+            });
+        }
         try {
             if (left.length) global.localStorage.setItem(ALARM_KEY, JSON.stringify(left));
             else global.localStorage.removeItem(ALARM_KEY);
         } catch (e6) {}
-        if (left.length || swept) diag({ alarms: { cleared: n, swept: swept, left: left.length, at: Date.now() } });
+        if (left.length || swept || unsure || stillCount > 0 || idsBefore.length) {
+            diag({ alarms: { cleared: n, swept: swept, left: left.length,
+                             still: unsure ? "unknown" : stillCount,
+                             appControl: st1.shape ? "yes" : "unknown",
+                             idsBefore: idsBefore.length, idsAfter: idsAfter.length,
+                             survived: survived.length, addedMeanwhile: addedMeanwhile.length,
+                             ours: st1.ours || 0, marked: st1.marked || 0,
+                             why: st1.why || (unsure ? "" : ""),
+                             periods: st0.periods || [], cameBack: cameBack, at: Date.now() } });
+        }
         return n + swept;
+    }
+    /* What the last pass recorded about the alarms still on the screen (or null). */
+    function lastAlarmDiag() {
+        try { var d = diag() || {}; return d.alarms || null; } catch (e) { return null; }
+    }
+    /* Every add() the app makes, with its time and who asked for it: an alarm that comes back after being
+       cleared and one that is simply registered again look the same in a count, and this tells them apart. */
+    function noteAlarmAdd(key, id, src) {
+        try {
+            var d = diag() || {}, list = (d.alarmAdds || []).slice(-11);
+            list.push({ at: Date.now(), key: String(key || ""), id: String(id || ""), src: String(src || "") });
+            diag({ alarmAdds: list });
+        } catch (e) {}
+    }
+    /* v8.9.317: what marks an alarm of ours is the prayer name it carries in its own app control - not its
+       id, not its name. The same test the sweep has always used, in one place. */
+    function isAlertAlarm(al) {
+        try {
+            var ac = al && al.getAppControl ? al.getAppControl() : null;
+            var d = ac && ac.data;
+            for (var i = 0; d && i < d.length; i++) { if (d[i] && d[i].key === ALERT_PARAM) return true; }
+        } catch (e) {}
+        return false;
+    }
+    /* v8.9.318: what the screen says about our alarms. `ours` counts the ids this app wrote down when it
+       added them, which needs nothing from the shape of the object; `marked` counts the alarms that still
+       carry the app-control mark, and only means anything when the list carries app controls at all. */
+    function alertsState(A, mine) {
+        var none = { known: false, count: 0, ours: 0, marked: 0, shape: false, empty: false, ids: {}, periods: [], why: "" };
+        if (!A || typeof A.getAll !== "function") { none.why = "no getAll"; return none; }
+        var all;
+        try { all = A.getAll(); } catch (e) { none.why = "getAll threw"; return none; }
+        if (!all || typeof all.length !== "number") { none.why = "getAll gave nothing"; return none; }
+        var ids = {}, shaped = 0, marked = 0, periods = [];
+        for (var i = 0; i < all.length; i++) {
+            var al = all[i];
+            if (al && al.id !== undefined && al.id !== null) ids[String(al.id)] = al;
+            if (al && typeof al.getAppControl === "function") shaped++;
+            if (isAlertAlarm(al)) { marked++; periods.push(Number(al && al.period) || 0); }
+        }
+        var ours = 0;
+        (mine || []).forEach(function (e) { if (e && e.id && ids[String(e.id)]) ours++; });
+        /* an empty list is a definite answer: there is nothing on the screen, whatever shape it has */
+        return { known: true, ours: ours, marked: marked, shape: shaped > 0, empty: all.length === 0, ids: ids, periods: periods,
+                 count: Math.max(ours, shaped ? marked : 0), why: "" };
+    }
+    /* The ones that survived removal, as the record keeps them, so a later pass can try again by id. */
+    function alertsStillThere(A, mine) {
+        var out = [], seen = {};
+        if (!A || typeof A.getAll !== "function") return out;
+        try {
+            var ids = {};
+            A.getAll().forEach(function (al) { if (al && al.id !== undefined && al.id !== null) ids[String(al.id)] = al; });
+            (mine || []).forEach(function (e) {
+                if (e && e.id && ids[String(e.id)] && !seen[String(e.id)]) {
+                    seen[String(e.id)] = 1;
+                    out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || "") });
+                }
+            });
+            A.getAll().forEach(function (al) {
+                if (isAlertAlarm(al) && al && al.id !== undefined && al.id !== null && !seen[String(al.id)]) {
+                    seen[String(al.id)] = 1;
+                    out.push({ id: String(al.id), at: 0, key: "" });
+                }
+            });
+        } catch (e) {}
+        return out;
     }
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     function alarmSync() {
@@ -529,6 +665,8 @@
                 var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [t.key])];
                 var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
                 var aid = A.add(new global.tizen.AlarmAbsolute(new Date(at)), id, ac);
+                /* v8.9.318: every add() is written down with its time and its caller */
+                noteAlarmAdd(t.key, aid, "alarmSyncSystem");
                 if (!aid) throw new Error("no alarm id");
                 next.push({ id: String(aid), at: at, key: t.key });
                 made.push(aid);
@@ -634,6 +772,39 @@
     }
     function routeName() { return !routeCache.at ? "unknown" : (routeCache.root ? "daemon" : "alarm"); }
     /* Settings asks this before showing the readiness lines, so the answer is measured now and not from a cold cache. */
+    /* v8.9.323: one line to the bridge at every start, saying how this instance thinks it was started. The
+       bridge runs whether the app is on screen or not, so after a start that showed nothing the record says
+       whether the platform started the app at all. Read-only: one POST, and a failure is ignored. */
+    function reportBoot(tries) {
+        tries = tries || 0;
+        try {
+            if (!sys || !sys.bridge) return;
+            var k = alertFromLaunch();
+            var rec = { kind: k ? ("alert:" + k) : "manual", at: Date.now(), hidden: hiddenNow(),
+                        v: String((global.APL_BUILD && global.APL_BUILD.version) || "") };
+            var p = sys.bridge("POST", "/boot", JSON.stringify(rec), 4000);
+            if (p && p.then) p.then(function () {}, function () {
+                /* the bridge may still be coming up at this instant: two more tries, then let it go */
+                if (tries < 2) setTimeout(function () { reportBoot(tries + 1); }, 6000);
+            });
+        } catch (e) {}
+    }
+    try { reportBoot(); } catch (e0) {}
+
+    /* v8.9.326: the kind this app reports at start, in words. The screen printed the raw value,
+       so an Arabic screen said "manual". An unknown value stays visible, marked as unknown, so a
+       value nobody expected is seen rather than guessed at. */
+    function bootKindText(kind) {
+        var v = String(kind || "").trim();
+        if (v === "manual") return APL.t("Started by hand");
+        var m = /^alert:(.+)$/.exec(v);
+        if (m) {
+            var key = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+            return APL.t("Alert: {k}", { k: APL.t(key) });
+        }
+        return v ? v + " " + APL.t("(unknown)") : APL.t("(unknown)");
+    }
+
     function routeCheck() {
         return daemonRoute(true).then(function (rooted) {
             diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
@@ -661,6 +832,7 @@
             var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, ["fajr"])];
             var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
             var aid = A.add(new global.tizen.AlarmAbsolute(at), id, ac);
+            noteAlarmAdd("single", aid, "alarmAdd");
             lastAlarmError = ""; lastAlarmAt = Date.now();
             return Promise.resolve({ ok: true, id: aid, at: at.getTime() });
         } catch (e) {
@@ -979,7 +1151,7 @@
         lastAlert: lastAlert, playedRecently: playedRecently, launchPending: function () { return launchPending; },
         _releaseMute: releaseMute, _muteState: function () { return muteLift; }, _watchMuteControl: watchMuteControl,
         _sourcesPlaying: sourcesPlaying,
-        alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
+        bootKindText: bootKindText, alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,
         routeCheck: routeCheck, daemonRoute: daemonRoute, daemonPlayed: daemonPlayed,
         filesPresent: function () {

@@ -19,6 +19,116 @@
         "org.tizen.browser"                 // Samsung Internet
     ];
     var OVERSCAN = "org.apps2samsung.overscan";
+    /* v8.9.342 (his request, 26 Dec): a tile in the row that opens Samsung's own main screen. The TV
+       belongs to this launcher, so the route has to work while THIS app is the default one - that is
+       the point of it: a way out of the launcher that does not need the TV's own menu. */
+    var SAMSUNG_TILE = "apl.samsunghome";
+    var SAMSUNG_HOME = "org.tizen.samsungmenu";       /* Samsung's own main screen on Tizen TVs */
+    var SAMSUNG_HOME_ALT = "org.tizen.samsung.applauncher";
+    var samsungStatus = { ok: null, route: "", why: "", at: 0, pending: false, tries: [] };
+    function lastSamsungStatus() { return { ok: samsungStatus.ok, route: samsungStatus.route, why: samsungStatus.why, at: samsungStatus.at, pending: !!samsungStatus.pending, tries: samsungStatus.tries || [] }; }
+    function samsungSave() {
+        try { global.localStorage.setItem("apl.samsungHome", JSON.stringify(samsungStatus)); } catch (eS) {}
+    }
+    /* v8.9.344: the wait is 30 s and it runs in the background, so the screen has to say that something
+       is happening - otherwise a slow root route looks like a press that did nothing. A small line at the
+       bottom, and a class on the tile itself, for as long as any route is working. */
+    function samsungWorking(on) {
+        try {
+            var doc = global.document;
+            if (!doc || !doc.body) return;
+            var el = doc.getElementById("apl-samsung-opening");
+            if (on) {
+                if (!el) {
+                    el = doc.createElement("div");
+                    el.id = "apl-samsung-opening";
+                    el.setAttribute("style", "position:fixed;left:50%;transform:translateX(-50%);bottom:56px;z-index:99999;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:600 15px/1.2 system-ui,sans-serif;pointer-events:none;");
+                    doc.body.appendChild(el);
+                }
+                el.textContent = global.APL.t("Opening Samsung's screen…");
+            } else if (el && el.parentNode) {
+                el.parentNode.removeChild(el);
+            }
+            var tile = doc.querySelector('[data-app-id="' + SAMSUNG_TILE + '"]');
+            if (tile && tile.classList) tile.classList[on ? "add" : "remove"]("is-opening");
+        } catch (eW) {}
+    }
+    function samsungNote(ok, route, why) {
+        samsungStatus = {
+            ok: !!ok, route: String(route || ""), why: String(why || ""), at: Date.now(),
+            pending: false, tries: samsungStatus.tries || []
+        };
+        samsungSave();
+        samsungWorking(false);
+    }
+    /* Three routes, tried in order, each only when the one before it failed:
+         1. the app itself, through the Tizen application manager (works whether or not this launcher
+            is the default - it launches a different app);
+         2. the same app through the root app_launcher, for a firmware where the manager refuses it;
+         3. the alternative Samsung menu id, for a firmware that names it differently.
+       Whichever answers first wins, and the attempt and the outcome are written down for Settings. */
+    function openSamsungHome() {
+        /* a new press starts a new attempt: what is kept is the list of routes tried this time, and the
+           record says "pending" until a route answers or the chain ends */
+        samsungStatus = { ok: null, route: "", why: "", at: Date.now(), pending: true, tries: [] };
+        samsungSave();
+        samsungWorking(true);
+        var lateRun = null;   /* the root command keeps running after its route is cut; see below */
+        var routes = [
+            { name: "tizen-launch", run: function () { return launchApp(SAMSUNG_HOME); } },
+            { name: "root-app_launcher", run: function () {
+                /* v8.9.344: the bridge's own root command was measured at ~25 s on his screen, so the
+                   wait here is 30 s - a shorter one cut a route that was still working. The wait is in
+                   the background: the press has already returned and the screen is usable meanwhile. */
+                var run = global.APL.sys.exec("app_launcher -s " + SAMSUNG_HOME + " 2>&1").then(function (r) {
+                    var out = String((r && r.output) || "");
+                    if (!/launch|already/i.test(out)) throw new Error(out.slice(0, 120) || "no answer from app_launcher");
+                });
+                lateRun = run;
+                return new Promise(function (ok, no) {
+                    var done = false;
+                    var t = setTimeout(function () { if (done) return; done = true; no(new Error("no answer in 30 s")); }, 30000);
+                    run.then(function () { if (done) return; done = true; clearTimeout(t); ok(); },
+                             function (e) { if (done) return; done = true; clearTimeout(t); no(e); });
+                });
+            } },
+            { name: "alt-id", run: function () { return launchApp(SAMSUNG_HOME_ALT); } }
+        ];
+        var why = [];
+        function attempt(i) {
+            if (i >= routes.length) {
+                var reason = why.join(" · ").slice(0, 200);
+                samsungNote(false, "", reason);
+                /* v8.9.345: what he sees carries no technical detail - the reason lives in the record
+                   and in the Settings row, not on the screen in front of him. */
+                return Promise.reject(new Error(global.APL.t("If the screen did not open, press again")));
+            }
+            return routes[i].run().then(function () { samsungNote(true, routes[i].name, ""); return routes[i].name; },
+                function (e) {
+                    why.push(routes[i].name + ": " + String((e && (e.message || e)) || "failed").slice(0, 60));
+                    samsungStatus.tries = why.slice();      /* v8.9.344: every route tried, not only the last */
+                    samsungSave();
+                    return attempt(i + 1);
+                });
+        }
+        /* v8.9.344: the chain runs in the background. The press returns at once, so a slow root route
+           never holds the row or stops him moving around the screen; the reason appears once every
+           route has finished, never at the first interruption. */
+        attempt(0).then(function () { return null; }, function (e) {
+            try { if (global.APL.toast) global.APL.toast(String((e && e.message) || e)); } catch (eT) {}
+            /* and if the cut root command answers afterwards, the record turns to success - the screen
+               did open, so it must not stay written down as a failure */
+            if (lateRun) {
+                lateRun.then(function () {
+                    if (samsungStatus.ok === true) return;
+                    samsungNote(true, "root-app_launcher (late)", "");
+                    try { if (global.APL.toast) global.APL.toast(global.APL.t("Samsung's screen opened.")); } catch (eL) {}
+                }, function () {});
+            }
+            return null;
+        });
+        return Promise.resolve("started");
+    }
     /* The PC preview and the online demo: a dock anyone could have (TizenTube, then these), not the
        favourites of the screen this launcher was made on. */
     var DEMO_FAVORITES = ["RLG7q8qF4a.dummy", "demo.netflix", "demo.prime", "demo.disney", "demo.appletv"];
@@ -63,14 +173,27 @@
     var STORE = { name: "App Store", accent: "#1c6ef2", eyebrow: "APPS" };
     // Samsung's own store ids only: a third-party app whose id ends in ".Store" (Apps2Samsung's
     // TV-Store, A2STVStore.Store) is an app of its own, not a second App Store tile to drop.
-    var STORE_ID = /^com\.samsung\.[\w.]*\.store$|samsungapps|^org\.volt\.apps/i;
+    var STORE_ID = /^com\.samsung\.[\w.]*\.store$|^com\.samsungapps\.|^org\.volt\.apps$/i;
+
+    /* v8.9.313: one place decides what the store is, used by every rule below.
+       STORE_ID's second alternative is anchored to the com.samsungapps. prefix, so a third-party id
+       that merely contains the word (com.example.samsungapps) is an app of its own, not the store.
+       Inside that namespace only an id whose last part is store, tvstore, appstore or a store counts
+       as the store: com.samsungapps.something, .restore, .datastore, .storemanager and the like are
+       Samsung services, and they stay in Settings > Apps > System Components instead of becoming a
+       second App Store tile that opens something else. */
+    function isStoreId(id) {
+        if (!STORE_ID.test(id)) return false;
+        if (/^com\.samsungapps\./i.test(id) && !/(^|\.)(?:tv|app|a)?store$/i.test(id)) return false;
+        return true;
+    }
 
     function lookup(id, name) {
         if (isTizenTube(id, name)) return TIZENTUBE;
         if (isDummyYouTube(id, name)) return CAT_BY_KEY.youtube || YOUTUBE_DUMMY;
         if (META[id]) return META[id];            // favourites: always take priority
         if (/^vetrotvapp/i.test(id) || /^vetro$/i.test(String(name || "").trim())) return CAT_BY_KEY.vetro || VETRO;
-        if (STORE_ID.test(id)) return CAT_BY_KEY.appstore || STORE;
+        if (isStoreId(id)) return CAT_BY_KEY.appstore || STORE;
         if (CAT_BY_ID[id]) return CAT_BY_ID[id];
         var n = String(name || "").trim();
         for (var i = 0; i < CAT_BY_NAME.length; i++) {
@@ -85,7 +208,11 @@
 
     /* Only REAL applications: not Samsung's services, plugins and
        internal screens (Channel-list, SAFCommonPlugin, Setting…). */
-    var SYSTEM_ID = /^(com\.samsung\.|org\.tizen\.|com\.tizen\.|tizen\.|dir\.|org\.volt\.|samsung\.)/i;
+    /* v8.9.310: com.sec. is Samsung's own namespace too - Samsung Push Service, the preinstalled
+       browser and the rest live there - and it was missing, so the widened rule below could let a
+       Samsung service into the app row. com.samsungapps. and com.sec.android. are the same family.
+       The store is matched by STORE_ID before this line, so it is still kept. */
+    var SYSTEM_ID = /^(com\.samsung\.|com\.sec\.|com\.samsungapps\.|org\.tizen\.|com\.tizen\.|tizen\.|dir\.|org\.volt\.|samsung\.)/i;
     var TECH_NAME = /plugin|provider|service|display|daemon|agent|widget|^setting$|channel-?list|multifunction/i;
     /* Samsung's preinstalled streaming apps, under Samsung ids and so filtered out with its services: the
        real apps, not the "-dummy" entries that stand for them in Samsung's home. Apple TV is aria-video.
@@ -94,12 +221,12 @@
     var PRELOADED = ["org.tizen.primevideo", "com.samsung.tv.aria-video", "org.tizen.netflix-app"];
     /* Not com.samsung.tv.tvPlusDeeplinker, Samsung TV Plus's entry on Tizen 6.5: launched alone it doesn't
        open TV Plus (#21). The Samsung TV Plus app from the store (HEPsqFNie0.tvplusstandalone) is listed. */
-    function isRealApp(id, name) {
+    function isRealApp(id, name, show) {
         if (FAVORITES.indexOf(id) !== -1 || isTizenTube(id, name) || isDummyYouTube(id, name)) return true;
         if (PRELOADED.indexOf(id) !== -1) return true;
         if (/^org\.tizen\.browser/.test(id)) return true;
         if (/^vetrotvapp/i.test(id) || /^vetro$/i.test(String(name || "").trim())) return true;
-        if (STORE_ID.test(id)) return true;                                // Samsung App Store
+        if (isStoreId(id)) return true;                                    // Samsung App Store
         var n = String(name || "").trim();
         for (var k = 0; k < CAT_BY_NAME.length; k++) {                     // apps known to the catalogue
             var c = CAT_BY_NAME[k].c;
@@ -111,6 +238,12 @@
         if (TECH_NAME.test(String(name || ""))) return false;
         if (CAT_BY_ID[id]) return true;
         if (/^[A-Za-z0-9]{10}\.[A-Za-z0-9._-]+$/.test(id)) return true;   // Store apps and installed apps (v8.9.97: ids with more dots too, the same shape launchDeepLink accepts)
+        /* v8.9.309: an app installed from a computer or a community catalogue (Apps2Samsung and the
+           like) has a perfectly valid Tizen id whose first part is not ten characters -
+           co.tbrkr.herald.tv, for one. The store-shaped rule above missed every one of them, so a
+           newly installed app was filed as a system component and never appeared (his 25 Dec
+           report). A valid id, already marked to appear in the menu, is a real app. */
+        if (show && /^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9][A-Za-z0-9_-]*)+$/.test(id)) return true;
         if (/^\d{9,14}$/.test(id)) return true;                         // Samsung apps from the Store (Netflix…)
         return false;
     }
@@ -159,7 +292,7 @@
         if (FAVORITES.indexOf(id) !== -1 || isTizenTube(id, name)) return false;
         if (PRELOADED.indexOf(id) !== -1) return false;
         if (/^org\.tizen\.browser/.test(id)) return false;
-        if (STORE_ID.test(id)) return false;
+        if (isStoreId(id)) return false;
         var n = String(name || "").trim();
         for (var k = 0; k < CAT_BY_NAME.length; k++) {
             var c = CAT_BY_NAME[k].c;
@@ -235,10 +368,10 @@
     /* A single App Store tile: the screen sometimes lists two entries for the Samsung
        store (the store and the old Apps panel). com.samsung.tv.store is kept. */
     function dedupe(apps) {
-        var stores = apps.filter(function (a) { return STORE_ID.test(a.id); });
+        var stores = apps.filter(function (a) { return isStoreId(a.id); });
         if (stores.length < 2) return apps;
         var keep = stores.filter(function (a) { return a.id === "com.samsung.tv.store"; })[0] || stores[0];
-        return apps.filter(function (a) { return !STORE_ID.test(a.id) || a === keep; });
+        return apps.filter(function (a) { return !isStoreId(a.id) || a === keep; });
     }
 
     /* v8.7.57: the last list of apps the screen gave (id, name, icon only), kept so the next start can draw the
@@ -336,7 +469,7 @@
             // This is what strips the ~250 internal services.
             if (!a.show && !isDummyYouTube(a.id, a.name)) continue;
             if (BLOCKLIST[a.id]) continue;
-            if (!isRealApp(a.id, a.name)) {
+            if (!isRealApp(a.id, a.name, a.show)) {
                 // Kept aside, not dropped: Settings › Apps › System Components shows it again
                 if (looksLikeSystem(a.id, a.name)) {
                     var sy = decorate({ id: a.id, name: a.name, icon: a.iconPath });
@@ -354,6 +487,10 @@
         // preview only. Showing them here made the launcher look populated when the
         // enumeration had in fact failed.
         if (!apps.length) return [];
+        /* v8.9.342: the way out of the launcher sits first in the row, built like every other tile so
+           focus, size and navigation are the same code path. It goes on the live list only - the saved
+           list is kept exactly as it was read, and this tile is not an installed app anyway. */
+        apps.unshift(decorate({ id: SAMSUNG_TILE, name: "Samsung", icon: null, tile: "images/apps/samsung-home-tile.png" }));
         // Overscan takes the place of Samsung Internet
         overscanInstalled = apps.some(function (a) { return a.id === OVERSCAN; });
         if (overscanInstalled) apps = apps.filter(function (a) { return !/^org\.tizen\.browser/.test(a.id); });
@@ -442,8 +579,17 @@
         });
     }
 
+    /* v8.9.346: every way this can be answered - the Tizen callbacks, runningApps, resumeApp - can stay
+       silent for good (the same firmware that never called back from getAppsInfo). A silent call used to
+       leave the caller waiting forever: on the Samsung tile that meant the "opening" line stayed on the
+       screen and no other route was ever tried. Forty seconds is longer than a launch needs and short
+       enough that the next route still matters. */
+    var LAUNCH_WAIT_MS = 40000;
     function launchApp(id) {
-        return new Promise(function (resolve, reject) {
+        /* v8.9.342: the Samsung tile is not an installed app - it is the way back to the TV's own
+           screen, so it takes the route chain instead of a plain launch. */
+        if (id === SAMSUNG_TILE) return openSamsungHome();
+        var work = new Promise(function (resolve, reject) {
             if (!hasTizen() || typeof global.tizen.application.launch !== "function") {
                 reject(new Error(global.APL.t("PC preview: launch unavailable ({id})", { id: id })));
                 return;
@@ -458,6 +604,20 @@
                 if (ids.indexOf(id) === -1) { plain(); return; }
                 resumeApp(id, resolve, plain);
             }, plain);
+        });
+        /* the wait itself, inside launchApp so every caller gets it, not only the Samsung chain */
+        return new Promise(function (resolve, reject) {
+            var done = false;
+            var t = setTimeout(function () {
+                if (done) return;
+                done = true;
+                /* v8.9.347: the app's id stays in the technical log, not in the words he reads - the
+                   message reaches him through toast(err.message) in six places in launcher.js. */
+                try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("apps", "launch: no answer for " + id, "apps.launchApp"); } catch (eL) {}
+                reject(new Error(global.APL.t("The screen did not answer when launching")));
+            }, LAUNCH_WAIT_MS);
+            work.then(function () { if (done) return; done = true; clearTimeout(t); resolve(); },
+                      function (e) { if (done) return; done = true; clearTimeout(t); reject(e); });
         });
     }
     /* An item from the app's own Smart Hub rows, opened the way Samsung's home opens its tiles: the
@@ -651,7 +811,11 @@
     global.APL = global.APL || {};
     global.APL.loadApps = loadApps;
     global.APL.cachedApps = cachedApps;
+
+
+
     global.APL.appsStatus = lastAppsStatus;      /* v8.9.147: the last outcome of the app list (Settings › Apps, Error Report) */
+    global.APL.fromList = fromList;              /* v8.9.309: the filter, so a test can check it */
     global.APL.appsInfo = appsInfo;              /* v8.9.147: the retry itself (tests ask with shorter numbers) */
     /* The Samsung services and plugins kept aside (system:true), for Settings › Apps */
     global.APL.systemApps = function () { return systemApps.slice(); };
@@ -659,6 +823,7 @@
     global.APL.webApps = webApps;
     global.APL.openUrl = openUrl;
     global.APL.launchApp = launchApp;
+    global.APL.lastSamsungStatus = lastSamsungStatus;   /* v8.9.342: which route opened it, or why none did */
     global.APL.launchDeepLink = launchDeepLink;
     global.APL.launchTizenTube = launchTizenTube;
     global.APL.openYouTube = openYouTube;
