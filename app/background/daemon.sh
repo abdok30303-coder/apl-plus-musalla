@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.29"   # v8.9.364: a remap rule is press-driven; a refusal is remembered
+DAEMON_VER="4.30"   # v8.9.366: the first foreground read is the baseline; a transient refusal is not remembered
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -463,6 +463,12 @@ keeper_needed() {
 # screen - the very lines this build exists to produce. Allowed launches are always written.
 launch_refused() {
     rmsg="$1"
+    # v8.9.366: the loop has to tell a transient refusal from a standing one, and the log line is the
+    # one place that already says which it was. The kind is written before the rate limit below, so a
+    # refusal that is not printed again still tells the loop what it was.
+    rwhy=${rmsg##*why=}
+    rwhy=${rwhy%% *}
+    printf '%s\n' "$rwhy" > "$DATADIR/launch.kind" 2>/dev/null
     rlast=$(cat "$RUNDIR/launch.refused" 2>/dev/null)
     rnow=$(date +%s 2>/dev/null || echo 0)
     case "$rnow" in ''|*[!0-9]*) rnow=0 ;; esac
@@ -673,6 +679,11 @@ remap_loop() {
     [ -s "$REMAPTABLE" ] || lrules=0
     log_msg "remap supervisor started pid=$$ rules=$lrules"
     last_fg=""
+    # v8.9.366: whether a foreground has been seen yet. The first read after the daemon starts is the
+    # baseline, not a press: the guard restarts the daemon whenever it dies, and with last_fg empty the
+    # first pass used to match a rule and launch with nobody pressing anything - once per restart, for
+    # as long as the TV sat on a mapped app.
+    lbase=0
     while [ -s "$REMAPTABLE" ] && ! app_uninstalled; do
         fg=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)
         case "$fg" in
@@ -692,13 +703,20 @@ remap_loop() {
             "$last_fg") ;;
             *APLMusalla*|*APLauncher*)
                 last_fg="$fg"
+                lbase=1
                 ;;
             *)
+                lprev="$last_fg"
                 last_fg="$fg"
+                if [ "$lbase" = "0" ]; then
+                    # v8.9.366: first foreground since the daemon started - the baseline, never a press.
+                    lbase=1
+                else
                 # v8.9.360: exact match, the same rule the foreground-transition check uses. The old
                 # bidirectional substring test let a rule for one app match another whose id contains it.
                 target=$(awk -v app="$fg" '$1 != "" && $2 != "" && $1 == app { print $2; exit }' "$REMAPTABLE" 2>/dev/null)
                 if [ -n "$target" ] && [ "$target" != "none" ] && [ "$target" != "$fg" ]; then
+                    rm -f "$DATADIR/launch.kind" 2>/dev/null
                     if launch_gate "$target" remap "$fg"; then
                         log_msg "remap intercepted $fg -> launching $target"
                         case "$target" in APLMusalla|APLMusalla.Home) launch_note ;; esac
@@ -711,8 +729,16 @@ remap_loop() {
                         # once the window passed, with no press behind it. The loop now stays quiet until
                         # the foreground changes away and back - a new press - and the owner's ruling is
                         # that a rule is press-driven: a fresh press always works, a rule never fires alone.
-                        :
+                        #
+                        # v8.9.366: except when the refusal was transient - the lock was busy, or the
+                        # foreground could not be read. That is not a decision about this foreground, so
+                        # the state goes back to what it was and the next press goes through normally.
+                        case "$(cat "$DATADIR/launch.kind" 2>/dev/null)" in
+                            busy|foreground-unknown) last_fg="$lprev" ;;
+                            *) : ;;
+                        esac
                     fi
+                fi
                 fi
                 ;;
         esac

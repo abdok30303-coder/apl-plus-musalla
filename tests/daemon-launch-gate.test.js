@@ -438,14 +438,15 @@ if (verdictFn) {
         'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
         read, hdmi, cooled, note, aliveFn || "", verdictFn, gate,
         'gate_launch() { printf "LAUNCH %s\n" "$1" >> "$TMPDIR_TEST/launch.log"; }',
+        '[ "$GATE_LOCK" = "1" ] && printf "%s\n" "$$-1-1:$(date +%s)" > "$TMPDIR_TEST/launch.lock"',
         'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
         'echo "LOG=$LOG"'
     ].join("\n") + "\n";
     fs.writeFileSync(path.join(d9, "run.sh"), r9);
-    function run9(expect) {
+    function run9(expect, lock) {
         var o = cp.execFileSync("sh", [path.join(d9, "run.sh")], {
             env: Object.assign({}, process.env, { VC: "other", GATE_TARGET: "APLMusalla.Home", GATE_WHY: "remap",
-                GATE_EXPECT: expect, TMPDIR_TEST: d9, PATH: d9 + ":" + process.env.PATH }), encoding: "utf8" });
+                GATE_EXPECT: expect, GATE_LOCK: lock ? "1" : "", TMPDIR_TEST: d9, PATH: d9 + ":" + process.env.PATH }), encoding: "utf8" });
         return { rc: Number((/RC=(\d+)/.exec(o) || [])[1]), log: (/LOG=(.*)/.exec(o) || [])[1] || "" };
     }
     try { fs.unlinkSync(path.join(d9, "launch.retry")); } catch (e) {}
@@ -456,6 +457,16 @@ if (verdictFn) {
     check("a second path with a different foreground read is still the same retry and is refused",
         first.rc === 0 && second.rc === 1 && /why=retry/.test(second.log) && (launches.match(/^LAUNCH /gm) || []).length === 1,
         JSON.stringify({ first: first, second: second, launches: launches }));
+
+    /* v8.9.366: the gate writes down which kind of refusal it made, so the loop can tell a transient one
+       (the lock was busy, the foreground could not be read) from a standing one (the retry window, an
+       input in front, a foreground that changed under us). */
+    try { fs.unlinkSync(path.join(d9, "launch.kind")); } catch (e) {}
+    var busy = run9("org.tizen.youtube", true);
+    var busyKind = fs.existsSync(path.join(d9, "launch.kind")) ? fs.readFileSync(path.join(d9, "launch.kind"), "utf8").trim() : "";
+    check("the gate writes the kind of refusal it made", busy.rc === 1 && /why=busy/.test(busy.log) && busyKind === "busy",
+        JSON.stringify({ busy: busy, kind: busyKind }));
+    try { fs.unlinkSync(path.join(d9, "launch.lock")); } catch (e) {}
 }
 
 }
@@ -486,7 +497,9 @@ if (haveGate && loop) {
     fs.writeFileSync(path.join(ldir, "remap-table.tsv"), "org.tizen.netflix\tAPLMusalla.Home\n");
     /* the loop calls /usr/bin/app_launcher by absolute path, so the stub cannot intercept the launch
        itself; what this checks is the decision the loop makes and writes down */
-    fs.writeFileSync(path.join(ldir, "vconftool"), '#!/bin/sh\necho "org.tizen.netflix"\n');
+    /* v8.9.366: the first read after the daemon starts is the baseline and does not ask, so the stub
+       answers a different app once and the mapped one from then on - that change is the press */
+    fs.writeFileSync(path.join(ldir, "vconftool"), '#!/bin/sh\nc="' + ldir + '/calls"; n=$(cat "$c" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$c"; if [ "$n" -le 1 ]; then echo "org.tizen.tv-viewer"; else echo "org.tizen.netflix"; fi\n');
     fs.chmodSync(path.join(ldir, "vconftool"), 493);
     var lrun = [
         '#!/bin/sh',
@@ -508,11 +521,13 @@ if (haveGate && loop) {
        records every ask and answers from a control file, so the test sees exactly how often the loop asks
        for a given foreground. The foreground itself comes from a file the driver rewrites, so every read
        inside one tick sees the same value - the loop's read and the gate's own reads cannot disagree. */
-    function loopRun(name, plan, table, answer) {
+    function loopRun(name, plan, table, answer, kind) {
+        kind = kind || "retry";
         var ld = fs.mkdtempSync(path.join(os.tmpdir(), "apl-" + name + "-"));
         fs.writeFileSync(path.join(ld, "remap-table.tsv"), table);
         fs.writeFileSync(path.join(ld, "fgnow"), plan[0][0] + "\n");
         fs.writeFileSync(path.join(ld, "answer"), answer + "\n");
+        fs.writeFileSync(path.join(ld, "kind"), kind + "\n");
         fs.writeFileSync(path.join(ld, "vconftool"), '#!/bin/sh\ncat "' + ld + '/fgnow" 2>/dev/null\n');
         fs.chmodSync(path.join(ld, "vconftool"), 493);
         var rl = [
@@ -527,7 +542,8 @@ if (haveGate && loop) {
             /* the stub gate mirrors the real one: it records the ask, and when it allows it writes the
                retry record and starts the app through gate_launch */
             'launch_gate() { printf "ASK %s\n" "$3" >> "' + ld + '/asks.log"; a=$(cat "' + ld + '/answer");' +
-            ' [ "$a" = "1" ] || return 1; printf "%s|%s|%s\n" "$1" "$3" "$(date +%s)" > "' + ld + '/launch.retry"; gate_launch "$1" "$3"; return 0; }',
+            ' if [ "$a" != "1" ]; then cat "' + ld + '/kind" > "' + ld + '/launch.kind" 2>/dev/null; return 1; fi;' +
+            ' printf "%s|%s|%s\n" "$1" "$3" "$(date +%s)" > "' + ld + '/launch.retry"; gate_launch "$1" "$3"; return 0; }',
             'gate_launch() { printf "LAUNCH %s\n" "$1" >> "' + ld + '/launch.log"; }',
             'remap_loop'
         ].join("\n") + "\n";
@@ -553,24 +569,48 @@ if (haveGate && loop) {
     var table = NF + "\t" + HOME + "\n";
 
     /* refused, and the foreground never changes: the loop must ask once, not once a tick */
-    var r1 = loopRun("refused", [[NF, 4000]], table, "0");
+    var r1 = loopRun("refused", [[TV, 800], [NF, 4000]], table, "0");
     check("a refusal is not retried while the same foreground stays in front", r1.asks === 1 && r1.launched === 0, JSON.stringify(r1));
 
     /* the foreground leaves and comes back - a new press - and the loop asks again */
-    var r2 = loopRun("pressed", [[NF, 1500], [TV, 1500], [NF, 2000]], table, "0");
+    var r2 = loopRun("pressed", [[TV, 800], [NF, 1500], [TV, 1500], [NF, 2000]], table, "0");
     check("the rule asks again when the foreground changes away and back", r2.asks === 2, JSON.stringify(r2));
 
     /* a launch that worked ends with the target in front: the retry record is cleared there */
-    var r3 = loopRun("worked", [[NF, 1500], [HOME, 2000]], table, "1");
+    var r3 = loopRun("worked", [[TV, 800], [NF, 1500], [HOME, 2000]], table, "1");
     var recLeft = fs.existsSync(path.join(r3.ld, "launch.retry"));
     check("the retry record is cleared once the target comes to the front", r3.launched === 1 && !recLeft, JSON.stringify(r3));
 
     /* and it is kept while the target never appears, which is what the retry window is for */
-    var r4 = loopRun("never", [[NF, 4000]], table, "1");
+    var r4 = loopRun("never", [[TV, 800], [NF, 4000]], table, "1");
     fs.writeFileSync(path.join(r4.ld, "launch.retry"), HOME + "|" + NF + "|" + Math.floor(Date.now() / 1000) + "\n");
-    var r5 = loopRun("never2", [[NF, 2000]], table, "1");
+    var r5 = loopRun("never2", [[TV, 800], [NF, 2000]], table, "1");
     check("a launch whose target never came to the front leaves its record for the retry window",
         r4.launched === 1, JSON.stringify(r4));
+
+    /* v8.9.366: the first foreground read after the daemon starts is the baseline, not a press. The
+       guard restarts the daemon whenever it dies, so a restart while the TV sat on a mapped app used to
+       launch the rule with nobody pressing anything. */
+    var b1 = loopRun("baseline", [[NF, 3000]], table, "1");
+    check("the first foreground read after the daemon starts does not launch", b1.asks === 0 && b1.launched === 0, JSON.stringify(b1));
+
+    var b2 = loopRun("baseline-then-press", [[NF, 1200], [TV, 1200], [NF, 2000]], table, "1");
+    check("after the baseline, a foreground change is a press and asks", b2.asks === 1, JSON.stringify(b2));
+
+    /* v8.9.366: a transient refusal is not a decision about this foreground, so the loop asks again with
+       the foreground unchanged; a standing one is remembered until the foreground changes away and back */
+    var t1 = loopRun("transient", [[TV, 800], [NF, 3000]], table, "0", "busy");
+    check("a transient refusal is not remembered: the loop asks again with the foreground unchanged",
+        t1.asks >= 2 && t1.launched === 0, JSON.stringify(t1));
+
+    var t2 = loopRun("standing", [[TV, 800], [NF, 3000]], table, "0", "retry");
+    check("a standing refusal is remembered: one ask with the foreground unchanged", t2.asks === 1, JSON.stringify(t2));
+
+    var t3 = loopRun("unknown-fg", [[TV, 800], [NF, 3000]], table, "0", "foreground-unknown");
+    check("an unreadable foreground is transient too: the loop asks again", t3.asks >= 2, JSON.stringify(t3));
+
+    var t4 = loopRun("hdmi", [[TV, 800], [NF, 3000]], table, "0", "hdmi-foreground");
+    check("an input in front is a standing refusal: one ask", t4.asks === 1, JSON.stringify(t4));
 
 }
 
