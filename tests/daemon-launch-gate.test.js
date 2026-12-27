@@ -588,6 +588,40 @@ if (haveGate && loop) {
     check("a launch whose target never came to the front leaves its record for the retry window",
         r4.launched === 1, JSON.stringify(r4));
 
+    /* v8.9.367: the other path that starts an app - the supervisor's foreground-transition check - was
+       launching a mapped app that was already in front, with no press behind it, on every daemon start.
+       It now asks only when the foreground has changed since the last observation, and the first
+       observation is the baseline. */
+    var tr = fn(daemon, "check_foreground_transition");
+    check("the foreground-transition check is there", !!tr);
+    if (tr) {
+        var td = fs.mkdtempSync(path.join(os.tmpdir(), "apl-tr-"));
+        fs.writeFileSync(path.join(td, "remap-table.tsv"), NF + "\t" + HOME + "\n");
+        fs.writeFileSync(path.join(td, "fg"), NF + "\n");
+        var ts = [
+            '#!/bin/sh', 'DATADIR="' + td + '"', 'FOREGROUNDFILE="' + td + '/fgfile"', 'YIELDFILE="' + td + '/yield"',
+            'foreground_app() { cat "' + td + '/fg"; }',
+            'log_msg() { :; }', 'launch_note() { :; }',
+            'is_apl_foreground() { return 1; }', 'repair_pulse_streams() { :; }',
+            'launch_gate() { printf "ASK %s\n" "$1" >> "' + td + '/asks.log"; return 1; }',
+            tr, 'check_foreground_transition'
+        ].join("\n") + "\n";
+        fs.writeFileSync(path.join(td, "tr.sh"), ts);
+        function trRun(fg) {
+            fs.writeFileSync(path.join(td, "fg"), fg + "\n");
+            try { cp.execFileSync("sh", [path.join(td, "tr.sh")], { encoding: "utf8", timeout: 20000 }); } catch (e) { }
+            return fs.existsSync(path.join(td, "asks.log")) ? (fs.readFileSync(path.join(td, "asks.log"), "utf8").match(/^ASK /gm) || []).length : 0;
+        }
+        var a1 = trRun(NF);
+        var a2 = trRun(NF);
+        var a3 = trRun(TV);
+        var a4 = trRun(NF);
+        check("the transition check does not launch the app already in front at daemon start", a1 === 0, "asks=" + a1);
+        check("and it does not ask again while the foreground stays the same", a2 === 0, "asks=" + a2);
+        check("a change to another app is not a rule", a3 === 0, "asks=" + a3);
+        check("but a change back to the mapped app is a press and asks", a4 === 1, "asks=" + a4);
+    }
+
     /* v8.9.366: the first foreground read after the daemon starts is the baseline, not a press. The
        guard restarts the daemon whenever it dies, so a restart while the TV sat on a mapped app used to
        launch the rule with nobody pressing anything. */
