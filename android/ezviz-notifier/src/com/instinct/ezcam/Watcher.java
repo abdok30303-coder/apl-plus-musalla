@@ -94,7 +94,20 @@ public final class Watcher implements Runnable {
                 if (!wanted) continue;
                 byte[] pic = onvif.snapshot(snapshotUrl());
                 if (pic == null) pic = onvif.isapiPicture(camera.ip);
-                sink.onEvent("Front balcony", "Motion detected", pic == null ? "" : android.util.Base64.encodeToString(pic, android.util.Base64.NO_WRAP));
+                /* v8.9.371: this path sent the camera's snapshot as it came. A JPEG over the bridge's
+                   body limit was answered 413 and the card arrived with no picture, every time. The
+                   same crop and the same base64-aware cap the notification path uses are applied here
+                   (EzListener.shrink); if the bytes cannot be decoded the picture is dropped rather
+                   than sent raw - a picture that cannot be drawn is no better than none. */
+                String image = "";
+                if (pic != null) {
+                    android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(pic, 0, pic.length);
+                    if (bmp != null) {
+                        image = EzListener.shrink(bmp);
+                        bmp.recycle();
+                    }
+                }
+                sink.onEvent("Front balcony", "Motion detected", image);
                 sent++;
                 events++;
             } catch (Exception e) {

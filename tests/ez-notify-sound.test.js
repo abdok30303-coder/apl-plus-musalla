@@ -22,7 +22,7 @@ function run(extra) {
         env: Object.assign({}, process.env, {
             PATH: path.join(bin) + ":" + process.env.PATH,
             EZ_T: enc("title"), EZ_M: enc("message"), EZ_H: "8", EZ_DBUS: "org.tizen.data_provider_service"
-        }, extra),
+        }, extra, { LC_ALL: "C", LANG: "C" }),
         encoding: "utf8"
     });
     return { out, gv: fs.readFileSync(path.join(dir, "gv.txt"), "utf8") };
