@@ -57,6 +57,7 @@
             var cmd = "echo " + b64(String(text)) + " | base64 -d > /tmp/apl-ez-last.txt 2>/dev/null; " +
                       "echo EZ_FILE_BYTES=$(wc -c < /tmp/apl-ez-last.txt 2>/dev/null)";
             if (typeof sys.exec === "function") {
+                countShell("ezviz-dump");   /* v8.9.357: every shell command counts, not only the ask file */
                 var p = sys.exec(cmd);
                 if (p && p.then) p.then(null, function () {
                     try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 60000); } catch (e2) {}
@@ -68,7 +69,7 @@
     /* Runs a shell script as root. The script is sent as base64, so nothing in it is
        ever read by a shell before it is decoded. Resolves with the real text, rejects
        with the real reason — never with silence. */
-    function run(script, timeoutMs) {
+    function run(script, timeoutMs, why) {
         if (typeof sys.exec !== "function" || (sys.noVetro && sys.noVetro())) {
             return Promise.reject(new Error(t("This needs Vetro and the bridge: they are not available here.")));
         }
@@ -102,6 +103,10 @@
                 } catch (e3) { trace("vetro probe threw: " + String((e3 && e3.message) || e3)); }
             }, timeoutMs || TIMEOUT_MS);
         });
+        /* v8.9.357: the counter is evidence of every shell command ezviz issues, so the diagnosis row
+           "Shell commands /min" answers "did anything reach for a shell on a timer?" - it used to count
+           only the owner's ask-file read, which made a zero meaningless. */
+        countShell(why || "vetro-run");
         return Promise.race([sys.exec(cmd), guard]).then(null, function (err) {
             /* Vetro refused or threw: the real reason goes to the log, never "no answer". */
             var msg = String((err && (err.message || err.statusText || err.code)) || err || "?");
@@ -479,24 +484,41 @@
         });
     }
 
-    /* Has the phone asked for the pairing window? Asked over the loopback, not through a shell. */
-    function pairAskOverLocal() {
+    /* Has the phone asked for the pairing window? Asked over the loopback, not through a shell.
+       v8.9.356: the answer is kept whole. "The bridge answered and there is no ask" and "the bridge did
+       not answer" are two different facts, and only the second one may ever cost a shell command. */
+    function pairAskProbe() {
         return new Promise(function (done) {
+            /* v8.9.357: one completion only. onload, onerror and ontimeout can all fire on a page that
+               tears the request down, and counting outside a guard would count one probe twice. */
+            var settled = false;
+            function finish(v, down) {
+                if (settled) return;
+                settled = true;
+                if (down) { try { countAskDown(); } catch (e) {} }
+                done(v);
+            }
             try {
                 var x = new global.XMLHttpRequest();
                 x.open("GET", "http://127.0.0.1:" + localPort() + "/pair-ask", true);
                 x.timeout = 4000;
                 x.onload = function () {
+                    /* An error answer with a body that is not JSON is not "answered with no ask": it is
+                       no answer at all, and it must not be read as one. */
+                    /* v8.9.357: a bridge that answers 500 every time is a bridge that is not replying, and
+                       the diagnosis has to say so - this branch used to leave the counter at zero. */
+                    if (x.status !== 200) { finish({ answered: false, at: "" }, true); return; }
                     var at = "";
                     try { at = String(JSON.parse(x.responseText).at || ""); } catch (e) { at = ""; }
-                    done(/^\d{10,}$/.test(at) ? at : "");
+                    finish({ answered: true, at: /^\d{10,}$/.test(at) ? at : "" });
                 };
-                x.onerror = function () { trace("pair-ask over the loopback: no answer"); done(""); };
-                x.ontimeout = function () { trace("pair-ask over the loopback: timed out"); done(""); };
+                x.onerror = function () { finish({ answered: false, at: "" }, true); };
+                x.ontimeout = function () { finish({ answered: false, at: "" }, true); };
                 x.send();
-            } catch (e) { done(""); }
+            } catch (e) { finish({ answered: false, at: "" }, true); }
         });
     }
+    function pairAskOverLocal() { return pairAskProbe().then(function (r) { return r.at; }); }
 
     /* The bridge reads this file every 15 s, so a change here takes effect on its own. */
     function apply(force) {
@@ -540,68 +562,165 @@
     var PAIR_REQ = DATA_DIR + "/ezviz-pair-request";
     var PAIR_REQ_OLD = DATA_DIR_OLD + "/ezviz-pair-request";
     var lastPairAsk = "";
+    /* v8.9.356: three numbers instead of a line in the Error Log on every cycle - how often the screen
+       asks, how often the bridge does not answer, and how often it reaches for a shell, and why. */
+    var shellByWhy = {};
+    var pairAskN = 0, pairAskAt = 0, pairAskRate = 0, shellN = 0, shellAt = 0, shellRate = 0, shellWhy = "";
+    var pairAskDownN = 0, pairAskDownAt = 0, pairAskDownRate = 0;
+    function countAsk() {
+        var now = Date.now();
+        if (!pairAskAt || now - pairAskAt >= 60000) { pairAskAt = now; pairAskRate = 0; }
+        pairAskN++; pairAskRate++;
+    }
+    function countAskDown() {
+        var now = Date.now();
+        if (!pairAskDownAt || now - pairAskDownAt >= 60000) { pairAskDownAt = now; pairAskDownRate = 0; }
+        pairAskDownN++; pairAskDownRate++;
+    }
+    function countShell(why) {
+        var now = Date.now();
+        if (!shellAt || now - shellAt >= 60000) { shellAt = now; shellRate = 0; }
+        shellN++; shellRate++; shellWhy = why;
+        shellByWhy[why] = (shellByWhy[why] || 0) + 1;
+    }
+    /* The one place the ask file is read through a shell: the owner pressed the pairing button. One
+       press, one command, and a press that arrives while one is running does nothing. */
+    function pairAskFile() {
+        if (pairAskFile.busy) return Promise.resolve("");
+        pairAskFile.busy = true;
+        var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null; " +
+                     "cat " + PAIR_REQ_OLD + " 2>/dev/null; rm -f " + PAIR_REQ_OLD + " 2>/dev/null";
+        return run(script, 8000, "pair-ask-file").then(function (out) { return String(out || "").trim(); },
+                                      function () { return ""; })
+            .then(function (v) { pairAskFile.busy = false; return v; },
+                  function () { pairAskFile.busy = false; return ""; });
+    }
+    var pairAskBusy = false;
     function checkPairAsk() {
-        /* The loopback first: it answers in milliseconds, and unlike the shell it cannot be
-           refused on this screen. The file stays as the fallback for a bridge that is not up
-           yet, so a receiver from an older build can still ask for the pairing window. */
-        return pairAskOverLocal().then(function (at) {
-            if (at) return at;
-            var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null; " +
-                         "cat " + PAIR_REQ_OLD + " 2>/dev/null; rm -f " + PAIR_REQ_OLD + " 2>/dev/null";
-            return run(script, 8000).then(function (out) { return String(out || "").trim(); },
-                                          function () { return ""; });
+        /* v8.9.356: the ask is read over the loopback only. An answered bridge with no ask is not a
+           reason to reach for a shell, and a bridge that does not answer is not one either - the shell
+           is the owner's press and nothing else. Camera off and no window: nothing runs at all. */
+        if (!camOn() && !pairingOpen) return Promise.resolve(false);
+        if (pairAskBusy) return Promise.resolve(false);
+        pairAskBusy = true;
+        countAsk();
+        return pairAskProbe().then(function (r) {
+            if (r.answered) return r.at;
+            return "";
         }).then(function (stamp) {
             stamp = String(stamp || "").trim();
             if (!/^\d{10,}$/.test(stamp) || stamp === lastPairAsk) return false;
             lastPairAsk = stamp;
             pair();
             return true;
-        }, function () { return false; });
+        }).then(function (v) { pairAskBusy = false; return v; },
+                function () { pairAskBusy = false; return false; });
     }
 
     /* The screen answers the phone from the moment the launcher starts, not only while the
        camera settings page happens to be open: his 25 Dec report, twice - the phone asked and
        nothing appeared. One light loopback read every two seconds, and it cannot stack. */
-    function startPairWatch() {
-        if (startPairWatch.started) return;
-        startPairWatch.started = true;
+    /* v8.9.356: one loop, one timer, and the cadence follows what is actually happening: every two
+       seconds while the pairing window is open (the first read immediately), every ten seconds with the
+       camera on and no window, and nothing at all with the camera off. A chained timeout cannot stack the
+       way an interval could, and closing the window really cancels it. */
+    var pairAskTimer = 0;
+    function pairWatchArm(ms) {
+        if (pairAskTimer && global.clearTimeout) global.clearTimeout(pairAskTimer);
+        pairAskTimer = 0;
+        if (!camOn() && !pairingOpen) { stopPairWatch(); return; }
+        pairAskTimer = global.setTimeout(function () { pairWatchTick(); }, ms);
+    }
+    function pairWatchTick() {
+        pairAskTimer = 0;
+        /* v8.9.357: when the camera goes off mid-loop the loop has to forget it ever started, or turning
+           the camera back on finds started=true and a dead timer and the ask is never read again. */
+        if (!camOn() && !pairingOpen) { stopPairWatch(); return; }
         try { checkPairAsk().catch(function () {}); } catch (e) {}
-        global.setInterval(function () { try { checkPairAsk().catch(function () {}); } catch (e) {} }, 2000);
+        pairWatchArm(pairingOpen ? 2000 : 10000);
+    }
+    function stopPairWatch() {
+        startPairWatch.started = false;
+        if (pairAskTimer && global.clearTimeout) global.clearTimeout(pairAskTimer);
+        pairAskTimer = 0;
+    }
+    function startPairWatch() {
+        if (!camOn() && !pairingOpen) { stopPairWatch(); return; }
+        /* v8.9.357: explicitly idempotent. The ten-second cycle calls this, so an already armed timer
+           must be left exactly as it is - re-arming here would push a pending 2 s ask back to a full
+           interval every time, and arming again while a request is in flight would race it. */
+        if (startPairWatch.started) {
+            if (pairAskTimer || pairAskBusy) return;
+            pairWatchTick();
+            return;
+        }
+        startPairWatch.started = true;
+        pairWatchTick();
     }
 
     function watch() {
         try { apply().catch(function () {}); } catch (e) {}
         try { startPairWatch(); } catch (e) {}
         if (watch.timer) return;
-        /* His 25 Dec report: the phone asked and no numbers appeared. The ask was only read
-           every ten seconds, and the shell fallback is refused on this screen - so the window
-           took up to twenty seconds or never opened. Two seconds, over the loopback. */
-        try { startPairWatch(); } catch (e) {}
+        /* v8.9.356: this ten-second loop no longer reads the pairing ask. It keeps the settings and the
+           receiver in step; the ask has its own loop with its own cadence (startPairWatch). */
         watch.timer = global.setInterval(function () {
             try { apply().catch(function () {}); } catch (e) {}
-            try { checkPairAsk().catch(function () {}); } catch (e) {}
             try { ensureReceiver().catch(function () {}); } catch (e) {}
+            /* v8.9.357: the camera preference can be toggled while the launcher stays open, and nothing
+               else calls startPairWatch after boot - so the ask loop is re-armed here. It is idempotent
+               and stops itself while the camera is off. */
+            try { startPairWatch(); } catch (e) {}
         }, 10000);
     }
 
     /* A 6-digit code the phone types once, valid five minutes. */
-    function pair() {
+    function pair(fromPress) {
+        /* v8.9.356: the owner's press is the one place a shell reads the ask file. The settings row calls
+           pair(true); the periodic loop calls pair() and never reaches for the shell. */
+        if (fromPress) {
+            pairAskFile().then(function (st) {
+                st = String(st || "").trim();
+                if (/^\d{10,}$/.test(st)) lastPairAsk = st;
+            }, function () {});
+        }
         var code = String(Math.floor(100000 + Math.random() * 900000));
         try {
             global.localStorage.setItem("apl.ezvCode", code);
             global.localStorage.setItem("apl.ezvCodeExp", String(Date.now() + 5 * 60000));
         } catch (e) {}
         lastCfgJson = "";
-        apply().then(function () {
+        var wasPaired = pairedCount, watched = false;
+
+        /* v8.9.350: the numbers go on the screen the moment they exist. They used to appear only after
+           apply() succeeded, so on a screen where the bridge or the shell was down he saw "the code was
+           not saved" and never saw a code at all. Now the code is always shown; a failed save adds a
+           warning under it and a retry that uses the SAME code instead of making a new one. */
+        function reasonText(st) {
+            var ar = APL.lang === "ar";
+            if (!st || !st.answered) return ar ? "الجسر مش بيرد" : "the bridge is not answering";
+            var e = st.ezviz || null;
+            if (e && e.why) return (ar ? "السبب: " : "reason: ") + e.why;
+            if (e && e.running === false) return ar ? "المستقبِل مش شغال" : "the receiver is not running";
+            return ar ? "مفيش رد من المستقبِل" : "no answer from the receiver";
+        }
+
+        function showCode(warn, st) {
             ip().then(function (addr) {
                 var buttons = [];
+                if (warn) {
+                    buttons.push({ label: t("Try saving again"), run: function () { runApply(); } });
+                }
                 if (addr && global.tizen && global.tizen.clipboard) {
                     buttons.push({ label: t("Copy the address"), run: function () { copyAddress(addr); } });
                 }
                 buttons.push({ label: t("OK") });
                 var spec = {
                     title: t("Pairing code"),
-                    message: t("Type these numbers in the phone app.") + "\n" + t("Valid for 5 minutes."),
+                    message: (warn ? (APL.lang === "ar"
+                            ? "الكود اتولد بس مش محفوظ — الاقتران محتاج الجسر شغال.\n" + reasonText(st) + "\n\n"
+                            : "The code exists but was not saved - pairing needs the bridge running.\n" + reasonText(st) + "\n\n") : "") +
+                             t("Type these numbers in the phone app.") + "\n" + t("Valid for 5 minutes."),
                     buttons: buttons
                 };
                 try {
@@ -622,24 +741,35 @@
                 } catch (e) {
                     spec.message = t("Code") + ": " + code + "\n" + addressLine(addr) + "\n" + spec.message;
                 }
-                /* While this window is up, watch for the phone pairing with this code. The moment
-                   it does, the numbers come off the screen: they are spent, and leaving them up
-                   reads as "this is still the way in" (his request, 24 Dec). */
-                var wasPaired = pairedCount;
-                buttons.forEach(function (b) {
-                    var runOld = b.run;
-                    b.run = function () { pairingOpen = false; if (runOld) runOld(); };
-                });
-                pairingOpen = true;
-                pairWatchUntil = Date.now() + 5 * 60000;
+                if (!warn) {
+                    /* While this window is up, watch for the phone pairing with this code. The moment
+                       it does, the numbers come off the screen: they are spent, and leaving them up
+                       reads as "this is still the way in" (his request, 24 Dec). */
+                    buttons.forEach(function (b) {
+                        var runOld = b.run;
+                        b.run = function () { pairingOpen = false; pairWatchArm(10000); if (runOld) runOld(); };
+                    });
+                    pairingOpen = true;
+                    pairWatchUntil = Date.now() + 5 * 60000;
+                    pairWatchArm(0);
+                    if (!watched) { watched = true; watchPairing(wasPaired); }
+                }
                 APL.alert(spec);
-                watchPairing(wasPaired);
             });
-        }, function (e) {
-            /* Short and in his language; the reason itself is in the error log. */
-            trace("the code was not saved: " + String((e && e.message) || e || ""));
-            APL.alert({ title: t("Pairing code"), message: t("The code was not saved. Try again."), buttons: [{ label: t("OK") }] });
-        });
+        }
+
+        function runApply() {
+            return apply().then(function () {
+                showCode("", null);
+            }, function (e) {
+                /* Short and in his language; the reason itself is in the error log. */
+                trace("the code was not saved: " + String((e && e.message) || e || ""));
+                return status().then(function (st) { showCode(true, st); }, function () { showCode(true, null); });
+            });
+        }
+
+        showCode("", null);      /* the numbers first, saving second */
+        runApply();
     }
 
     /* How many phones the receiver says are paired, as of the last look. */
@@ -658,13 +788,14 @@
 
     function watchPairing(wasPaired) {
         if (!pairingOpen) return;
-        if (Date.now() > pairWatchUntil) { pairingOpen = false; return; }
+        if (Date.now() > pairWatchUntil) { pairingOpen = false; pairWatchArm(10000); return; }
         status().then(function (st) {
             var ez = (st && st.ezviz) || null;
             if (ez && typeof ez.paired === "number") pairedCount = ez.paired;
             if (!pairingOpen) return;
             if (pairedCount > (wasPaired || 0)) {
                 pairingOpen = false;
+                pairWatchArm(10000);
                 /* Off the screen, all of it: the window with the numbers, then the EZVIZ page
                    itself, back to the screen that was there before it - and the code cleared
                    from the settings so it can never be used again (his request, 24 Dec). */
@@ -1254,11 +1385,21 @@
         /* v8.9.347: the picture is drawn here, at the width he chose (640/1280/1920/2560), so the same
            card can be tested at four sizes and the answer to "does the card grow with the content" comes
            from his screen, not from a guess. */
-        var w = parseInt(width, 10) || 1280;
+        /* v8.9.355: the shape is the last untested variable. Every test so far was 16:9; a fixed square slot
+           would answer differently for a tall or a square picture. One press moves to the next shape, in this
+           order, and the shape is written on the picture in large type so the screen says which one it is. */
+        var WIDE = parseInt(width, 10) || 1920;
+        var SHAPES = [[1080, 1920, "9:16", "portrait"], [1080, 1080, "1:1", "square"], [WIDE, Math.round(WIDE * 9 / 16), "16:9", "wide"]];
+        var shapeIdx = parseInt(sys.pref("ezvizTestShape"), 10);
+        if (!(shapeIdx >= 0 && shapeIdx < SHAPES.length)) shapeIdx = 0;
+        var shp = SHAPES[shapeIdx];
+        try { sys.setPref("ezvizTestShape", String((shapeIdx + 1) % SHAPES.length)); } catch (eSh) {}
+        var w = shp[0], hh = shp[1];
+        trace("test card shape: " + shp[2] + " " + shp[3] + " " + w + "x" + hh);
         var img = "";
         try {
             var cv = global.document.createElement("canvas");
-            cv.width = w; cv.height = Math.round(w * 9 / 16);
+            cv.width = w; cv.height = hh;
             var cx = cv.getContext("2d");
             var bars = ["#111111", "#e53935", "#43a047", "#1e88e5", "#fdd835", "#8e24aa", "#00acc1", "#ffffff"];
             var bw = Math.floor(cv.width / bars.length);
@@ -1266,8 +1407,11 @@
             cx.fillStyle = "#000000"; cx.fillRect(0, cv.height * 2 / 3, cv.width, cv.height);
             cx.strokeStyle = "rgba(255,255,255,.4)"; cx.lineWidth = 2;
             for (var gx = 0; gx < cv.width; gx += 120) { cx.beginPath(); cx.moveTo(gx, 0); cx.lineTo(gx, cv.height); cx.stroke(); }
-            cx.fillStyle = "#ffffff"; cx.font = Math.round(cv.width / 20) + "px sans-serif";
-            cx.fillText("Salah Launcher · " + cv.width + "×" + cv.height, 40, cv.height * 2 / 3 + cv.width / 14);
+            for (var gy = 0; gy < cv.height; gy += 120) { cx.beginPath(); cx.moveTo(0, gy); cx.lineTo(cv.width, gy); cx.stroke(); }
+            cx.fillStyle = "#ffffff"; cx.font = "bold " + Math.round(Math.min(cv.width, cv.height) / 9) + "px sans-serif";
+            cx.fillText(shp[2] + " · " + w + "×" + hh, Math.round(cv.width / 20), cv.height * 2 / 3 + Math.round(Math.min(cv.width, cv.height) / 9));
+            cx.font = Math.round(Math.min(cv.width, cv.height) / 18) + "px sans-serif";
+            cx.fillText(shp[3] + " · Salah Launcher test card", Math.round(cv.width / 20), cv.height - Math.round(Math.min(cv.width, cv.height) / 14));
             img = cv.toDataURL("image/jpeg", 0.9);
         } catch (eCv) { img = ""; }
         function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
@@ -1344,8 +1488,8 @@
             testCardBusy = false;      /* the answer and the 95 s timeout both land here */
             busyLine(false, "");
             say(r.ok
-                ? (ar ? "كارت تجريبي " + w + " بكسل اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
-                      : "The test card was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, open \"Notifications received\" on the same screen and read the picture line.")
+                ? (ar ? "كارت تجريبي " + shp[2] + " (" + w + "×" + hh + ") اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
+                      : "The test card (" + shp[2] + " " + w + "×" + hh + ") was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, open \"Notifications received\" on the same screen and read the picture line.")
                 /* v8.9.349: this was written as a success - "مافشلش يتنفذ" - for a card that did not post */
                 : ((ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")) +
                    "\n" + (ar ? "بورت " : "port ") + port + "\n" + (r.state || "")));
@@ -1501,6 +1645,9 @@
             } else txt = ar ? "مفيش رد" : "no answer";
             add(ar ? "الرد" : "Answer", txt);
             lastStateText = lastStateText || txt;
+            add(ar ? "طلبات الاقتران" : "Pairing asks", pairAskRate + "/min (" + pairAskN + " " + (ar ? "إجمالي" : "total") + ")");
+            add(ar ? "من غير رد" : "No answer", pairAskDownRate + "/min (" + pairAskDownN + " " + (ar ? "إجمالي" : "total") + ")");
+            add(ar ? "أوامر الشل" : "Shell commands", shellRate + "/min (" + shellN + " " + (ar ? "إجمالي" : "total") + ")" + (shellWhy ? (ar ? " آخر: " : " last: ") + shellWhy : ""));
             /* Is the port held by something that never answers? That is what his 8.9.300 report
                found: a LISTEN line with no process behind it. */
             var portAnswered = false;
@@ -1556,7 +1703,12 @@
 
     try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {}
 
-    APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
+    /* v8.9.357: the counters the diagnosis row prints, readable so a test can prove they move. */
+    function counters() {
+        return { askRate: pairAskRate, askTotal: pairAskN, askDownRate: pairAskDownRate, askDownTotal: pairAskDownN,
+                 shellRate: shellRate, shellTotal: shellN, shellWhy: shellWhy, shellByWhy: shellByWhy };
+    }
+    APL.ezviz = { counters: counters, notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, unpairAll: unpairAll, testCard: testCard, recent: recent, recentText: recentText, settings: settings, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,

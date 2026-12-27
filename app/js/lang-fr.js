@@ -3856,6 +3856,8 @@ window.APL_LANG_FR = {
  "direct": "direct",
  "bridge": "pont",
  "Direct read: OK": "Lecture directe : OK",
+ "Direct read: Vetro answered": "Lecture directe : Vetro a répondu",
+ "the root agent is not connected": "l'agent root n'est pas connecté",
  "Direct read: FAILED": "Lecture directe : échec",
  "Direct read: not available in this build": "Lecture directe : indisponible dans cette version",
  "root connected": "root connecté",

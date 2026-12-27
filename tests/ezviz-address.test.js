@@ -60,7 +60,10 @@ function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
     onNet.APL.ezviz.pair();
     await tick(); await tick();
     var msg = String((onNet.alerts[0] && onNet.alerts[0].message) || "");
-    check("the pairing dialog opens", onNet.alerts.length === 1, onNet.alerts.length);
+    /* v8.9.355: the numbers are shown the moment they exist, and if saving fails the warning replaces that
+       same dialog (APL.alert updates the open one). The stub counts calls, so one or two are both one dialog -
+       what must never happen is the address disappearing from what he ends up reading. */
+    check("the pairing dialog opens", onNet.alerts.length >= 1 && onNet.alerts.length <= 2, onNet.alerts.length);
     check("it shows the TV's address with the port", msg.indexOf("192.168.1.20:8931") >= 0, msg);
     check("it shows a six-digit code", /\d{6}/.test(msg), msg);
     check("the address is on its own line", msg.split("\n").some(function (l) { return l.indexOf("192.168.1.20") >= 0; }), msg);
@@ -70,7 +73,7 @@ function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
     offNet.APL.ezviz.pair();
     await tick(); await tick();
     var msg2 = String((offNet.alerts[0] && offNet.alerts[0].message) || "");
-    check("with no address the dialog still opens", offNet.alerts.length === 1, offNet.alerts.length);
+    check("with no address the dialog still opens", offNet.alerts.length >= 1 && offNet.alerts.length <= 2, offNet.alerts.length);
     check("an unknown address is said in words", /not connected to the network/.test(msg2), msg2);
     check("an unknown address leaves no empty host", !/http:\/\/:/.test(msg2) && !/:\s*$/m.test(msg2), JSON.stringify(msg2));
 

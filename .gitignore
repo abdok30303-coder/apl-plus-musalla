@@ -2,3 +2,5 @@
 Thumbs.db
 __pycache__/
 releases/*-legacy.wgt
+.testres/
+.testres2/

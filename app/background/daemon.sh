@@ -9,7 +9,10 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.23"
+# v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
+# already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
+# guard changes below ever ran. The version moves whenever the daemon body changes.
+DAEMON_VER="4.24"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -373,18 +376,14 @@ wanted() { [ -f "$WANTFILE" ]; }
 paused() { [ -f "$PAUSEFILE" ]; }
 
 is_hdmi_fg() {
-    fg=""
-    if [ "${FGSNAP_SET:-0}" = "1" ]; then
-        fg="$FGSNAP"
-    else
-        # v8.9.353: the same three keys foreground_app_read already tries. One key (current_fullscreen_appid)
-        # answers empty or Error on this firmware while an input is in front, and the old single read turned
-        # that into "not HDMI" - which is how the guard came to relaunch the launcher over an HDMI picture.
-        fg=$(foreground_app_read 2>/dev/null)
-    fi
-    case "$fg" in
-        *tv-viewer*|*tvviewer*|*live-tv*|*live_tv*|*source*) return 0 ;;
-    esac
+    command -v vconftool >/dev/null 2>&1 || return 1
+    for k in memory/appfw/current_fullscreen_appid memory/appfw/current_appid memory/appfw/foreground_appid; do
+        v=$(vconftool get "$k" 2>/dev/null)
+        case "$v" in ''|*Error*|*error*) continue ;; esac
+        case "$v" in
+            *tv-viewer*|*tvviewer*|*live-tv*|*live_tv*|*source*) return 0 ;;
+        esac
+    done
     return 1
 }
 
@@ -1783,13 +1782,142 @@ launcher_transition() {
     case "$prev" in 0|1) ;; *) prev="" ;; esac
     if [ "$prev" != "$lu" ]; then
         if [ "$lu" = "1" ]; then
-            log_msg "launcher-appeared pid=$(ps -eo args 2>/dev/null | grep -v grep | grep -E '(^|/)APLMusalla[.]Home([[:space:]]|$)' | head -n 1 | awk '{print $1}')"
+            log_msg "launcher-appeared pid=$(ps -eo pid,args 2>/dev/null | grep -v grep | grep -E '(^|/)APLMusalla[.]Home([[:space:]]|$)' | head -n 1 | awk '{print $1}')"
         else
             log_msg "launcher-gone"
         fi
         echo "$lu" > "$DATADIR/launcher.state" 2>/dev/null
     fi
 }
+
+# v8.9.356: the state the start decision actually needs. v8.9.355 asked launcher.state, which only said
+# "the process was there" - so a launcher that was alive BEHIND an HDMI picture and then died still got
+# started, and that is the flicker he sees (his 26 Dec log: gone fg=vetrotvapp.app, then relaunched
+# fg=com.samsung.tv.csfs). This file says "the last foreground read was our launcher and the process was
+# alive", written on every guard pass. A missing file is NOT evidence: no file, no start.
+launcher_front_write() {
+    lf=0
+    if app_ui_alive; then
+        lfr=$(foreground_app_read 2>/dev/null)
+        case "$lfr" in
+            *APLMusalla*|*APLauncher*|*apl-launcher*)
+                lf=1
+                [ "$(cat "$DATADIR/launcher.front" 2>/dev/null)" = "1" ] || guard_event "launcher-front fg=$lfr"
+                ;;
+        esac
+    fi
+    printf '%s' "$lf" > "$DATADIR/launcher.front" 2>/dev/null
+    if [ "$lf" = "1" ]; then
+        f2=$(cat "$DATADIR/launcher.front2" 2>/dev/null)
+        case "$f2" in ''|*[!0-9]*) f2=0 ;; esac
+        f2=$((f2 + 1))
+        if [ "$f2" -ge 2 ]; then
+            f2=2
+            rm -f "$DATADIR/launcher.tryat" 2>/dev/null
+        fi
+        printf '%s' "$f2" > "$DATADIR/launcher.front2" 2>/dev/null
+    else
+        printf '0' > "$DATADIR/launcher.front2" 2>/dev/null
+    fi
+}
+
+# v8.9.356: one start per two minutes, written when the start is ATTEMPTED (a failed start counts too).
+launch_cooled() {
+    lt=$(cat "$DATADIR/launcher.tryat" 2>/dev/null)
+    case "$lt" in ''|*[!0-9]*) lt=0 ;; esac
+    [ "$lt" = "0" ] && return 1
+    ln=$(date +%s 2>/dev/null)
+    case "$ln" in ''|*[!0-9]*) return 1 ;; esac
+    [ $((ln - lt)) -lt 120 ] && return 0
+    return 1
+}
+
+launch_note() {
+    date +%s > "$DATADIR/launcher.tryat" 2>/dev/null || true
+}
+
+# v8.9.356: the second read, from EVERY key and taken as a verdict, never as a licence to start. A key
+# that names a source stops it, a key that names an app that is not ours stops it, and no key at all is
+# "unknown" - which also stops it.
+fg_verdict() {
+    command -v vconftool >/dev/null 2>&1 || { printf 'unknown'; return 0; }
+    seen=0
+    for k in memory/appfw/current_fullscreen_appid memory/appfw/current_appid memory/appfw/foreground_appid; do
+        v=$(vconftool get "$k" 2>/dev/null)
+        case "$v" in ''|*Error*|*error*) continue ;; esac
+        seen=$((seen + 1))
+        case "$v" in
+            *tv-viewer*|*tvviewer*|*live-tv*|*live_tv*|*source*) printf 'source'; return 0 ;;
+            *APLMusalla*|*APLauncher*|*apl-launcher*) : ;;
+            *csfs*|*home.sidebar*|*coba.newhome*|*home.media*) : ;;
+            *) printf 'busy:%s' "$v"; return 0 ;;
+        esac
+    done
+    [ "$seen" = 0 ] && { printf 'unknown'; return 0; }
+    printf 'launch'
+}
+
+# v8.9.356: the whole launcher decision, in one place. Order matters and it is the ruling: the state
+# written before the death first, then the cooldown, then the input, then the foreground read, then the
+# second read from every key, as a stop condition only.
+guard_launcher_check() {
+    if app_ui_alive; then
+        guard_mark_ok launcher "launcher-recovered"
+        return 0
+    fi
+    # #guard-launcher-begin
+    lfront=$(cat "$DATADIR/launcher.front" 2>/dev/null)
+    if [ "$lfront" != "1" ]; then
+        # Two different facts, two different lines: 0 means the guard saw the launcher and it was not in
+        # front when it died; anything else (missing or unreadable) means it has no evidence at all.
+        case "$lfront" in
+            0) guard_mark_bad launcher "launcher-held why=not-front-before-death" ;;
+            *) guard_mark_bad launcher "launcher-held why=front-unknown" ;;
+        esac
+    elif launch_cooled; then
+        guard_mark_bad launcher "launcher-held why=cooldown"
+    elif is_hdmi_fg; then
+        guard_mark_bad launcher "launcher-held why=hdmi-foreground fg=$(foreground_app_read 2>/dev/null)"
+    else
+        fg=$(foreground_app_read 2>/dev/null)
+        case "$fg" in
+            ''|*Error*|*error*)
+                guard_mark_bad launcher "launcher-held why=fg-unknown"
+                ;;
+            *APLMusalla*|*APLauncher*|*apl-launcher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
+                sleep 3
+                if is_hdmi_fg; then
+                    guard_mark_bad launcher "launcher-held why=hdmi-foreground"
+                else
+                    v2=$(fg_verdict)
+                    case "$v2" in
+                        source)
+                            guard_mark_bad launcher "launcher-held why=hdmi-foreground"
+                            ;;
+                        unknown)
+                            guard_mark_bad launcher "launcher-held why=fg-unknown"
+                            ;;
+                        busy:*)
+                            guard_mark_bad launcher "launcher-held why=foreground-busy fg=${v2#busy:}"
+                            ;;
+                        *)
+                            guard_mark_bad launcher "launcher-args-before-start $(ps -eo pid,args 2>/dev/null | grep -v grep | grep -i aplmusalla | head -n 3 | tr '\n' ' ' | cut -c1-200)"
+                            launch_note
+                            ( oom_child app_launcher -s APLMusalla.Home ) >/dev/null 2>&1 || true
+                            guard_mark_bad launcher "launcher-relaunched fg=${fg:-none}"
+                            ;;
+                    esac
+                fi
+                ;;
+            *)
+                guard_mark_bad launcher "launcher-held why=foreground-busy fg=$fg"
+                ;;
+        esac
+    fi
+    # #guard-launcher-end
+    return 0
+}
+
 
 guard_check() {
     [ -f "$GUARDOFF" ] && return 1
@@ -1828,54 +1956,10 @@ guard_check() {
         ( oom_child app_launcher -s APLMusalla.Bridge ) >/dev/null 2>&1 || true
         guard_mark_bad bridge "bridge-restarted why=missing"
     fi
-    if app_ui_alive; then
-        guard_mark_ok launcher "launcher-recovered"
-    else
-        if is_hdmi_fg; then
-            guard_mark_bad launcher "launcher-held why=hdmi-foreground"
-        else
-            # #guard-launcher-begin
-            fg=$(foreground_app_read 2>/dev/null)
-            case "$fg" in
-                # v8.9.353: a read that names nothing is "unknown", not "nothing is in front". The old code
-                # treated it as licence to relaunch, which put the launcher over an HDMI picture (his 26 Dec
-                # report). Nothing is started on an unreadable foreground; the next pass reads again.
-                ''|*Error*|*error*)
-                    guard_mark_bad launcher "launcher-held why=fg-unknown"
-                    ;;
-                *APLMusalla*|*APLauncher*|*apl-launcher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
-                    # An empty read can be a mid-transition glimpse while another app is
-                    # still going fullscreen: only relaunch when a second read, taken a
-                    # moment later and with HDMI re-checked, agrees nothing else is up.
-                    sleep 3
-                    if is_hdmi_fg; then
-                        guard_mark_bad launcher "launcher-held why=hdmi-foreground"
-                    else
-                        fg2=$(foreground_app_read 2>/dev/null)
-                        case "$fg2" in
-                            ''|*Error*|*error*)
-                                guard_mark_bad launcher "launcher-held why=fg-unknown"
-                                ;;
-                            *APLMusalla*|*APLauncher*|*apl-launcher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
-                                # v8.9.353: the shape app_ui_alive did not recognise, written down before the
-                                # start, so the next report says which args string it was looking at.
-                                guard_mark_bad launcher "launcher-args-before-start $(ps -eo pid,args 2>/dev/null | grep -v grep | grep -i aplmusalla | head -n 3 | tr '\n' ' ' | cut -c1-200)"
-                                ( oom_child app_launcher -s APLMusalla.Home ) >/dev/null 2>&1 || true
-                                guard_mark_bad launcher "launcher-relaunched fg=${fg2:-none}"
-                                ;;
-                            *)
-                                guard_mark_bad launcher "launcher-held why=foreground-busy fg=$fg2"
-                                ;;
-                        esac
-                    fi
-                    ;;
-                *)
-                    guard_mark_bad launcher "launcher-held why=foreground-busy fg=$fg"
-                    ;;
-            esac
-            # #guard-launcher-end
-        fi
-    fi
+    # v8.9.356: the decision lives in guard_launcher_check; the state it reads is written right after,
+    # so the pass that sees the death still reads what the last living pass wrote.
+    guard_launcher_check
+    launcher_front_write
     return 0
 }
 

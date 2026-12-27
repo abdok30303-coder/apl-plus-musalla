@@ -38,6 +38,9 @@ function run(diagOn) {
     APL.timers.every("slow-job", 1000, function () { for (var i = 0; i < 50000; i++) { fired += i; } });
     function tick() { var t = timers.pop(); assert.ok(t, "the shared timer was never armed"); t(); }
     clock += 1000; tick();                                  /* the job runs once */
+    /* v8.9.356: a job that returns at once must not take the "last=" name from the job that did work */
+    APL.timers.every("quick-job", 1000, function () {});
+    clock += 1000; tick();
     clock += 300001; tick();                                /* five minutes later: the summary */
     return { logs: logs, APL: APL };
 }
@@ -53,6 +56,7 @@ var m = sum[0].m;
     assert.ok(m.indexOf(part) >= 0, "the summary must carry " + part + " (got: " + m + ")");
 });
 assert.ok(/nodes=900/.test(m), "the summary must carry the live DOM node count (got: " + m + ")");
+
 assert.ok(m.length <= 160, "the summary must fit the Error Log's 160-character line");
 assert.strictEqual(on.logs[0].w, "diag", "the diagnosis lines are tagged diag");
 on.APL.timers.mark();
@@ -60,4 +64,7 @@ var mk = on.logs.filter(function (l) { return l.k === "mark"; });
 assert.strictEqual(mk.length, 1, "mark() must write one line");
 assert.ok(/owner saw a tear at \d\d:\d\d:\d\d/.test(mk[0].m), "the stamp must carry the wall-clock time");
 assert.ok(/nodes=900/.test(mk[0].m), "the stamp must carry the numbers at that moment");
+/* v8.9.356: the tear line names the job that did work. quick-job returned at once, so it must not be the
+   name the owner reads - otherwise the line points at a job that did nothing. */
+assert.ok(/last=slow-job/.test(mk[0].m), "the tear line must name the job that did work, not one that returned at once (got: " + mk[0].m + ")");
 console.log("timers-diag: ok (silent when off, summary + stamp when on)");
