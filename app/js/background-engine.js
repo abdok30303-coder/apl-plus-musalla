@@ -15,7 +15,7 @@
     var PERSIST_SCRIPT = PERSIST_DIR + "/bg-daemon.sh";
     var RUN_SCRIPT = "/run/apl-bg/bg-daemon.sh";
     var DATA_DIR = PERSIST_DIR + "/bg";
-    var DAEMON_VERSION = "4.28";   /* v8.9.363: must move with DAEMON_VER in daemon.sh */
+    var DAEMON_VERSION = "4.29";   /* v8.9.364: must move with DAEMON_VER in daemon.sh */
 
     var installed = false, installing = null, checking = null, queues = {};
     var soundsChecked = false, soundsSyncing = null, soundsFallbackTried = false;

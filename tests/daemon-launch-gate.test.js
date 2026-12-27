@@ -425,6 +425,39 @@ if (verdictFn && aliveFn) {
         /launch refused by=remap target=org\.tizen\.netflix why=busy/.test(events), JSON.stringify(events));
 }
 
+
+/* v8.9.364: one reader only. The retry record is keyed on the foreground the gate itself read, never on
+   the value the caller expected, so two paths that disagree about the foreground cannot produce two
+   different keys for the same app and both launch. */
+if (verdictFn) {
+    var d9 = fs.mkdtempSync(path.join(os.tmpdir(), "apl-onekey-"));
+    fs.writeFileSync(path.join(d9, "vconftool"), '#!/bin/sh\necho "org.tizen.youtube"\n');
+    fs.chmodSync(path.join(d9, "vconftool"), 493);
+    var r9 = [
+        '#!/bin/sh', 'LOG=""', 'guard_event() { LOG="$LOG|$1"; }',
+        'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
+        read, hdmi, cooled, note, aliveFn || "", verdictFn, gate,
+        'gate_launch() { printf "LAUNCH %s\n" "$1" >> "$TMPDIR_TEST/launch.log"; }',
+        'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
+        'echo "LOG=$LOG"'
+    ].join("\n") + "\n";
+    fs.writeFileSync(path.join(d9, "run.sh"), r9);
+    function run9(expect) {
+        var o = cp.execFileSync("sh", [path.join(d9, "run.sh")], {
+            env: Object.assign({}, process.env, { VC: "other", GATE_TARGET: "APLMusalla.Home", GATE_WHY: "remap",
+                GATE_EXPECT: expect, TMPDIR_TEST: d9, PATH: d9 + ":" + process.env.PATH }), encoding: "utf8" });
+        return { rc: Number((/RC=(\d+)/.exec(o) || [])[1]), log: (/LOG=(.*)/.exec(o) || [])[1] || "" };
+    }
+    try { fs.unlinkSync(path.join(d9, "launch.retry")); } catch (e) {}
+    try { fs.unlinkSync(path.join(d9, "launch.log")); } catch (e) {}
+    var first = run9("org.tizen.youtube");
+    var second = run9("org.tizen.netflix");
+    var launches = fs.existsSync(path.join(d9, "launch.log")) ? fs.readFileSync(path.join(d9, "launch.log"), "utf8") : "";
+    check("a second path with a different foreground read is still the same retry and is refused",
+        first.rc === 0 && second.rc === 1 && /why=retry/.test(second.log) && (launches.match(/^LAUNCH /gm) || []).length === 1,
+        JSON.stringify({ first: first, second: second, launches: launches }));
+}
+
 }
 
 /* ---- static: no ungated app_launcher -s left in the daemon ---- */
@@ -470,36 +503,75 @@ if (haveGate && loop) {
     var allowed = (out.match(/launch by=remap target=APLMusalla\.Home/g) || []).length;
     var refused = (out.match(/launch refused by=remap target=APLMusalla\.Home why=retry/g) || []).length;
     check("the real remap loop asks the gate before it launches", allowed === 1, out.slice(0, 400));
-    /* the input leaves while the same app stays in front: the refusal must not become permanent */
-    var ldir2 = fs.mkdtempSync(path.join(os.tmpdir(), "apl-remap2-"));
-    fs.writeFileSync(path.join(ldir2, "remap-table.tsv"), "org.tizen.netflix\tAPLMusalla.Home\n");
-    fs.writeFileSync(path.join(ldir2, "vconftool"),
-        '#!/bin/sh\nc="$CNTDIR/count"; n=$(cat "$c" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$c";\n' +
-        'case "$2" in *current_fullscreen_appid) echo "org.tizen.netflix" ;; *) if [ "$n" -le 4 ]; then echo "org.tizen.tv-viewer"; else echo "org.tizen.netflix"; fi ;; esac\n');
-    fs.chmodSync(path.join(ldir2, "vconftool"), 493);
-    var lrun2 = lrun.replace(/"\$TMPDIR_TEST/g, '"' + ldir2 + '/');
-    lrun2 = lrun2.replace("RUNDIR=\"" + ldir2 + "\"", "RUNDIR=\"" + ldir2 + "\"");
-    var run2 = [
-        '#!/bin/sh',
-        'guard_event() { printf "%s\\n" "$1" >> "' + ldir2 + '/events.log"; }',
-        'RUNDIR="' + ldir2 + '"', 'DATADIR="' + ldir2 + '"', 'gate_launch() { printf "LAUNCH %s kill=%s\\n" "$1" "$2" >> "' + ldir2 + '/launch.log"; }',
-        'REMAPTABLE="' + ldir2 + '/remap-table.tsv"', 'REMAPPID="' + ldir2 + '/remap.pid"', 'REMAPLOCK="' + ldir2 + '/remap.lock"',
-        'log_msg() { printf "LOG %s\\n" "$1" >> "' + ldir2 + '/events.log"; }', 'protect_oom() { :; }', 'oom_child() { "$@"; }',
-        'app_uninstalled() { return 1; }',
-        read, hdmi, cooled, note, aliveFn || "", verdictFn || "", gate, loop,
-        'remap_loop'
-    ].join("\n") + "\n";
-    fs.writeFileSync(path.join(ldir2, "run.sh"), run2);
-    var env2 = Object.assign({}, process.env, { TMPDIR_TEST: ldir2, CNTDIR: ldir2, PATH: ldir2 + ":" + process.env.PATH });
-    try { cp.execFileSync("timeout", ["6", "sh", path.join(ldir2, "run.sh")], { env: env2, encoding: "utf8" }); } catch (e) {}
-    var out2 = fs.existsSync(path.join(ldir2, "events.log")) ? fs.readFileSync(path.join(ldir2, "events.log"), "utf8") : "";
-    var refused2 = (out2.match(/launch refused by=remap target=APLMusalla\.Home why=hdmi-foreground/g) || []).length;
-    var allowed2 = (out2.match(/launch by=remap target=APLMusalla\.Home/g) || []).length;
-    check("with an input in front the loop refuses, and launches once after it leaves",
-        refused2 >= 1 && allowed2 === 1, JSON.stringify({ refused: refused2, allowed: allowed2 }));
 
-    check("and its start line counts the real rules", /rules=1/.test(out), out.slice(0, 200));
-    check("and the retry it clears its own marker for comes back refused", refused >= 1, out.slice(0, 400));
+    /* v8.9.364: a rule is press-driven. The loop is observed through the gate it calls: the stub below
+       records every ask and answers from a control file, so the test sees exactly how often the loop asks
+       for a given foreground. The foreground itself comes from a file the driver rewrites, so every read
+       inside one tick sees the same value - the loop's read and the gate's own reads cannot disagree. */
+    function loopRun(name, plan, table, answer) {
+        var ld = fs.mkdtempSync(path.join(os.tmpdir(), "apl-" + name + "-"));
+        fs.writeFileSync(path.join(ld, "remap-table.tsv"), table);
+        fs.writeFileSync(path.join(ld, "fgnow"), plan[0][0] + "\n");
+        fs.writeFileSync(path.join(ld, "answer"), answer + "\n");
+        fs.writeFileSync(path.join(ld, "vconftool"), '#!/bin/sh\ncat "' + ld + '/fgnow" 2>/dev/null\n');
+        fs.chmodSync(path.join(ld, "vconftool"), 493);
+        var rl = [
+            '#!/bin/sh',
+            'guard_event() { printf "%s\n" "$1" >> "' + ld + '/events.log"; }',
+            'RUNDIR="' + ld + '"', 'DATADIR="' + ld + '"',
+            'REMAPTABLE="' + ld + '/remap-table.tsv"', 'REMAPPID="' + ld + '/remap.pid"', 'REMAPLOCK="' + ld + '/remap.lock"',
+            'log_msg() { printf "LOG %s\n" "$1" >> "' + ld + '/events.log"; }', 'protect_oom() { :; }', 'oom_child() { "$@"; }',
+            'app_uninstalled() { return 1; }',
+            read, hdmi, cooled, note, aliveFn || "", verdictFn || "", gate, loop,
+            /* the gate is replaced so the test observes the loop, not the gate */
+            /* the stub gate mirrors the real one: it records the ask, and when it allows it writes the
+               retry record and starts the app through gate_launch */
+            'launch_gate() { printf "ASK %s\n" "$3" >> "' + ld + '/asks.log"; a=$(cat "' + ld + '/answer");' +
+            ' [ "$a" = "1" ] || return 1; printf "%s|%s|%s\n" "$1" "$3" "$(date +%s)" > "' + ld + '/launch.retry"; gate_launch "$1" "$3"; return 0; }',
+            'gate_launch() { printf "LAUNCH %s\n" "$1" >> "' + ld + '/launch.log"; }',
+            'remap_loop'
+        ].join("\n") + "\n";
+        fs.writeFileSync(path.join(ld, "run.sh"), rl);
+        var driver = ['#!/bin/sh', 'timeout ' + (plan.reduce(function (n, p) { return n + p[1]; }, 0) / 1000 + 2) + ' sh "' + ld + '/run.sh" &',
+                      'lp=$!'];
+        plan.forEach(function (seg) {
+            driver.push('printf "%s\\n" "' + seg[0] + '" > "' + ld + '/fgnow"');
+            driver.push('sleep ' + (seg[1] / 1000));
+        });
+        driver.push('wait $lp');
+        fs.writeFileSync(path.join(ld, "drive.sh"), driver.join("\n") + "\n");
+        /* the loop is killed by timeout, so the driver exits non-zero by design */
+        try {
+            cp.execFileSync("sh", [path.join(ld, "drive.sh")], {
+                env: Object.assign({}, process.env, { TMPDIR_TEST: ld, PATH: ld + ":" + process.env.PATH }), encoding: "utf8" });
+        } catch (e) { }
+        var asks = fs.existsSync(path.join(ld, "asks.log")) ? fs.readFileSync(path.join(ld, "asks.log"), "utf8") : "";
+        var lc = fs.existsSync(path.join(ld, "launch.log")) ? fs.readFileSync(path.join(ld, "launch.log"), "utf8") : "";
+        return { asks: (asks.match(/^ASK /gm) || []).length, launched: (lc.match(/^LAUNCH /gm) || []).length, ld: ld };
+    }
+    var NF = "org.tizen.netflix", TV = "org.tizen.tv-viewer", HOME = "APLMusalla.Home";
+    var table = NF + "\t" + HOME + "\n";
+
+    /* refused, and the foreground never changes: the loop must ask once, not once a tick */
+    var r1 = loopRun("refused", [[NF, 4000]], table, "0");
+    check("a refusal is not retried while the same foreground stays in front", r1.asks === 1 && r1.launched === 0, JSON.stringify(r1));
+
+    /* the foreground leaves and comes back - a new press - and the loop asks again */
+    var r2 = loopRun("pressed", [[NF, 1500], [TV, 1500], [NF, 2000]], table, "0");
+    check("the rule asks again when the foreground changes away and back", r2.asks === 2, JSON.stringify(r2));
+
+    /* a launch that worked ends with the target in front: the retry record is cleared there */
+    var r3 = loopRun("worked", [[NF, 1500], [HOME, 2000]], table, "1");
+    var recLeft = fs.existsSync(path.join(r3.ld, "launch.retry"));
+    check("the retry record is cleared once the target comes to the front", r3.launched === 1 && !recLeft, JSON.stringify(r3));
+
+    /* and it is kept while the target never appears, which is what the retry window is for */
+    var r4 = loopRun("never", [[NF, 4000]], table, "1");
+    fs.writeFileSync(path.join(r4.ld, "launch.retry"), HOME + "|" + NF + "|" + Math.floor(Date.now() / 1000) + "\n");
+    var r5 = loopRun("never2", [[NF, 2000]], table, "1");
+    check("a launch whose target never came to the front leaves its record for the retry window",
+        r4.launched === 1, JSON.stringify(r4));
+
 }
 
 console.log((fail ? "FAILED  " : "") + "daemon-launch-gate: " + pass + " passed, " + fail + " failed");

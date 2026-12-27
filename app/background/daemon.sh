@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.28"   # v8.9.363: the gate holds the lock across the launch itself
+DAEMON_VER="4.29"   # v8.9.364: a remap rule is press-driven; a refusal is remembered
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -680,6 +680,13 @@ remap_loop() {
                 fg=$(vconftool get memory/appfw/foreground_appid 2>/dev/null)
                 ;;
         esac
+        # v8.9.364: a launch that worked ends with the target in front. The retry record only means
+        # something while the target has not come to the front since the press, so it goes the moment the
+        # target appears - a later press is a new decision, never a retry.
+        if [ -n "$fg" ] && [ -f "$DATADIR/launch.retry" ]; then
+            lrt=$(cut -d'|' -f1 "$DATADIR/launch.retry" 2>/dev/null)
+            if [ -n "$lrt" ] && [ "$fg" = "$lrt" ]; then rm -f "$DATADIR/launch.retry" 2>/dev/null; fi
+        fi
         case "$fg" in
             ''|*Error*|*error*) ;;
             "$last_fg") ;;
@@ -696,12 +703,15 @@ remap_loop() {
                         log_msg "remap intercepted $fg -> launching $target"
                         case "$target" in APLMusalla|APLMusalla.Home) launch_note ;; esac
                         sleep 1
-                        last_fg=""
+                        # v8.9.364: the marker stays set. The rule has fired for this foreground; it asks
+                        # again only when the foreground changes away and back, which is what a press does.
                     else
-                        # v8.9.360: a refusal is not a decision about this foreground. Clearing the marker
-                        # means the next pass asks again, so when the input goes away (or the retry window
-                        # passes) the rule still fires instead of the block becoming permanent.
-                        last_fg=""
+                        # v8.9.364: a refusal is remembered for this foreground too. Clearing the marker
+                        # here (v8.9.360) made the loop ask again every 0.3 s, so a rule fired on its own
+                        # once the window passed, with no press behind it. The loop now stays quiet until
+                        # the foreground changes away and back - a new press - and the owner's ruling is
+                        # that a rule is press-driven: a fresh press always works, a rule never fires alone.
+                        :
                     fi
                 fi
                 ;;
