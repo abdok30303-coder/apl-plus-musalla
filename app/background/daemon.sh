@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.24"
+DAEMON_VER="4.33"   # v8.9.369: rules live in the remap loop alone
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -453,11 +453,237 @@ keeper_needed() {
     [ "$PRAYER_ALERTS" = "1" ] || [ "$TASK_ALERTS" = "1" ]
 }
 
+# #launch-gate-begin
+# v8.9.359: every path that starts another app goes through this gate. The remap supervisor and the
+# foreground-transition check used to call app_launcher directly, with no HDMI check, no launcher
+# evidence and no cooldown - so a remap rule targeting the launcher could put it over an HDMI picture
+# with nothing in the log to say why. One gate, one line per decision.
+# v8.9.360: refusals are rate-limited. The remap loop runs every 0.3 s, so a rule refused over an input
+# in front would otherwise write about three lines a second and push everything else off the error-log
+# screen - the very lines this build exists to produce. Allowed launches are always written.
+launch_refused() {
+    rmsg="$1"
+    # v8.9.366: the loop has to tell a transient refusal from a standing one, and the log line is the
+    # one place that already says which it was. The kind is written before the rate limit below, so a
+    # refusal that is not printed again still tells the loop what it was.
+    rwhy=${rmsg##*why=}
+    rwhy=${rwhy%% *}
+    printf '%s\n' "$rwhy" > "$DATADIR/launch.kind" 2>/dev/null
+    rlast=$(cat "$RUNDIR/launch.refused" 2>/dev/null)
+    rnow=$(date +%s 2>/dev/null || echo 0)
+    case "$rnow" in ''|*[!0-9]*) rnow=0 ;; esac
+    case "$rlast" in
+        "$rmsg|"*)
+            rts=${rlast##*|}
+            case "$rts" in ''|*[!0-9]*) rts=0 ;; esac
+            if [ "$rnow" != "0" ] && [ $((rnow - rts)) -lt 60 ]; then return 0; fi
+            ;;
+    esac
+    printf '%s|%s\n' "$rmsg" "$rnow" > "$RUNDIR/launch.refused" 2>/dev/null
+    guard_event "$rmsg"
+}
+# v8.9.360: only the owner releases the lock, and the owner is one attempt, not one process. Both paths
+# run inside this daemon, so a pid cannot tell them apart: the token carries the attempt.
+# the token is one per attempt: the pid alone cannot tell two attempts inside this daemon apart. The clock
+# and the attempt counter make it different even when two calls land in the same tick, and the two attempts
+# that can ever hold the lock at once - the one that broke it and the one it replaced - are five seconds
+# apart, so their tokens always differ.
+launch_token() {
+    lseq=$(cat "$DATADIR/launch.seq" 2>/dev/null)
+    case "$lseq" in ''|*[!0-9]*) lseq=0 ;; esac
+    lseq=$(( lseq + 1 ))
+    printf '%s\n' "$lseq" > "$DATADIR/launch.seq" 2>/dev/null || true
+    ltup=$(cut -d' ' -f1 /proc/uptime 2>/dev/null | tr -d '.' 2>/dev/null)
+    case "$ltup" in ''|*[!0-9]*) ltup=0 ;; esac
+    ltnow=$(date +%s 2>/dev/null || echo 0)
+    case "$ltnow" in ''|*[!0-9]*) ltnow=0 ;; esac
+    printf '%s-%s-%s-%s\n' "$$" "$ltnow" "$ltup" "$lseq"
+}
+# v8.9.363: the launch itself happens here, with the lock still held. The lock used to be released before
+# the caller ran app_launcher, so it serialised decisions, not launches: an attempt that stalled past the
+# stale threshold could be replaced and both would launch. Nothing starts an app now until this returns,
+# and the lock is released after it.
+gate_launch() {
+    gl_target="$1"
+    gl_kill="$2"
+    if [ -n "$gl_kill" ]; then
+        ( oom_child /usr/bin/app_launcher -k "$gl_kill" ) >/dev/null 2>&1 || true
+    fi
+    ( oom_child /usr/bin/app_launcher -s "$gl_target" ) >/dev/null 2>&1 || true
+}
+# the lock is released only when its whole value is this attempt's token: a pid prefix is not enough,
+# because the attempt that broke a stale lock and took it again has the same pid as the one it replaced.
+launch_unlock() {
+    [ -n "$1" ] || return 0
+    lown=$(cat "$DATADIR/launch.lock" 2>/dev/null)
+    if [ "$lown" = "$1" ]; then rm -f "$DATADIR/launch.lock" 2>/dev/null; fi
+    return 0
+}
+launch_gate() {
+    ltarget="$1"
+    lwhy="$2"
+    lexpect="$3"
+    lfg=$(foreground_app_read 2>/dev/null | cut -c1-40)
+    # v8.9.360: one decision at a time. The remap supervisor and the transition check run in parallel,
+    # and check-then-act on the cooldown let both of them kill and launch the same app.
+    llock="$DATADIR/launch.lock"
+    lnow=$(date +%s 2>/dev/null || echo 0)
+    case "$lnow" in ''|*[!0-9]*) lnow=0 ;; esac
+    ltok=$(launch_token)
+    lval="$ltok:$lnow"
+    if ! ( set -C; printf '%s\n' "$lval" > "$llock" ) 2>/dev/null; then
+        lheld=$(cat "$llock" 2>/dev/null)
+        lts=${lheld##*:}
+        case "$lheld" in
+            '')
+                # v8.9.360: an empty lock is the window between creating the file and writing the token
+                # into it - never a dead lock. It is left alone for a bounded moment instead of broken.
+                lts="wait"
+                ;;
+        esac
+        case "$lts" in
+            wait|''|*[!0-9]*)
+                ltry=$(cat "$DATADIR/launch.locktry" 2>/dev/null)
+                case "$ltry" in ''|*[!0-9]*) ltry=0 ;; esac
+                if [ "$lts" = "wait" ]; then
+                    # an empty lock is the creation window: leave it alone for one bounded moment, then
+                    # break it - a process that died between creating and writing must not block a press
+                    # for ever
+                    if [ "$ltry" = "0" ] || { [ "$lnow" != "0" ] && [ $((lnow - ltry)) -lt 2 ]; }; then
+                        [ "$ltry" = "0" ] && printf '%s\n' "$lnow" > "$DATADIR/launch.locktry" 2>/dev/null
+                        launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
+                        return 1
+                    fi
+                    lts=0
+                fi
+                if [ "$ltry" != "0" ] && [ "$lnow" != "0" ] && [ $((lnow - ltry)) -lt 2 ]; then
+                    launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
+                    return 1
+                fi
+                printf '%s\n' "$lnow" > "$DATADIR/launch.locktry" 2>/dev/null || true
+                lts=0
+                ;;
+        esac
+        # v8.9.363: a lock is broken only when the attempt that wrote it is gone. Age alone is not
+        # evidence: an attempt is alive for as long as its launch takes, and the launch now happens
+        # inside the lock, so a slow one must not be replaced - the second attempt backs off instead.
+        lowner=${lheld%%-*}
+        case "$lowner" in ''|*[!0-9]*) lowner="" ;; esac
+        # a live owner holds it, but not for ever: a process that died and was never reaped still answers
+        # kill -0, so an hour-long lock is treated as dead whatever the pid says.
+        lage0=$(( lnow - lts ))
+        if [ -n "$lowner" ] && alive "$lowner" && { [ "$lts" = "0" ] || [ "$lage0" -lt 60 ] || [ "$lage0" -lt 0 ]; }; then
+            launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
+            return 1
+        fi
+        lage=$(( lnow - lts ))
+        if [ -z "$lowner" ] && [ "$lts" != "0" ] && [ "$lage" -lt 5 ] && [ "$lage" -ge 0 ]; then
+            launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
+            return 1
+        fi
+        # the stale lock is broken and taken again with an exclusive create, never overwritten: two paths
+        # that break it in the same tick race for the create, and only one of them gets it.
+        rm -f "$llock" 2>/dev/null
+        if ! ( set -C; printf '%s\n' "$lval" > "$llock" ) 2>/dev/null; then
+            launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
+            return 1
+        fi
+    fi
+    # v8.9.360: the lock is read back after it is taken. If the value in the file is not this attempt's
+    # token, another attempt owns it and this one backs off instead of launching beside it.
+    lgot=$(cat "$llock" 2>/dev/null)
+    if [ "$lgot" != "$lval" ]; then
+        launch_refused "launch refused by=$lwhy target=$ltarget why=busy fg=$lfg"
+        return 1
+    fi
+    rm -f "$DATADIR/launch.locktry" 2>/dev/null
+    if is_hdmi_fg; then
+        launch_refused "launch refused by=$lwhy target=$ltarget why=hdmi-foreground fg=$lfg"
+        launch_unlock "$lval"
+        return 1
+    fi
+    # v8.9.360: automatic retries are suppressed, not presses. The remap loop clears last_fg and runs
+    # again every 0.3 s, so a rule whose target never comes to the front would relaunch for ever; the
+    # same target from the same foreground inside 30 s is that retry. A fresh press - another foreground,
+    # or the same one after the window - always goes through, however soon after the last launch.
+    rkey="$ltarget|$lfg"
+    lretry="fresh"
+    rprev=$(cat "$DATADIR/launch.retry" 2>/dev/null)
+    rnow=$(date +%s 2>/dev/null || echo 0)
+    case "$rnow" in ''|*[!0-9]*) rnow=0 ;; esac
+    case "$rprev" in
+        "$rkey|"*)
+            rts=${rprev##*|}
+            case "$rts" in ''|*[!0-9]*) rts=0 ;; esac
+            if [ "$rnow" != "0" ] && [ $((rnow - rts)) -lt 30 ]; then
+                launch_refused "launch refused by=$lwhy target=$ltarget why=retry fg=$lfg"
+                launch_unlock "$lval"
+                return 1
+            fi
+            # v8.9.362: the same target from the same foreground after the window is a fresh decision,
+            # not a retry, and the line says so instead of leaving the reader to work it out.
+            lretry="after-window"
+            ;;
+    esac
+    # v8.9.361: the caller's match is a reason to ask, not the answer. The loop reads the foreground and
+    # the gate decides, and inside that window the TV can move to an input or to another app - the switch
+    # that ends with the launcher over an HDMI picture. So the gate takes its own reading right before it
+    # launches, acts on that one, and writes it down. An empty verdict means the reader is not there, and
+    # that is not evidence of anything, so the launch goes through as it did before.
+    lverdict=$(fg_verdict 2>/dev/null)
+    case "$lverdict" in
+        launch) : ;;
+        source)
+            launch_refused "launch refused by=$lwhy target=$ltarget why=hdmi-foreground fg=$lfg verdict=$lverdict"
+            launch_unlock "$lval"
+            return 1
+            ;;
+        busy:*)
+            lseen=${lverdict#busy:}
+            if [ -z "$lexpect" ] || [ "$lseen" != "$lexpect" ]; then
+                launch_refused "launch refused by=$lwhy target=$ltarget why=foreground-changed fg=$lfg verdict=$lverdict"
+                launch_unlock "$lval"
+                return 1
+            fi
+            ;;
+        *)
+            # v8.9.362: an unreadable foreground is not evidence that nothing is in front. The guard
+            # already refuses unknown, and the gate let it through - which is the empty-read case with
+            # the picture on HDMI, the one this whole line of work is about. It refuses now, with its
+            # own reason, and the user's own press is untouched: a press never passes through the gate.
+            launch_refused "launch refused by=$lwhy target=$ltarget why=foreground-unknown fg=$lfg verdict=${lverdict:-none}"
+            launch_unlock "$lval"
+            return 1
+            ;;
+    esac
+    # v8.9.360: the retry record goes down before the launch, not after. A launch that takes longer than
+    # the lock's five seconds must not be startable a second time by the other path.
+    printf '%s|%s\n' "$rkey" "$rnow" > "$DATADIR/launch.retry" 2>/dev/null
+    guard_event "launch by=$lwhy target=$ltarget fg=$lfg verdict=$lverdict retry=$lretry"
+    # v8.9.363: the app is started here, under the lock, and the lock is released only after the start
+    # returns. The caller no longer launches; it only logs and does its own follow-up.
+    gate_launch "$ltarget" "$lexpect"
+    launch_unlock "$lval"
+    return 0
+}
+# #launch-gate-end
+
+# #remap-loop-begin
 remap_loop() {
     protect_oom
     echo $$ > "$REMAPPID"
-    log_msg "remap supervisor started pid=$$"
+    # v8.9.361: a rule is a line with a source and a target, and "none" is a disabled rule, not a rule.
+    # The old count took comments-only files, one-field lines and "none" rows as rules.
+    lrules=$(awk '/^[ \t]*#/ { next } NF >= 2 && $1 != "" && $2 != "" && $2 != "none" { n++ } END { print n + 0 }' "$REMAPTABLE" 2>/dev/null)
+    case "$lrules" in ''|*[!0-9]*) lrules=0 ;; esac
+    [ -s "$REMAPTABLE" ] || lrules=0
+    log_msg "remap supervisor started pid=$$ rules=$lrules"
     last_fg=""
+    # v8.9.366: whether a foreground has been seen yet. The first read after the daemon starts is the
+    # baseline, not a press: the guard restarts the daemon whenever it dies, and with last_fg empty the
+    # first pass used to match a rule and launch with nobody pressing anything - once per restart, for
+    # as long as the TV sat on a mapped app.
+    lbase=0
     while [ -s "$REMAPTABLE" ] && ! app_uninstalled; do
         fg=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)
         case "$fg" in
@@ -465,29 +691,54 @@ remap_loop() {
                 fg=$(vconftool get memory/appfw/foreground_appid 2>/dev/null)
                 ;;
         esac
+        # v8.9.364: a launch that worked ends with the target in front. The retry record only means
+        # something while the target has not come to the front since the press, so it goes the moment the
+        # target appears - a later press is a new decision, never a retry.
+        if [ -n "$fg" ] && [ -f "$DATADIR/launch.retry" ]; then
+            lrt=$(cut -d'|' -f1 "$DATADIR/launch.retry" 2>/dev/null)
+            if [ -n "$lrt" ] && [ "$fg" = "$lrt" ]; then rm -f "$DATADIR/launch.retry" 2>/dev/null; fi
+        fi
         case "$fg" in
             ''|*Error*|*error*) ;;
             "$last_fg") ;;
             *APLMusalla*|*APLauncher*)
                 last_fg="$fg"
+                lbase=1
                 ;;
             *)
+                lprev="$last_fg"
                 last_fg="$fg"
-                target=$(awk -v app="$fg" '
-                    $1 != "" && $2 != "" {
-                        if (index(app, $1) > 0 || index($1, app) > 0) {
-                            print $2;
-                            exit;
-                        }
-                    }
-                ' "$REMAPTABLE" 2>/dev/null)
+                if [ "$lbase" = "0" ]; then
+                    # v8.9.366: first foreground since the daemon started - the baseline, never a press.
+                    lbase=1
+                else
+                # v8.9.360: exact match, the same rule the foreground-transition check uses. The old
+                # bidirectional substring test let a rule for one app match another whose id contains it.
+                target=$(awk -v app="$fg" '$1 != "" && $2 != "" && $1 == app { print $2; exit }' "$REMAPTABLE" 2>/dev/null)
                 if [ -n "$target" ] && [ "$target" != "none" ] && [ "$target" != "$fg" ]; then
-                    log_msg "remap intercepted $fg -> launching $target"
-                    pkg=$(awk -v app="$fg" '$1 != "" && (index(app, $1) > 0 || index($1, app) > 0) { print $1; exit }' "$REMAPTABLE" 2>/dev/null)
-                    [ -n "$pkg" ] && ( oom_child /usr/bin/app_launcher -k "$pkg" ) >/dev/null 2>&1 || true
-                    ( oom_child /usr/bin/app_launcher -s "$target" ) >/dev/null 2>&1 || true
-                    sleep 1
-                    last_fg=""
+                    rm -f "$DATADIR/launch.kind" 2>/dev/null
+                    if launch_gate "$target" remap "$fg"; then
+                        log_msg "remap intercepted $fg -> launching $target"
+                        case "$target" in APLMusalla|APLMusalla.Home) launch_note ;; esac
+                        sleep 1
+                        # v8.9.364: the marker stays set. The rule has fired for this foreground; it asks
+                        # again only when the foreground changes away and back, which is what a press does.
+                    else
+                        # v8.9.364: a refusal is remembered for this foreground too. Clearing the marker
+                        # here (v8.9.360) made the loop ask again every 0.3 s, so a rule fired on its own
+                        # once the window passed, with no press behind it. The loop now stays quiet until
+                        # the foreground changes away and back - a new press - and the owner's ruling is
+                        # that a rule is press-driven: a fresh press always works, a rule never fires alone.
+                        #
+                        # v8.9.366: except when the refusal was transient - the lock was busy, or the
+                        # foreground could not be read. That is not a decision about this foreground, so
+                        # the state goes back to what it was and the next press goes through normally.
+                        case "$(cat "$DATADIR/launch.kind" 2>/dev/null)" in
+                            busy|foreground-unknown) last_fg="$lprev" ;;
+                            *) : ;;
+                        esac
+                    fi
+                fi
                 fi
                 ;;
         esac
@@ -498,6 +749,7 @@ remap_loop() {
     log_msg "remap supervisor stopped (no rules)"
     exit 0
 }
+# #remap-loop-end
 
 start_remap_watcher() {
     [ -s "$REMAPTABLE" ] || return 0
@@ -1006,18 +1258,11 @@ check_foreground_transition() {
     APL_FG_REBOUND=0
     now_fg=$(foreground_app 2>/dev/null || echo "")
     [ -n "$now_fg" ] || return 0
-    # Check remapped apps table
-    if [ -f "$DATADIR/remap-table.tsv" ]; then
-        for fg_part in $now_fg; do
-            target_app=$(awk -v app="$fg_part" '$1 == app { print $2; exit }' "$DATADIR/remap-table.tsv" 2>/dev/null)
-            if [ -n "$target_app" ] && [ "$target_app" != "none" ]; then
-                log_msg "foreground transition: intercepted $fg_part -> launching $target_app"
-                /usr/bin/app_launcher -k "$fg_part" >/dev/null 2>&1 || true
-                /usr/bin/app_launcher -s "$target_app" >/dev/null 2>&1 || true
-                return 0
-            fi
-        done
-    fi
+    # v8.9.369: rules belong to the remap loop alone. This path also ran the remap table, with its own
+    # idea of when a press had happened, and every defect in the last three builds came out of the two
+    # paths disagreeing: a launch at daemon start with no press, and a refusal that was remembered on one
+    # path and not the other. One path does one job. If the remap watcher dies, rules stop until the
+    # guard restarts it, which is the same restart that keeps this daemon alive.
     prev_fg=$(cat "$FOREGROUNDFILE" 2>/dev/null)
     [ "$now_fg" = "$prev_fg" ] && return 0
     printf '%s\n' "$now_fg" > "$FOREGROUNDFILE" 2>/dev/null
@@ -1905,6 +2150,7 @@ guard_launcher_check() {
                             launch_note
                             ( oom_child app_launcher -s APLMusalla.Home ) >/dev/null 2>&1 || true
                             guard_mark_bad launcher "launcher-relaunched fg=${fg:-none}"
+                            guard_event "launch by=guard target=APLMusalla.Home fg=$(printf '%s' "${fg:-none}" | cut -c1-40)"
                             ;;
                     esac
                 fi
@@ -1953,6 +2199,7 @@ guard_check() {
     if app_proc_alive "APLMusalla.Bridge"; then
         guard_mark_ok bridge "bridge-back"
     else
+        guard_event "launch by=bridge-restart target=APLMusalla.Bridge fg=$(foreground_app_read 2>/dev/null | cut -c1-40)"
         ( oom_child app_launcher -s APLMusalla.Bridge ) >/dev/null 2>&1 || true
         guard_mark_bad bridge "bridge-restarted why=missing"
     fi

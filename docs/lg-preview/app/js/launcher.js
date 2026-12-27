@@ -620,6 +620,7 @@
         var tile = document.createElement("div");
         tile.className = "tile";
         tile.dataset.row = row;
+        tile.dataset.appId = app.id;   /* v8.9.344: the Samsung tile shows its own state while it opens */
 
         var card = document.createElement("div");
         card.className = "tile__card";

@@ -2,7 +2,11 @@
 <widget xmlns="http://www.w3.org/ns/widgets"
         xmlns:tizen="http://tizen.org/ns/widgets"
         id="http://apl-plus-musalla.local/APLMusalla"
+<<<<<<< HEAD
         version="8.9.358"
+=======
+        version="8.9.369"
+>>>>>>> origin/main
         viewmodes="maximized">
 
     <tizen:application id="APLMusalla.Home"
