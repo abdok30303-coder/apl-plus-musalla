@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.31"   # v8.9.367: the baseline applies to the transition path too
+DAEMON_VER="4.32"   # v8.9.368: a transient refusal on the transition path is not remembered
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -1270,14 +1270,21 @@ check_foreground_transition() {
         for fg_part in $now_fg; do
             target_app=$(awk -v app="$fg_part" '$1 == app { print $2; exit }' "$DATADIR/remap-table.tsv" 2>/dev/null)
             if [ -n "$target_app" ] && [ "$target_app" != "none" ]; then
-                # v8.9.367: the change is used up here, whether the gate allows it or not - the next
-                # observation of the same foreground is not a new press.
-                printf '%s\n' "$now_fg" > "$FOREGROUNDFILE" 2>/dev/null
+                # v8.9.368: the change is used up only when the gate decided about it. A transient
+                # refusal - the lock was busy, or the foreground could not be read - is not a decision,
+                # so the observation stays where it was and the next pass asks again, which is what a
+                # press that was not answered should do. A standing refusal is remembered.
+                rm -f "$DATADIR/launch.kind" 2>/dev/null
                 if launch_gate "$target_app" foreground-transition "$fg_part"; then
+                    printf '%s\n' "$now_fg" > "$FOREGROUNDFILE" 2>/dev/null
                     log_msg "foreground transition: intercepted $fg_part -> launching $target_app"
                     case "$target_app" in APLMusalla|APLMusalla.Home) launch_note ;; esac
                     return 0
                 fi
+                case "$(cat "$DATADIR/launch.kind" 2>/dev/null)" in
+                    busy|foreground-unknown) : ;;
+                    *) printf '%s\n' "$now_fg" > "$FOREGROUNDFILE" 2>/dev/null ;;
+                esac
                 return 0
             fi
         done

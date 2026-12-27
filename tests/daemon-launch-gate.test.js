@@ -603,7 +603,7 @@ if (haveGate && loop) {
             'foreground_app() { cat "' + td + '/fg"; }',
             'log_msg() { :; }', 'launch_note() { :; }',
             'is_apl_foreground() { return 1; }', 'repair_pulse_streams() { :; }',
-            'launch_gate() { printf "ASK %s\n" "$1" >> "' + td + '/asks.log"; return 1; }',
+            'launch_gate() { printf "ASK %s\n" "$1" >> "' + td + '/asks.log"; cat "' + td + '/kind" > "' + td + '/launch.kind" 2>/dev/null; return 1; }',
             tr, 'check_foreground_transition'
         ].join("\n") + "\n";
         fs.writeFileSync(path.join(td, "tr.sh"), ts);
@@ -612,6 +612,7 @@ if (haveGate && loop) {
             try { cp.execFileSync("sh", [path.join(td, "tr.sh")], { encoding: "utf8", timeout: 20000 }); } catch (e) { }
             return fs.existsSync(path.join(td, "asks.log")) ? (fs.readFileSync(path.join(td, "asks.log"), "utf8").match(/^ASK /gm) || []).length : 0;
         }
+        fs.writeFileSync(path.join(td, "kind"), "retry\n");
         var a1 = trRun(NF);
         var a2 = trRun(NF);
         var a3 = trRun(TV);
@@ -620,6 +621,23 @@ if (haveGate && loop) {
         check("and it does not ask again while the foreground stays the same", a2 === 0, "asks=" + a2);
         check("a change to another app is not a rule", a3 === 0, "asks=" + a3);
         check("but a change back to the mapped app is a press and asks", a4 === 1, "asks=" + a4);
+
+        /* v8.9.368: a transient refusal on this path is not a decision about the foreground, so the
+           observation stays where it was and the next pass asks again; a standing one is remembered */
+        function trKind(kind, fg) {
+            fs.writeFileSync(path.join(td, "kind"), kind + "\n");
+            return trRun(fg);
+        }
+        var b0 = trKind("busy", TV);
+        var b1 = trKind("busy", NF);
+        var b2 = trKind("busy", NF);
+        check("a transient refusal on the transition path asks again with the foreground unchanged",
+            b1 - b0 === 1 && b2 - b1 === 1, b0 + "->" + b1 + "->" + b2);
+        var s0 = trKind("retry", TV);
+        var s1 = trKind("retry", NF);
+        var s2 = trKind("retry", NF);
+        check("a standing refusal on the transition path is remembered",
+            s1 - s0 === 1 && s2 === s1, s0 + "->" + s1 + "->" + s2);
     }
 
     /* v8.9.366: the first foreground read after the daemon starts is the baseline, not a press. The
