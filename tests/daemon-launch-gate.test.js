@@ -233,6 +233,105 @@ var out3 = cp.execFileSync("sh", [path.join(sdir, "run.sh")], {
 check("a lock that is not this attempt's token when it is read back refuses the launch",
     /RC=1/.test(out3) && /why=busy/.test(out3) && !/launch by=/.test(out3), out3);
 
+
+/* v8.9.361: the gate takes its own foreground verdict right before it launches. The loop reads the
+   foreground and then the gate decides, and inside that window the TV can move to an input - the switch
+   that ends with the launcher over an HDMI picture. */
+var verdictFn = fn(daemon, "fg_verdict");
+check("the foreground verdict reader is there", !!verdictFn);
+if (verdictFn) {
+    function seqRun(seq, expect, why) {
+        var d = fs.mkdtempSync(path.join(os.tmpdir(), "apl-verdict-"));
+        fs.writeFileSync(path.join(d, "seq"), seq.join("\n") + "\n");
+        fs.writeFileSync(path.join(d, "vconftool"),
+            '#!/bin/sh\nc="' + d + '/count"; n=$(cat "$c" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$c"\n' +
+            'l=$(sed -n "${n}p" "' + d + '/seq" 2>/dev/null); [ -n "$l" ] || l=$(tail -1 "' + d + '/seq")\n' +
+            'echo "$l"\n');
+        fs.chmodSync(path.join(d, "vconftool"), 493);
+        var r2 = [
+            '#!/bin/sh', 'LOG=""', 'guard_event() { LOG="$LOG|$1"; }',
+            'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
+            read, hdmi, cooled, note, verdictFn, gate,
+            'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
+            'echo "LOG=$LOG"'
+        ].join("\n") + "\n";
+        fs.writeFileSync(path.join(d, "run.sh"), r2);
+        var o = cp.execFileSync("sh", [path.join(d, "run.sh")], {
+            env: Object.assign({}, process.env, { VC: "other", GATE_TARGET: "APLMusalla.Home",
+                GATE_WHY: why || "remap", GATE_EXPECT: expect || "", TMPDIR_TEST: d,
+                PATH: d + ":" + process.env.PATH }), encoding: "utf8" });
+        return { rc: Number((/RC=(\d+)/.exec(o) || [])[1]), log: (/LOG=(.*)/.exec(o) || [])[1] || "", raw: o };
+    }
+
+    var yt = "org.tizen.youtube", tv = "org.tizen.tv-viewer", nf = "org.tizen.netflix";
+    /* the three reads the HDMI check makes see a normal app; the verdict's own reads see the input */
+    var v = seqRun([yt, yt, yt, yt, tv], yt);
+    check("an input that arrives between the caller's read and the launch refuses the launch",
+        v.rc === 1 && /why=hdmi-foreground/.test(v.log), JSON.stringify(v));
+    check("and the refusal names the verdict it acted on", /verdict=source/.test(v.log), v.log);
+
+    v = seqRun([yt, yt, yt, nf], yt);
+    check("a different app in front at launch time is a stale match and is refused",
+        v.rc === 1 && /why=foreground-changed/.test(v.log) && /verdict=busy:org\.tizen\.netflix/.test(v.log), JSON.stringify(v));
+
+    v = seqRun([yt], yt);
+    check("a remap whose foreground still holds goes through", v.rc === 0, JSON.stringify(v));
+    check("and the launch line carries the verdict it acted on",
+        /launch by=remap target=APLMusalla\.Home fg=\S+ verdict=busy:org\.tizen\.youtube/.test(v.log), v.log);
+
+    v = seqRun([yt, yt, yt, nf], "");
+    check("with no expected foreground another app in front is refused",
+        v.rc === 1 && /why=foreground-changed/.test(v.log), JSON.stringify(v));
+}
+
+/* v8.9.361: a rule is a line with a source and a target, and "none" is a disabled rule. The old count
+   took comments-only files, one-field lines and "none" rows as rules. */
+if (haveGate && loop) {
+    var rdir = fs.mkdtempSync(path.join(os.tmpdir(), "apl-rules-"));
+    fs.writeFileSync(path.join(rdir, "remap-table.tsv"),
+        "# a comment\n\norg.tizen.one\norg.tizen.two\tnone\norg.tizen.three\tAPLMusalla.Home\n");
+    fs.writeFileSync(path.join(rdir, "vconftool"), '#!/bin/sh\necho "APLMusalla.Home"\n');
+    fs.chmodSync(path.join(rdir, "vconftool"), 493);
+    var rrun = [
+        '#!/bin/sh',
+        'guard_event() { printf "%s\n" "$1" >> "' + rdir + '/events.log"; }',
+        'RUNDIR="' + rdir + '"', 'DATADIR="' + rdir + '"',
+        'REMAPTABLE="' + rdir + '/remap-table.tsv"', 'REMAPPID="' + rdir + '/remap.pid"', 'REMAPLOCK="' + rdir + '/remap.lock"',
+        'log_msg() { printf "LOG %s\n" "$1" >> "' + rdir + '/events.log"; }', 'protect_oom() { :; }', 'oom_child() { "$@"; }',
+        'app_uninstalled() { return 1; }',
+        read, hdmi, cooled, note, verdictFn || "", gate, loop,
+        'remap_loop'
+    ].join("\n") + "\n";
+    fs.writeFileSync(path.join(rdir, "run.sh"), rrun);
+    try { cp.execFileSync("timeout", ["3", "sh", path.join(rdir, "run.sh")], { env: Object.assign({}, process.env, { TMPDIR_TEST: rdir, PATH: rdir + ":" + process.env.PATH }), encoding: "utf8" }); } catch (e) {}
+    var rout = fs.existsSync(path.join(rdir, "events.log")) ? fs.readFileSync(path.join(rdir, "events.log"), "utf8") : "";
+    check("the start line counts only real rules, not comments, blanks, one-field lines or none",
+        /rules=1\b/.test(rout), rout.slice(0, 300));
+}
+
+/* v8.9.361: the lock is taken with an exclusive create even after a stale one is broken. A plain
+   overwrite would replace a lock another path had just taken. */
+var edir = fs.mkdtempSync(path.join(os.tmpdir(), "apl-lockexcl-"));
+fs.writeFileSync(path.join(edir, "vconftool"), '#!/bin/sh\necho "org.tizen.youtube"\n');
+fs.chmodSync(path.join(edir, "vconftool"), 493);
+fs.writeFileSync(path.join(edir, "rm"),
+    '#!/bin/sh\n/bin/rm "$@"\ncase "$*" in *launch.lock) printf "%s\n" "rival-1:1" > "' + edir + '/launch.lock" ;; esac\nexit 0\n');
+fs.chmodSync(path.join(edir, "rm"), 493);
+fs.writeFileSync(path.join(edir, "launch.lock"), "old-1:" + (Math.floor(Date.now() / 1000) - 30) + "\n");
+var erun = [
+    '#!/bin/sh', 'LOG=""', 'guard_event() { LOG="$LOG|$1"; }',
+    'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
+    read, hdmi, cooled, note, verdictFn || "", gate,
+    'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
+    'echo "LOG=$LOG"', 'echo "LEFT=$(cat "$TMPDIR_TEST/launch.lock" 2>/dev/null)"'
+].join("\n") + "\n";
+fs.writeFileSync(path.join(edir, "run.sh"), erun);
+var eout = cp.execFileSync("sh", [path.join(edir, "run.sh")], {
+    env: Object.assign({}, process.env, { VC: "other", GATE_TARGET: "APLMusalla.Home", GATE_WHY: "remap",
+        GATE_EXPECT: "org.tizen.youtube", TMPDIR_TEST: edir, PATH: edir + ":" + process.env.PATH }), encoding: "utf8" });
+check("a lock another path takes while a stale one is being broken is not overwritten",
+    /RC=1/.test(eout) && /why=busy/.test(eout) && /LEFT=rival-1:1/.test(eout), eout);
+
 }
 
 /* ---- static: no ungated app_launcher -s left in the daemon ---- */
