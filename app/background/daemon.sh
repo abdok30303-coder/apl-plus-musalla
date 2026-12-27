@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.25"   # v8.9.360: the launch gate on the remap and foreground paths
+DAEMON_VER="4.26"   # v8.9.361: the gate reads the foreground itself before it launches
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -504,6 +504,7 @@ launch_unlock() {
 launch_gate() {
     ltarget="$1"
     lwhy="$2"
+    lexpect="$3"
     lfg=$(foreground_app_read 2>/dev/null | cut -c1-40)
     # v8.9.360: one decision at a time. The remap supervisor and the transition check run in parallel,
     # and check-then-act on the cooldown let both of them kill and launch the same app.
@@ -590,10 +591,31 @@ launch_gate() {
             fi
             ;;
     esac
+    # v8.9.361: the caller's match is a reason to ask, not the answer. The loop reads the foreground and
+    # the gate decides, and inside that window the TV can move to an input or to another app - the switch
+    # that ends with the launcher over an HDMI picture. So the gate takes its own reading right before it
+    # launches, acts on that one, and writes it down. An empty verdict means the reader is not there, and
+    # that is not evidence of anything, so the launch goes through as it did before.
+    lverdict=$(fg_verdict 2>/dev/null)
+    case "$lverdict" in
+        source)
+            launch_refused "launch refused by=$lwhy target=$ltarget why=hdmi-foreground fg=$lfg verdict=$lverdict"
+            launch_unlock "$lval"
+            return 1
+            ;;
+        busy:*)
+            lseen=${lverdict#busy:}
+            if [ -z "$lexpect" ] || [ "$lseen" != "$lexpect" ]; then
+                launch_refused "launch refused by=$lwhy target=$ltarget why=foreground-changed fg=$lfg verdict=$lverdict"
+                launch_unlock "$lval"
+                return 1
+            fi
+            ;;
+    esac
     # v8.9.360: the retry record goes down before the launch, not after. A launch that takes longer than
     # the lock's five seconds must not be startable a second time by the other path.
     printf '%s|%s\n' "$rkey" "$rnow" > "$DATADIR/launch.retry" 2>/dev/null
-    guard_event "launch by=$lwhy target=$ltarget fg=$lfg"
+    guard_event "launch by=$lwhy target=$ltarget fg=$lfg verdict=$lverdict"
     launch_unlock "$lval"
     return 0
 }
@@ -603,7 +625,9 @@ launch_gate() {
 remap_loop() {
     protect_oom
     echo $$ > "$REMAPPID"
-    lrules=$(awk '/^[ \t]*#/ { next } NF > 0 { n++ } END { print n + 0 }' "$REMAPTABLE" 2>/dev/null)
+    # v8.9.361: a rule is a line with a source and a target, and "none" is a disabled rule, not a rule.
+    # The old count took comments-only files, one-field lines and "none" rows as rules.
+    lrules=$(awk '/^[ \t]*#/ { next } NF >= 2 && $1 != "" && $2 != "" && $2 != "none" { n++ } END { print n + 0 }' "$REMAPTABLE" 2>/dev/null)
     case "$lrules" in ''|*[!0-9]*) lrules=0 ;; esac
     [ -s "$REMAPTABLE" ] || lrules=0
     log_msg "remap supervisor started pid=$$ rules=$lrules"
@@ -627,7 +651,7 @@ remap_loop() {
                 # bidirectional substring test let a rule for one app match another whose id contains it.
                 target=$(awk -v app="$fg" '$1 != "" && $2 != "" && $1 == app { print $2; exit }' "$REMAPTABLE" 2>/dev/null)
                 if [ -n "$target" ] && [ "$target" != "none" ] && [ "$target" != "$fg" ]; then
-                    if launch_gate "$target" remap; then
+                    if launch_gate "$target" remap "$fg"; then
                         log_msg "remap intercepted $fg -> launching $target"
                         pkg=$(awk -v app="$fg" '$1 != "" && $1 == app { print $1; exit }' "$REMAPTABLE" 2>/dev/null)
                         [ -n "$pkg" ] && ( oom_child /usr/bin/app_launcher -k "$pkg" ) >/dev/null 2>&1 || true
@@ -1165,7 +1189,7 @@ check_foreground_transition() {
         for fg_part in $now_fg; do
             target_app=$(awk -v app="$fg_part" '$1 == app { print $2; exit }' "$DATADIR/remap-table.tsv" 2>/dev/null)
             if [ -n "$target_app" ] && [ "$target_app" != "none" ]; then
-                if launch_gate "$target_app" foreground-transition; then
+                if launch_gate "$target_app" foreground-transition "$fg_part"; then
                     log_msg "foreground transition: intercepted $fg_part -> launching $target_app"
                     /usr/bin/app_launcher -k "$fg_part" >/dev/null 2>&1 || true
                     /usr/bin/app_launcher -s "$target_app" >/dev/null 2>&1 || true
