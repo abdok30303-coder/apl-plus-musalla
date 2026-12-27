@@ -36,6 +36,7 @@ var hdmi = fn(daemon, "is_hdmi_fg");
 var read = fn(daemon, "foreground_app_read");
 var cooled = fn(daemon, "launch_cooled");
 var note = fn(daemon, "launch_note");
+var verdictFn = fn(daemon, "fg_verdict");
 check("the launch gate is marked for this test", !!gate);
 check("the remap loop is marked for this test", !!loop);
 check("its helpers are all there", !!hdmi && !!read && !!cooled && !!note);
@@ -53,16 +54,20 @@ var runner = [
     'guard_event() { LOG="$LOG|$1"; }',
     'RUNDIR="$TMPDIR_TEST"',
     'DATADIR="$TMPDIR_TEST"',
-    read, hdmi, cooled, note, gate,
-    'launch_gate "$GATE_TARGET" "$GATE_WHY"; echo "RC=$?"',
+    read, hdmi, cooled, note, verdictFn || "", gate,
+    'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
     'echo "LOG=$LOG"'
 ].join("\n") + "\n";
 fs.writeFileSync(path.join(dir, "run.sh"), runner);
 
 function run(opts) {
+    /* v8.9.362: the gate compares the foreground it reads with the one the caller matched, so the
+       harness passes the same value its own vconftool stub reports. */
+    var fgOf = { hdmi: "org.tizen.tv-viewer", launcher: "APLMusalla.Home", other: "org.tizen.youtube" };
     var env = Object.assign({}, process.env, {
         VC: opts.vc || "other", GATE_TARGET: opts.target || "APLMusalla.Home",
-        GATE_WHY: opts.why || "remap", TMPDIR_TEST: dir, PATH: dir + ":" + process.env.PATH
+        GATE_WHY: opts.why || "remap", GATE_EXPECT: fgOf[opts.vc || "other"],
+        TMPDIR_TEST: dir, PATH: dir + ":" + process.env.PATH
     });
     if (opts.fresh) { try { fs.unlinkSync(path.join(dir, "launch.retry")); } catch (e) {} }
     if (opts.cooledFor !== undefined) {
@@ -198,14 +203,14 @@ var hook = [
     'guard_event() { LOG="$LOG|$1"; case "$1" in launch\\ by=*)',
     '  if [ ! -f "$TMPDIR_TEST/took" ]; then printf "%s\n" "$$:0" > "$TMPDIR_TEST/launch.lock"; : > "$TMPDIR_TEST/took"; fi ;; esac; }',
     'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
-    read, hdmi, cooled, note, gate,
-    'launch_gate "$GATE_TARGET" "$GATE_WHY"; echo "RC=$?"',
+    read, hdmi, cooled, note, verdictFn || "", gate,
+    'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
     'echo "LOG=$LOG"', 'echo "LEFT=$(cat "$TMPDIR_TEST/launch.lock" 2>/dev/null)"'
 ].join("\n") + "\n";
 fs.writeFileSync(path.join(gdir, "run.sh"), hook);
 var out2 = cp.execFileSync("sh", [path.join(gdir, "run.sh")], {
     env: Object.assign({}, process.env, { VC: "other", GATE_TARGET: "APLMusalla.Home", GATE_WHY: "remap",
-        TMPDIR_TEST: gdir, PATH: gdir + ":" + process.env.PATH }), encoding: "utf8" });
+        GATE_EXPECT: "org.tizen.youtube", TMPDIR_TEST: gdir, PATH: gdir + ":" + process.env.PATH }), encoding: "utf8" });
 check("a live lock taken over by another attempt while the first is still inside is not deleted by the first",
     /RC=0/.test(out2) && /LEFT=[0-9]+:0/.test(out2), out2);
 
@@ -237,10 +242,9 @@ check("a lock that is not this attempt's token when it is read back refuses the 
 /* v8.9.361: the gate takes its own foreground verdict right before it launches. The loop reads the
    foreground and then the gate decides, and inside that window the TV can move to an input - the switch
    that ends with the launcher over an HDMI picture. */
-var verdictFn = fn(daemon, "fg_verdict");
 check("the foreground verdict reader is there", !!verdictFn);
 if (verdictFn) {
-    function seqRun(seq, expect, why) {
+    var seqRun = function (seq, expect, why) {
         var d = fs.mkdtempSync(path.join(os.tmpdir(), "apl-verdict-"));
         fs.writeFileSync(path.join(d, "seq"), seq.join("\n") + "\n");
         fs.writeFileSync(path.join(d, "vconftool"),
@@ -261,7 +265,7 @@ if (verdictFn) {
                 GATE_WHY: why || "remap", GATE_EXPECT: expect || "", TMPDIR_TEST: d,
                 PATH: d + ":" + process.env.PATH }), encoding: "utf8" });
         return { rc: Number((/RC=(\d+)/.exec(o) || [])[1]), log: (/LOG=(.*)/.exec(o) || [])[1] || "", raw: o };
-    }
+    };
 
     var yt = "org.tizen.youtube", tv = "org.tizen.tv-viewer", nf = "org.tizen.netflix";
     /* the three reads the HDMI check makes see a normal app; the verdict's own reads see the input */
@@ -332,6 +336,53 @@ var eout = cp.execFileSync("sh", [path.join(edir, "run.sh")], {
 check("a lock another path takes while a stale one is being broken is not overwritten",
     /RC=1/.test(eout) && /why=busy/.test(eout) && /LEFT=rival-1:1/.test(eout), eout);
 
+
+/* v8.9.362: an unreadable foreground is not evidence that nothing is in front. The guard already refuses
+   unknown; the gate used to pass it and launch, which is the empty-read case with the picture on HDMI. */
+if (verdictFn) {
+    var v = seqRun([""], "org.tizen.youtube");
+    check("an unreadable foreground refuses the launch", v.rc === 1 && /why=foreground-unknown/.test(v.log), JSON.stringify(v));
+    check("and the refusal names the verdict it read", /verdict=unknown/.test(v.log), v.log);
+
+    v = seqRun([""], "");
+    check("and it refuses even when the caller expected no particular app", v.rc === 1 && /why=foreground-unknown/.test(v.log), JSON.stringify(v));
+
+    /* the two retry outcomes say which one they were */
+    var yt2 = "org.tizen.youtube";
+    var d3 = fs.mkdtempSync(path.join(os.tmpdir(), "apl-retrylog-"));
+    fs.writeFileSync(path.join(d3, "seq"), yt2 + "\n");
+    fs.writeFileSync(path.join(d3, "vconftool"), '#!/bin/sh\necho "' + yt2 + '"\n');
+    fs.chmodSync(path.join(d3, "vconftool"), 493);
+    var rrun2 = [
+        '#!/bin/sh', 'LOG=""', 'guard_event() { LOG="$LOG|$1"; }',
+        'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
+        read, hdmi, cooled, note, verdictFn, gate,
+        'launch_gate "$GATE_TARGET" "$GATE_WHY" "$GATE_EXPECT"; echo "RC=$?"',
+        'echo "LOG=$LOG"'
+    ].join("\n") + "\n";
+    fs.writeFileSync(path.join(d3, "run.sh"), rrun2);
+    function run3() {
+        var o = cp.execFileSync("sh", [path.join(d3, "run.sh")], {
+            env: Object.assign({}, process.env, { VC: "other", GATE_TARGET: "APLMusalla.Home", GATE_WHY: "remap",
+                GATE_EXPECT: yt2, TMPDIR_TEST: d3, PATH: d3 + ":" + process.env.PATH }), encoding: "utf8" });
+        return { rc: Number((/RC=(\d+)/.exec(o) || [])[1]), log: (/LOG=(.*)/.exec(o) || [])[1] || "" };
+    }
+    try { fs.unlinkSync(path.join(d3, "launch.retry")); } catch (e) {}
+    var fresh = run3();
+    check("a first press is logged as a fresh decision", fresh.rc === 0 && /retry=fresh/.test(fresh.log), JSON.stringify(fresh));
+
+    try { fs.unlinkSync(path.join(d3, "launch.retry")); } catch (e) {}
+    fs.writeFileSync(path.join(d3, "launch.retry"), "APLMusalla.Home|" + yt2 + "|" + (Math.floor(Date.now() / 1000) - 40) + "\n");
+    var after = run3();
+    check("the same target and foreground after the window is logged as after-window",
+        after.rc === 0 && /retry=after-window/.test(after.log), JSON.stringify(after));
+
+    try { fs.unlinkSync(path.join(d3, "launch.retry")); } catch (e) {}
+    fs.writeFileSync(path.join(d3, "launch.retry"), "APLMusalla.Home|" + yt2 + "|" + Math.floor(Date.now() / 1000) + "\n");
+    var inside = run3();
+    check("inside the window it is still refused as a retry", inside.rc === 1 && /why=retry/.test(inside.log), JSON.stringify(inside));
+}
+
 }
 
 /* ---- static: no ungated app_launcher -s left in the daemon ---- */
@@ -364,7 +415,7 @@ if (haveGate && loop) {
         'guard_event() { printf "%s\\n" "$1" >> "$TMPDIR_TEST/events.log"; }', 'RUNDIR="$TMPDIR_TEST"', 'DATADIR="$TMPDIR_TEST"',
         'REMAPTABLE="$TMPDIR_TEST/remap-table.tsv"', 'REMAPPID="$TMPDIR_TEST/remap.pid"', 'REMAPLOCK="$TMPDIR_TEST/remap.lock"',
         'log_msg() { printf "LOG %s\\n" "$1" >> "$TMPDIR_TEST/events.log"; }', 'protect_oom() { :; }', 'oom_child() { "$@"; }', 'app_uninstalled() { return 1; }',
-        read, hdmi, cooled, note, gate, loop,
+        read, hdmi, cooled, note, verdictFn || "", gate, loop,
         'remap_loop'
     ].join("\n") + "\n";
     fs.writeFileSync(path.join(ldir, "run.sh"), lrun);
@@ -390,7 +441,7 @@ if (haveGate && loop) {
         'REMAPTABLE="' + ldir2 + '/remap-table.tsv"', 'REMAPPID="' + ldir2 + '/remap.pid"', 'REMAPLOCK="' + ldir2 + '/remap.lock"',
         'log_msg() { printf "LOG %s\\n" "$1" >> "' + ldir2 + '/events.log"; }', 'protect_oom() { :; }', 'oom_child() { "$@"; }',
         'app_uninstalled() { return 1; }',
-        read, hdmi, cooled, note, gate, loop,
+        read, hdmi, cooled, note, verdictFn || "", gate, loop,
         'remap_loop'
     ].join("\n") + "\n";
     fs.writeFileSync(path.join(ldir2, "run.sh"), run2);

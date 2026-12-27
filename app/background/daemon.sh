@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.26"   # v8.9.361: the gate reads the foreground itself before it launches
+DAEMON_VER="4.27"   # v8.9.362: the gate refuses an unreadable foreground like the guard does
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -577,6 +577,7 @@ launch_gate() {
     # same target from the same foreground inside 30 s is that retry. A fresh press - another foreground,
     # or the same one after the window - always goes through, however soon after the last launch.
     rkey="$ltarget|$lfg"
+    lretry="fresh"
     rprev=$(cat "$DATADIR/launch.retry" 2>/dev/null)
     rnow=$(date +%s 2>/dev/null || echo 0)
     case "$rnow" in ''|*[!0-9]*) rnow=0 ;; esac
@@ -589,6 +590,9 @@ launch_gate() {
                 launch_unlock "$lval"
                 return 1
             fi
+            # v8.9.362: the same target from the same foreground after the window is a fresh decision,
+            # not a retry, and the line says so instead of leaving the reader to work it out.
+            lretry="after-window"
             ;;
     esac
     # v8.9.361: the caller's match is a reason to ask, not the answer. The loop reads the foreground and
@@ -598,6 +602,7 @@ launch_gate() {
     # that is not evidence of anything, so the launch goes through as it did before.
     lverdict=$(fg_verdict 2>/dev/null)
     case "$lverdict" in
+        launch) : ;;
         source)
             launch_refused "launch refused by=$lwhy target=$ltarget why=hdmi-foreground fg=$lfg verdict=$lverdict"
             launch_unlock "$lval"
@@ -611,11 +616,20 @@ launch_gate() {
                 return 1
             fi
             ;;
+        *)
+            # v8.9.362: an unreadable foreground is not evidence that nothing is in front. The guard
+            # already refuses unknown, and the gate let it through - which is the empty-read case with
+            # the picture on HDMI, the one this whole line of work is about. It refuses now, with its
+            # own reason, and the user's own press is untouched: a press never passes through the gate.
+            launch_refused "launch refused by=$lwhy target=$ltarget why=foreground-unknown fg=$lfg verdict=${lverdict:-none}"
+            launch_unlock "$lval"
+            return 1
+            ;;
     esac
     # v8.9.360: the retry record goes down before the launch, not after. A launch that takes longer than
     # the lock's five seconds must not be startable a second time by the other path.
     printf '%s|%s\n' "$rkey" "$rnow" > "$DATADIR/launch.retry" 2>/dev/null
-    guard_event "launch by=$lwhy target=$ltarget fg=$lfg verdict=$lverdict"
+    guard_event "launch by=$lwhy target=$ltarget fg=$lfg verdict=$lverdict retry=$lretry"
     launch_unlock "$lval"
     return 0
 }
