@@ -57,9 +57,10 @@
             var cmd = "echo " + b64(String(text)) + " | base64 -d > /tmp/apl-ez-last.txt 2>/dev/null; " +
                       "echo EZ_FILE_BYTES=$(wc -c < /tmp/apl-ez-last.txt 2>/dev/null)";
             if (typeof sys.exec === "function") {
+                countShell("ezviz-dump");   /* v8.9.357: every shell command counts, not only the ask file */
                 var p = sys.exec(cmd);
                 if (p && p.then) p.then(null, function () {
-                    try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 8000); } catch (e2) {}
+                    try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 60000); } catch (e2) {}
                 });
             }
         } catch (e) {}
@@ -68,7 +69,7 @@
     /* Runs a shell script as root. The script is sent as base64, so nothing in it is
        ever read by a shell before it is decoded. Resolves with the real text, rejects
        with the real reason — never with silence. */
-    function run(script, timeoutMs) {
+    function run(script, timeoutMs, why) {
         if (typeof sys.exec !== "function" || (sys.noVetro && sys.noVetro())) {
             return Promise.reject(new Error(t("This needs Vetro and the bridge: they are not available here.")));
         }
@@ -102,6 +103,10 @@
                 } catch (e3) { trace("vetro probe threw: " + String((e3 && e3.message) || e3)); }
             }, timeoutMs || TIMEOUT_MS);
         });
+        /* v8.9.357: the counter is evidence of every shell command ezviz issues, so the diagnosis row
+           "Shell commands /min" answers "did anything reach for a shell on a timer?" - it used to count
+           only the owner's ask-file read, which made a zero meaningless. */
+        countShell(why || "vetro-run");
         return Promise.race([sys.exec(cmd), guard]).then(null, function (err) {
             /* Vetro refused or threw: the real reason goes to the log, never "no answer". */
             var msg = String((err && (err.message || err.statusText || err.code)) || err || "?");
@@ -132,8 +137,12 @@
         if (typeof sys.bridge !== "function") return Promise.resolve("");
         var enc = b64("exec 2>&1\n" + script);
         if (!enc) return Promise.resolve("");
-        var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), timeoutMs || 8000);
-        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, timeoutMs || 8000); });
+        /* v8.9.337: the same 90 s as every other full root command. The 8 s default lost the race against a
+           root that answers in ~25 s and reported an empty answer for a command that had in fact run. */
+        var wait = timeoutMs || 90000;
+        countShell("bridge-run");   /* v8.9.359: this is a shell command as much as run() is */
+        var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), wait);
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, wait); });
         return Promise.race([call, stop]).then(function (r) {
                 var raw = String((r && r.body) || "");
                 try {
@@ -169,6 +178,7 @@
 
     function rawVetro(cmd, ms) {
         if (!sys.vetroPost) return Promise.resolve({ out: "", raw: "", err: "no direct channel" });
+        countShell("vetro-direct");   /* v8.9.359: the direct channel runs a command too */
         var call = sys.vetroPost("/exec", { cmd: cmd });
         var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, ms || 15000); });
         return Promise.race([call, stop]).then(function (r) {
@@ -279,7 +289,7 @@
         var hide = parseInt(opts.seconds, 10); if (!(hide > 0)) hide = 10;
         var lab = knownLabel();
         var env = "EZ_T=" + b64(title) + " EZ_M=" + b64(message) + " EZ_H=" + hide +
-                  " EZ_S=" + (prefBool("ezvizSound") ? "1" : "0") + " EZ_VIB=" + (prefBool("ezvizVib") ? "1" : "0") +
+                  " EZ_S=0 EZ_VIB=" + (prefBool("ezvizVib") ? "1" : "0") +
                   (lab ? " EZ_SMACK=" + shq(lab) : "") +
                   (opts.icon ? " EZ_I=" + b64(opts.icon) : "") + " EZ_DIR=$r ";
         var script = "for r in " + ROOTS.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
@@ -377,7 +387,37 @@
     var lastCfgJson = "";
 
     function prefBool(k) { return !!sys.pref(k); }
-    function prefNum(k, d) { var v = parseInt(sys.pref(k), 10); return v > 0 ? v : d; }
+    /* v8.9.341: camera notifications are on by default (his decision). Only an explicit off turns them
+       off; the receiver itself still waits for a paired phone before it listens (bridge/service.js). */
+    function camOn() {
+        try {
+            var v = sys.pref("ezvizOn");
+            return (v === undefined || v === null || v === "") ? true : !!v;
+        } catch (e) { return true; }
+    }
+    /* v8.9.335: 0 is a real choice for the windows - "no gap" and a merge window that is off - so
+       only an absent or unreadable value falls back to the default. Before this, prefNum answered
+       the default for every value <= 0, and the owner's "no gap" never left the settings screen. */
+    function prefNum(k, d) {
+        var raw = sys.pref(k);
+        if (raw === undefined || raw === null || raw === "") return d;
+        var v = parseInt(raw, 10);
+        return isFinite(v) && v >= 0 ? v : d;
+    }
+    /* a port is the one number where 0 is not an answer */
+    function prefPort(k, d) { var v = prefNum(k, d); return v >= 1024 && v <= 65535 ? v : d; }
+    /* v8.9.334: the gap between cards is chosen in MINUTES (5/10/15/20/30, or none) and handed to
+       the receiver in seconds, the unit it has always used. 0 is a real choice here, so prefNum -
+       which treats 0 as "unset" - cannot be used. */
+    function gapSeconds() {
+        /* v8.9.334: the gap is a SECOND, longer window and it starts at "none" so nothing changes
+           until the owner picks one. 0 is a real choice, so prefNum (0 = unset) cannot be used. */
+        var raw = sys.pref("ezvizGap");
+        if (raw === undefined || raw === null || raw === "") return 0;
+        var m = parseInt(raw, 10);
+        if (!isFinite(m) || m < 0) return 0;
+        return Math.min(30, m) * 60;
+    }
     function storedCode() {
         try {
             var c = global.localStorage.getItem("apl.ezvCode") || "", e = parseInt(global.localStorage.getItem("apl.ezvCodeExp"), 10) || 0;
@@ -387,13 +427,16 @@
     function settings() {
         var c = storedCode();
         return {
-            enabled: prefBool("ezvizOn"),
-            port: prefNum("ezvizPort", 8931),
+            enabled: camOn(),
+            port: prefPort("ezvizPort", 8931),
             hide: prefNum("ezvizHide", 10),
-            cooldown: prefNum("ezvizCool", 30),
+            cooldown: prefNum("ezvizCool", 30),     /* the merge window, unchanged in meaning */
+            gap: gapSeconds(),                      /* the drop window, in seconds, 0 = none */
             image: prefBool("ezvizImg"),
+            /* v8.9.334: the default is the documented path, not a data URI - the app was writing
+               "inline" here and overriding the default that 329 fixed in the bridge. */
             imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "path"); return /^(path|inline|native)$/.test(m) ? m : "path"; })(),
-            sound: prefBool("ezvizSound"),
+            sound: false,     /* v8.9.329: a camera card is silent, always */
             vib: prefBool("ezvizVib"),
             code: c.code,
             codeExp: c.exp,
@@ -419,7 +462,7 @@
         return hex;
     }
 
-    function localPort() { return prefNum("ezvizPort", 8931); }
+    function localPort() { return prefPort("ezvizPort", 8931); }
 
     /* POST the settings straight to the receiver on this screen. No shell, no Vetro, no waiting:
        this is the route that failed with "EZ_WAIT=no answer within 20 s" (his 8.9.298 report). */
@@ -443,24 +486,49 @@
         });
     }
 
-    /* Has the phone asked for the pairing window? Asked over the loopback, not through a shell. */
-    function pairAskOverLocal() {
+    /* Has the phone asked for the pairing window? Asked over the loopback, not through a shell.
+       v8.9.356: the answer is kept whole. "The bridge answered and there is no ask" and "the bridge did
+       not answer" are two different facts, and only the second one may ever cost a shell command. */
+    function pairAskProbe() {
         return new Promise(function (done) {
+            /* v8.9.357: one completion only. onload, onerror and ontimeout can all fire on a page that
+               tears the request down, and counting outside a guard would count one probe twice. */
+            var settled = false;
+            function finish(v, down) {
+                if (settled) return;
+                settled = true;
+                askLastReason = String((v && v.reason) || (down ? "down" : "ask"));
+                if (down) { try { countAskDown(); } catch (e) {} }
+                done(v);
+            }
             try {
                 var x = new global.XMLHttpRequest();
                 x.open("GET", "http://127.0.0.1:" + localPort() + "/pair-ask", true);
                 x.timeout = 4000;
                 x.onload = function () {
-                    var at = "";
-                    try { at = String(JSON.parse(x.responseText).at || ""); } catch (e) { at = ""; }
-                    done(/^\d{10,}$/.test(at) ? at : "");
+                    /* v8.9.357: a bridge that answers 500 every time is a bridge that is not replying, and
+                       the diagnosis has to say so - this branch used to leave the counter at zero. */
+                    if (x.status !== 200) { finish({ answered: false, at: "", reason: "http-" + x.status }, true); return; }
+                    /* v8.9.359: a 200 whose body is not our JSON is "answered, no request" - the bridge
+                       is there and said something we cannot read as an ask, which is a different fact
+                       from "the bridge is not replying". It gets its own reason so the screen can say so. */
+                    var at = "", parsed = null;
+                    try { parsed = JSON.parse(x.responseText); } catch (e) { parsed = null; }
+                    if (!parsed || typeof parsed !== "object") {
+                        finish({ answered: true, at: "", reason: "unreadable-body" });
+                        return;
+                    }
+                    at = String(parsed.at || "");
+                    if (!/^\d{10,}$/.test(at)) { finish({ answered: true, at: "", reason: "no-request" }); return; }
+                    finish({ answered: true, at: at, reason: "ask" });
                 };
-                x.onerror = function () { trace("pair-ask over the loopback: no answer"); done(""); };
-                x.ontimeout = function () { trace("pair-ask over the loopback: timed out"); done(""); };
+                x.onerror = function () { finish({ answered: false, at: "", reason: "error" }, true); };
+                x.ontimeout = function () { finish({ answered: false, at: "", reason: "timeout" }, true); };
                 x.send();
-            } catch (e) { done(""); }
+            } catch (e) { finish({ answered: false, at: "", reason: "throw" }, true); }
         });
     }
+    function pairAskOverLocal() { return pairAskProbe().then(function (r) { return r.at; }); }
 
     /* The bridge reads this file every 15 s, so a change here takes effect on its own. */
     function apply(force) {
@@ -504,68 +572,166 @@
     var PAIR_REQ = DATA_DIR + "/ezviz-pair-request";
     var PAIR_REQ_OLD = DATA_DIR_OLD + "/ezviz-pair-request";
     var lastPairAsk = "";
+    /* v8.9.356: three numbers instead of a line in the Error Log on every cycle - how often the screen
+       asks, how often the bridge does not answer, and how often it reaches for a shell, and why. */
+    var shellByWhy = {};
+    var askLastReason = "";   /* v8.9.359: why the last probe ended the way it did */
+    var pairAskN = 0, pairAskAt = 0, pairAskRate = 0, shellN = 0, shellAt = 0, shellRate = 0, shellWhy = "";
+    var pairAskDownN = 0, pairAskDownAt = 0, pairAskDownRate = 0;
+    function countAsk() {
+        var now = Date.now();
+        if (!pairAskAt || now - pairAskAt >= 60000) { pairAskAt = now; pairAskRate = 0; }
+        pairAskN++; pairAskRate++;
+    }
+    function countAskDown() {
+        var now = Date.now();
+        if (!pairAskDownAt || now - pairAskDownAt >= 60000) { pairAskDownAt = now; pairAskDownRate = 0; }
+        pairAskDownN++; pairAskDownRate++;
+    }
+    function countShell(why) {
+        var now = Date.now();
+        if (!shellAt || now - shellAt >= 60000) { shellAt = now; shellRate = 0; }
+        shellN++; shellRate++; shellWhy = why;
+        shellByWhy[why] = (shellByWhy[why] || 0) + 1;
+    }
+    /* The one place the ask file is read through a shell: the owner pressed the pairing button. One
+       press, one command, and a press that arrives while one is running does nothing. */
+    function pairAskFile() {
+        if (pairAskFile.busy) return Promise.resolve("");
+        pairAskFile.busy = true;
+        var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null; " +
+                     "cat " + PAIR_REQ_OLD + " 2>/dev/null; rm -f " + PAIR_REQ_OLD + " 2>/dev/null";
+        return run(script, 8000, "pair-ask-file").then(function (out) { return String(out || "").trim(); },
+                                      function () { return ""; })
+            .then(function (v) { pairAskFile.busy = false; return v; },
+                  function () { pairAskFile.busy = false; return ""; });
+    }
+    var pairAskBusy = false;
     function checkPairAsk() {
-        /* The loopback first: it answers in milliseconds, and unlike the shell it cannot be
-           refused on this screen. The file stays as the fallback for a bridge that is not up
-           yet, so a receiver from an older build can still ask for the pairing window. */
-        return pairAskOverLocal().then(function (at) {
-            if (at) return at;
-            var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null; " +
-                         "cat " + PAIR_REQ_OLD + " 2>/dev/null; rm -f " + PAIR_REQ_OLD + " 2>/dev/null";
-            return run(script, 8000).then(function (out) { return String(out || "").trim(); },
-                                          function () { return ""; });
+        /* v8.9.356: the ask is read over the loopback only. An answered bridge with no ask is not a
+           reason to reach for a shell, and a bridge that does not answer is not one either - the shell
+           is the owner's press and nothing else. Camera off and no window: nothing runs at all. */
+        if (!camOn() && !pairingOpen) return Promise.resolve(false);
+        if (pairAskBusy) return Promise.resolve(false);
+        pairAskBusy = true;
+        countAsk();
+        return pairAskProbe().then(function (r) {
+            if (r.answered) return r.at;
+            return "";
         }).then(function (stamp) {
             stamp = String(stamp || "").trim();
             if (!/^\d{10,}$/.test(stamp) || stamp === lastPairAsk) return false;
             lastPairAsk = stamp;
             pair();
             return true;
-        }, function () { return false; });
+        }).then(function (v) { pairAskBusy = false; return v; },
+                function () { pairAskBusy = false; return false; });
     }
 
     /* The screen answers the phone from the moment the launcher starts, not only while the
        camera settings page happens to be open: his 25 Dec report, twice - the phone asked and
        nothing appeared. One light loopback read every two seconds, and it cannot stack. */
-    function startPairWatch() {
-        if (startPairWatch.started) return;
-        startPairWatch.started = true;
+    /* v8.9.356: one loop, one timer, and the cadence follows what is actually happening: every two
+       seconds while the pairing window is open (the first read immediately), every ten seconds with the
+       camera on and no window, and nothing at all with the camera off. A chained timeout cannot stack the
+       way an interval could, and closing the window really cancels it. */
+    var pairAskTimer = 0;
+    function pairWatchArm(ms) {
+        if (pairAskTimer && global.clearTimeout) global.clearTimeout(pairAskTimer);
+        pairAskTimer = 0;
+        if (!camOn() && !pairingOpen) { stopPairWatch(); return; }
+        pairAskTimer = global.setTimeout(function () { pairWatchTick(); }, ms);
+    }
+    function pairWatchTick() {
+        pairAskTimer = 0;
+        /* v8.9.357: when the camera goes off mid-loop the loop has to forget it ever started, or turning
+           the camera back on finds started=true and a dead timer and the ask is never read again. */
+        if (!camOn() && !pairingOpen) { stopPairWatch(); return; }
         try { checkPairAsk().catch(function () {}); } catch (e) {}
-        global.setInterval(function () { try { checkPairAsk().catch(function () {}); } catch (e) {} }, 2000);
+        pairWatchArm(pairingOpen ? 2000 : 10000);
+    }
+    function stopPairWatch() {
+        startPairWatch.started = false;
+        if (pairAskTimer && global.clearTimeout) global.clearTimeout(pairAskTimer);
+        pairAskTimer = 0;
+    }
+    function startPairWatch() {
+        if (!camOn() && !pairingOpen) { stopPairWatch(); return; }
+        /* v8.9.357: explicitly idempotent. The ten-second cycle calls this, so an already armed timer
+           must be left exactly as it is - re-arming here would push a pending 2 s ask back to a full
+           interval every time, and arming again while a request is in flight would race it. */
+        if (startPairWatch.started) {
+            if (pairAskTimer || pairAskBusy) return;
+            pairWatchTick();
+            return;
+        }
+        startPairWatch.started = true;
+        pairWatchTick();
     }
 
     function watch() {
         try { apply().catch(function () {}); } catch (e) {}
         try { startPairWatch(); } catch (e) {}
         if (watch.timer) return;
-        /* His 25 Dec report: the phone asked and no numbers appeared. The ask was only read
-           every ten seconds, and the shell fallback is refused on this screen - so the window
-           took up to twenty seconds or never opened. Two seconds, over the loopback. */
-        try { startPairWatch(); } catch (e) {}
+        /* v8.9.356: this ten-second loop no longer reads the pairing ask. It keeps the settings and the
+           receiver in step; the ask has its own loop with its own cadence (startPairWatch). */
         watch.timer = global.setInterval(function () {
             try { apply().catch(function () {}); } catch (e) {}
-            try { checkPairAsk().catch(function () {}); } catch (e) {}
             try { ensureReceiver().catch(function () {}); } catch (e) {}
+            /* v8.9.357: the camera preference can be toggled while the launcher stays open, and nothing
+               else calls startPairWatch after boot - so the ask loop is re-armed here. It is idempotent
+               and stops itself while the camera is off. */
+            try { startPairWatch(); } catch (e) {}
         }, 10000);
     }
 
     /* A 6-digit code the phone types once, valid five minutes. */
-    function pair() {
+    function pair(fromPress) {
+        /* v8.9.356: the owner's press is the one place a shell reads the ask file. The settings row calls
+           pair(true); the periodic loop calls pair() and never reaches for the shell. */
+        if (fromPress) {
+            pairAskFile().then(function (st) {
+                st = String(st || "").trim();
+                if (/^\d{10,}$/.test(st)) lastPairAsk = st;
+            }, function () {});
+        }
         var code = String(Math.floor(100000 + Math.random() * 900000));
         try {
             global.localStorage.setItem("apl.ezvCode", code);
             global.localStorage.setItem("apl.ezvCodeExp", String(Date.now() + 5 * 60000));
         } catch (e) {}
         lastCfgJson = "";
-        apply().then(function () {
+        var wasPaired = pairedCount, watched = false;
+
+        /* v8.9.350: the numbers go on the screen the moment they exist. They used to appear only after
+           apply() succeeded, so on a screen where the bridge or the shell was down he saw "the code was
+           not saved" and never saw a code at all. Now the code is always shown; a failed save adds a
+           warning under it and a retry that uses the SAME code instead of making a new one. */
+        function reasonText(st) {
+            var ar = APL.lang === "ar";
+            if (!st || !st.answered) return ar ? "الجسر مش بيرد" : "the bridge is not answering";
+            var e = st.ezviz || null;
+            if (e && e.why) return (ar ? "السبب: " : "reason: ") + e.why;
+            if (e && e.running === false) return ar ? "المستقبِل مش شغال" : "the receiver is not running";
+            return ar ? "مفيش رد من المستقبِل" : "no answer from the receiver";
+        }
+
+        function showCode(warn, st) {
             ip().then(function (addr) {
                 var buttons = [];
+                if (warn) {
+                    buttons.push({ label: t("Try saving again"), run: function () { runApply(); } });
+                }
                 if (addr && global.tizen && global.tizen.clipboard) {
                     buttons.push({ label: t("Copy the address"), run: function () { copyAddress(addr); } });
                 }
                 buttons.push({ label: t("OK") });
                 var spec = {
                     title: t("Pairing code"),
-                    message: t("Type these numbers in the phone app.") + "\n" + t("Valid for 5 minutes."),
+                    message: (warn ? (APL.lang === "ar"
+                            ? "الكود اتولد بس مش محفوظ — الاقتران محتاج الجسر شغال.\n" + reasonText(st) + "\n\n"
+                            : "The code exists but was not saved - pairing needs the bridge running.\n" + reasonText(st) + "\n\n") : "") +
+                             t("Type these numbers in the phone app.") + "\n" + t("Valid for 5 minutes."),
                     buttons: buttons
                 };
                 try {
@@ -586,24 +752,35 @@
                 } catch (e) {
                     spec.message = t("Code") + ": " + code + "\n" + addressLine(addr) + "\n" + spec.message;
                 }
-                /* While this window is up, watch for the phone pairing with this code. The moment
-                   it does, the numbers come off the screen: they are spent, and leaving them up
-                   reads as "this is still the way in" (his request, 24 Dec). */
-                var wasPaired = pairedCount;
-                buttons.forEach(function (b) {
-                    var runOld = b.run;
-                    b.run = function () { pairingOpen = false; if (runOld) runOld(); };
-                });
-                pairingOpen = true;
-                pairWatchUntil = Date.now() + 5 * 60000;
+                if (!warn) {
+                    /* While this window is up, watch for the phone pairing with this code. The moment
+                       it does, the numbers come off the screen: they are spent, and leaving them up
+                       reads as "this is still the way in" (his request, 24 Dec). */
+                    buttons.forEach(function (b) {
+                        var runOld = b.run;
+                        b.run = function () { pairingOpen = false; pairWatchArm(10000); if (runOld) runOld(); };
+                    });
+                    pairingOpen = true;
+                    pairWatchUntil = Date.now() + 5 * 60000;
+                    pairWatchArm(0);
+                    if (!watched) { watched = true; watchPairing(wasPaired); }
+                }
                 APL.alert(spec);
-                watchPairing(wasPaired);
             });
-        }, function (e) {
-            /* Short and in his language; the reason itself is in the error log. */
-            trace("the code was not saved: " + String((e && e.message) || e || ""));
-            APL.alert({ title: t("Pairing code"), message: t("The code was not saved. Try again."), buttons: [{ label: t("OK") }] });
-        });
+        }
+
+        function runApply() {
+            return apply().then(function () {
+                showCode("", null);
+            }, function (e) {
+                /* Short and in his language; the reason itself is in the error log. */
+                trace("the code was not saved: " + String((e && e.message) || e || ""));
+                return status().then(function (st) { showCode(true, st); }, function () { showCode(true, null); });
+            });
+        }
+
+        showCode("", null);      /* the numbers first, saving second */
+        runApply();
     }
 
     /* How many phones the receiver says are paired, as of the last look. */
@@ -622,13 +799,14 @@
 
     function watchPairing(wasPaired) {
         if (!pairingOpen) return;
-        if (Date.now() > pairWatchUntil) { pairingOpen = false; return; }
+        if (Date.now() > pairWatchUntil) { pairingOpen = false; pairWatchArm(10000); return; }
         status().then(function (st) {
             var ez = (st && st.ezviz) || null;
             if (ez && typeof ez.paired === "number") pairedCount = ez.paired;
             if (!pairingOpen) return;
             if (pairedCount > (wasPaired || 0)) {
                 pairingOpen = false;
+                pairWatchArm(10000);
                 /* Off the screen, all of it: the window with the numbers, then the EZVIZ page
                    itself, back to the screen that was there before it - and the code cleared
                    from the settings so it can never be used again (his request, 24 Dec). */
@@ -694,7 +872,7 @@
     /* The TV's own address, as one line anyone can read from across the room. An address that
        could not be read is said in words, never left blank: the phone cannot pair with nothing. */
     function addressLine(addr) {
-        return t("TV address") + ": " + (addr ? addr + ":" + prefNum("ezvizPort", 8931) : t("not connected to the network"));
+        return t("TV address") + ": " + (addr ? addr + ":" + prefPort("ezvizPort", 8931) : t("not connected to the network"));
     }
 
     /* Copying is offered only where the screen has a clipboard; otherwise the line above is
@@ -721,7 +899,7 @@
     function adoptPort(st) {
         try {
             var p = st && st.ezviz && parseInt(st.ezviz.port, 10);
-            if (p >= 1024 && p <= 65535 && p !== prefNum("ezvizPort", 8931)) {
+            if (p >= 1024 && p <= 65535 && p !== prefPort("ezvizPort", 8931)) {
                 try { sys.setPref("ezvizPort", String(p)); } catch (e) {}
                 lastCfgJson = "";
             }
@@ -744,8 +922,22 @@
         }, function () { return { answered: false, ezviz: null }; });
     }
 
+    /* v8.9.328: "running" is not "listening". A server object that never bound its port answers
+       nothing, and a failed bind is a third state again - saying "yes" for either was a claim the
+       bridge's own ezStatus contradicts (it carries running, listening and bindError). */
+    function stateWord(st) {
+        if (!st) return t("no");
+        /* a bridge that does not carry "listening" at all is an older one, where running was the answer */
+        if (st.listening === false) {
+            if (st.bindError) return t("failed") + ": " + String(st.bindError).slice(0, 80);
+            return st.running ? t("starting (the port is not open yet)") : t("no");
+        }
+        if (st.running) return t("yes, port") + " " + st.port;
+        if (st.bindError) return t("failed") + ": " + String(st.bindError).slice(0, 80);
+        return t("no");
+    }
     function stateLine(st) {
-        return t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")) +
+        return t("Listening") + ": " + stateWord(st) +
                " · " + t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")) +
                " · " + t("Phones paired") + ": " + (st ? st.paired : 0);
     }
@@ -758,11 +950,26 @@
             var lines = [addressLine(r.addr)];
             if (!answered) lines.push(t("The bridge did not answer."));
             else {
-                lines.push(t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")));
+                lines.push(t("Listening") + ": " + stateWord(st));
                 lines.push(t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")));
                 lines.push(t("Phones paired") + ": " + (st ? st.paired : 0));
                 lines.push(t("Cards shown") + ": " + (st ? st.count : 0));
                 if (st && st.last && st.last.note) lines.push(t("Last") + ": " + (st.last.ok ? "✔ " : "✖ ") + st.last.note);
+                /* v8.9.327: the last few requests as they arrived, and what the card was built with:
+                   the only way to see from this screen whether the picture came and whether the words
+                   reached the card. */
+                var rec = (st && st.recent && st.recent.length) ? st.recent : [];
+                lines.push("");
+                lines.push(t("Notifications received: {n}", { n: rec.length }) + (rec.length ? "" : " — " + t("none yet")));
+                rec.slice(-5).reverse().forEach(function (x) {
+                    var when = "";
+                    try { when = new Date(Number(x.at) || 0).toTimeString().slice(0, 8); } catch (eW) { when = "?"; }
+                    var pic = x.img ? t("picture {kb} KB ({why})", { kb: Math.round(Number(x.img) / 1024), why: t(String(x.imgWhy || "none")) })
+                                    : t("no picture") + (x.imgWhy === "sent but dropped" ? " (" + t("sent but dropped") + ")" : "");
+                    lines.push("  " + when + " · " + String(x.camera || "?") + " · " + t("{n} chars", { n: Number(x.textLen) || 0 }) +
+                               " · " + pic + " · " + t(String(x.result || "waiting")) +
+                               (x.card ? " · " + t("card: {c}", { c: String(x.card) }) : ""));
+                });
             }
             lastStateText = answered ? stateLine(st) : t("The bridge did not answer.");
             if (!answered || !(st && st.running)) {
@@ -793,7 +1000,7 @@
 
     function pageCheck() {
         return new Promise(function (done) {
-            var port = prefNum("ezvizPort", 8931), xhr;
+            var port = prefPort("ezvizPort", 8931), xhr;
             try {
                 xhr = new global.XMLHttpRequest();
                 xhr.open("GET", "http://127.0.0.1:" + port + "/page-status", true);
@@ -811,7 +1018,7 @@
     }
 
     function pageStart() {
-        var port = prefNum("ezvizPort", 8931);
+        var port = prefPort("ezvizPort", 8931);
         var roots = ROOTS.join(",");
         var cfgPath = CFG_PATH;
         var script = "d=" + PAGE_DIR + "; mkdir -p $d 2>/dev/null; " +
@@ -839,7 +1046,7 @@
     var ROOT_DIR = "/tmp/apl-ez-root", receiverMode = "", rootStartedAt = 0, lastWhy = "";
 
     function startRoot(force) {
-        var port = prefNum("ezvizPort", 8931);
+        var port = prefPort("ezvizPort", 8931);
         /* His 8.9.296 report: dozens of receivers alive at once, one holding the port and the
            rest half-dead, so the phone kept landing on a process that never answered. One
            receiver, one pid file, and never a second start while the first is alive. */
@@ -891,7 +1098,7 @@
 
     /* Which receiver answers on the port right now: "page" (python), "root" (node), or "". */
     function receiverProbe() {
-        var port = prefNum("ezvizPort", 8931);
+        var port = prefPort("ezvizPort", 8931);
         return pageCheck().then(function (pageUp) {
             if (pageUp) return "page";
             return new Promise(function (done) {
@@ -917,7 +1124,7 @@
 
     /* Called from watch(): the service first, then the same code as a root process, then the page. */
     function ensureReceiver() {
-        if (!prefBool("ezvizOn")) {
+        if (!camOn()) {
             if (receiverMode === "root" || receiverMode === "page") return stopStarted();
             return Promise.resolve(false);
         }
@@ -1031,7 +1238,7 @@
             }
             return null;
         }).then(function () {
-            return runViaBridge("echo EZ_B=ok; id", 15000).then(function (viaBridge) {
+            return runViaBridge("echo EZ_B=ok; id", 90000).then(function (viaBridge) {
                 add(ar ? "عبر الجسر" : "Through the bridge", viaBridge || (ar ? "مفيش رد" : "no answer"));
             }, function () { add(ar ? "عبر الجسر" : "Through the bridge", ar ? "مفيش رد" : "no answer"); });
         }).then(function () {
@@ -1072,11 +1279,13 @@
        Three questions, each answered from the launcher's own APIs: is the service app installed,
        can it be launched, can its message port be opened - then what the bridge itself answers. */
     var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
+    /* the port wait's step: the bridge's own 5 s. A test shortens it through the window. */
+    var PORT_STEP_MS = Number((global && global.APL_EZ_PORT_STEP_MS) || 0) || 5000;
 
     /* What is on the port: an answer, nothing, or something that took the connection and stayed
        silent (a dead process's socket). */
     function portState() {
-        var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931);
+        var ar = APL.lang === "ar", port = prefPort("ezvizPort", 8931);
         return new Promise(function (done) {
             try {
                 var x = new global.XMLHttpRequest();
@@ -1090,11 +1299,258 @@
         });
     }
 
+    /* v8.9.327: the last few requests as they arrived, in words the owner can read from the sofa:
+       what fields came, of what kind and size the picture was, what the link answered if there was
+       one, and what the card was actually built with. This is the answer to "why is the card empty". */
+    var recentCache = null;
+    function picText(x) {
+        var kind = String(x.imgKind || "none");
+        if (kind === "none") return t("no picture");
+        var kb = Math.round((Number(x.img) || 0) / 1024);
+        var line = (kind === "url" ? t("url") : t("base64")) + (kb ? " · " + kb + " " + t("KB") : "");
+        if (x.imgFetch) line += " · " + t("download:") + " " + String(x.imgFetch);
+        else if (x.imgWhy && x.imgWhy !== "stored") line += " · " + t(String(x.imgWhy));
+        return line;
+    }
+    function shortLine(x) {
+        var when = "";
+        try { when = new Date(Number(x.at) || 0).toTimeString().slice(0, 8); } catch (e) {}
+        return when + " · " + String(x.camera || "?") + " · " + t("{n} chars", { n: Number(x.textLen) || 0 }) +
+               " · " + (String(x.imgKind || "none") === "none" ? t("no picture") : t("picture")) +
+               " · " + t(String(x.result || "waiting"));
+    }
+    function recentRefresh() {
+        return status().then(function (st) {
+            recentCache = (st && st.ezviz && st.ezviz.recent) || [];
+            return recentCache;
+        }, function () { return recentCache || []; });
+    }
+    function recentText() {
+        try { recentRefresh(); } catch (e) {}
+        if (!recentCache) return t("Press OK");
+        if (!recentCache.length) return t("none yet");
+        return shortLine(recentCache[recentCache.length - 1]);
+    }
+    function recent() {
+        recentRefresh().then(function (list) {
+            var lines = [];
+            if (!list.length) lines.push(t("none yet"));
+            list.slice(-5).reverse().forEach(function (x) {
+                var when = "";
+                try { when = new Date(Number(x.at) || 0).toTimeString().slice(0, 8); } catch (e) { when = "?"; }
+                lines.push("• " + when + " · " + String(x.camera || "?"));
+                lines.push("   " + t("text:") + " " + t("{n} chars", { n: Number(x.textLen) || 0 }));
+                lines.push("   " + t("image:") + " " + picText(x));
+                lines.push("   " + t("sound:") + " " + String(x.sound || "off"));
+                lines.push("   " + t("result:") + " " + t(String(x.result || "waiting")) + (x.id ? " · id " + String(x.id) : ""));
+                if (x.card) lines.push("   " + t("card:") + " " + String(x.card));
+                if (x.try1) lines.push("   " + t("sent from:") + " " + String(x.try1));
+                if (x.why) lines.push("   " + t("why empty:") + " " + t(String(x.why)));
+            });
+            APL.alert({ title: t("Notifications received"), message: lines.join("\n"), buttons: [{ label: t("OK") }] });
+        });
+    }
+
+    /* v8.9.326: forget every paired phone. The tokens live in the receiver's file and in its own
+       memory, so the receiver clears both; this side only asks, over the loopback, and reports what
+       it answered. Read-only for everything else: no settings are touched. */
+    /* v8.9.349: 95 s of nothing after a press reads as a dead button. A small line at the bottom says the
+       card is on its way and goes away with the answer. */
+    /* v8.9.350: one press means one card. While a request is on its way, another press does nothing at
+       all - no second card, no second answer. The guard is cleared on every ending: the answer, the
+       timeout (both come back through the promise) and an exception inside the chain. */
+    var testCardBusy = false, testCardGen = 0, testCardXhr = null;
+    /* v8.9.350: pagehide releases the guard, but the request it was waiting for may still answer. Each
+       request carries a generation; an answer from an older one says nothing, alerts nothing and never
+       touches the guard of a newer request. */
+    try {
+        if (global.addEventListener) global.addEventListener("pagehide", function () {
+            testCardGen++;                 /* the request in the air is now an abandoned one */
+            testCardBusy = false;
+            busyLine(false, "");
+            try { if (testCardXhr && testCardXhr.abort) testCardXhr.abort(); } catch (eAB) {}
+            testCardXhr = null;
+        });
+    } catch (ePH) {}
+    function busyLine(on, text) {
+        try {
+            var doc = global.document;
+            if (!doc || !doc.body) return;
+            var el = doc.getElementById("apl-ez-busy");
+            if (!on) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+            if (!el) {
+                el = doc.createElement("div");
+                el.id = "apl-ez-busy";
+                el.setAttribute("style", "position:fixed;left:50%;transform:translateX(-50%);bottom:56px;z-index:99999;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:600 15px/1.2 system-ui,sans-serif;pointer-events:none;");
+                doc.body.appendChild(el);
+            }
+            el.textContent = text;
+        } catch (eB) {}
+    }
+    /* v8.9.346: the screen's own test card. It asks the receiver (loopback, local only) to post a card
+       through the same ezPost a real motion uses - same awk script, same keys - so a picture that shows
+       here is a picture that shows for a real alert. No phone and no camera needed. */
+    function testCard(width) {
+        if (testCardBusy) return Promise.resolve({ ok: false, why: "a test card is already on its way", skipped: true });
+        testCardBusy = true;
+        var gen = ++testCardGen;
+        function mine() { return gen === testCardGen; }
+        var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931), t0 = Date.now();
+        /* v8.9.347: the picture is drawn here, at the width he chose (640/1280/1920/2560), so the same
+           card can be tested at four sizes and the answer to "does the card grow with the content" comes
+           from his screen, not from a guess. */
+        /* v8.9.355: the shape is the last untested variable. Every test so far was 16:9; a fixed square slot
+           would answer differently for a tall or a square picture. One press moves to the next shape, in this
+           order, and the shape is written on the picture in large type so the screen says which one it is. */
+        var WIDE = parseInt(width, 10) || 1920;
+        var SHAPES = [[1080, 1920, "9:16", "portrait"], [1080, 1080, "1:1", "square"], [WIDE, Math.round(WIDE * 9 / 16), "16:9", "wide"]];
+        var shapeIdx = parseInt(sys.pref("ezvizTestShape"), 10);
+        if (!(shapeIdx >= 0 && shapeIdx < SHAPES.length)) shapeIdx = 0;
+        var shp = SHAPES[shapeIdx];
+        try { sys.setPref("ezvizTestShape", String((shapeIdx + 1) % SHAPES.length)); } catch (eSh) {}
+        var w = shp[0], hh = shp[1];
+        trace("test card shape: " + shp[2] + " " + shp[3] + " " + w + "x" + hh);
+        var img = "";
+        try {
+            var cv = global.document.createElement("canvas");
+            cv.width = w; cv.height = hh;
+            var cx = cv.getContext("2d");
+            var bars = ["#111111", "#e53935", "#43a047", "#1e88e5", "#fdd835", "#8e24aa", "#00acc1", "#ffffff"];
+            var bw = Math.floor(cv.width / bars.length);
+            for (var i = 0; i < bars.length; i++) { cx.fillStyle = bars[i]; cx.fillRect(i * bw, 0, bw, cv.height * 2 / 3); }
+            cx.fillStyle = "#000000"; cx.fillRect(0, cv.height * 2 / 3, cv.width, cv.height);
+            cx.strokeStyle = "rgba(255,255,255,.4)"; cx.lineWidth = 2;
+            for (var gx = 0; gx < cv.width; gx += 120) { cx.beginPath(); cx.moveTo(gx, 0); cx.lineTo(gx, cv.height); cx.stroke(); }
+            for (var gy = 0; gy < cv.height; gy += 120) { cx.beginPath(); cx.moveTo(0, gy); cx.lineTo(cv.width, gy); cx.stroke(); }
+            cx.fillStyle = "#ffffff"; cx.font = "bold " + Math.round(Math.min(cv.width, cv.height) / 9) + "px sans-serif";
+            cx.fillText(shp[2] + " · " + w + "×" + hh, Math.round(cv.width / 20), cv.height * 2 / 3 + Math.round(Math.min(cv.width, cv.height) / 9));
+            cx.font = Math.round(Math.min(cv.width, cv.height) / 18) + "px sans-serif";
+            cx.fillText(shp[3] + " · Salah Launcher test card", Math.round(cv.width / 20), cv.height - Math.round(Math.min(cv.width, cv.height) / 14));
+            img = cv.toDataURL("image/jpeg", 0.9);
+        } catch (eCv) { img = ""; }
+        function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
+        /* v8.9.349: no picture drawn means nothing is sent. Sending anyway and saying "the card was not
+           sent" was a lie - the bridge would post the saved picture and the card would show up. */
+        if (!img) {
+            if (mine()) testCardBusy = false;
+            say(ar ? "مش قادر أرسم الصورة على الشاشة دي، فمفيش طلب اتبعت خالص." : "The picture could not be drawn on this screen, so nothing was sent at all.");
+            return Promise.resolve({ ok: false, why: "the picture could not be drawn", ms: 0 });
+        }
+        /* v8.9.348: a failure here used to be invisible - the dialog said "the receiver did not answer" and
+           nothing was written down. Now the port, the receiver's own state and the reason go to the Error
+           Log, and the dialog carries the same facts, so the next report says which of them it was. */
+        /* v8.9.354: "running" alone is not the answer - the bridge sends running, listening and bindError
+           (service.js:2082-2084), and a service that runs with its port closed reads as "yes" and lies. The
+           three states are said apart, the same way stateWord() says them elsewhere. */
+        function stateText(st) {
+            var e = (st && st.ezviz) || null;
+            if (!st || !st.answered) return ar ? "الجسر مش بيرد على /bridge-info" : "the bridge did not answer /bridge-info";
+            var port = (e && e.port) || "?", bind = e && e.bindError ? String(e.bindError).slice(0, 60) : "";
+            var word;
+            if (e && e.listening === true) {
+                word = ar ? "شغال وسامع على " + port : "running and listening on " + port;
+            } else if (e && e.running) {
+                word = (ar ? "شغال بس مش سامع على " + port : "running but not listening on " + port) +
+                       (bind ? " (" + bind + ")" : (ar ? " (البورت لسه مقفول)" : " (the port is not open)"));
+            } else {
+                word = (ar ? "مش شغال" : "not running") + (bind ? " (" + bind + ")" : "");
+            }
+            return word + " · " + (ar ? "السبب: " : "why: ") + ((e && e.why) || (ar ? "مفيش" : "none"));
+        }
+        busyLine(true, ar ? "بيتبعت كارت تجريبي " + w + " بكسل… (المستقبِل بيرد في حوالي ٢٥ ثانية)" : "sending a " + w + " px test card… (the receiver answers in about 25 s)");
+        return status().then(function (st0) {
+            /* If the listener is not running, one attempt to open it - the phone may simply not have paired
+               since the last restart, and the receiver is what the test needs. */
+            var running = !!(st0 && st0.ezviz && st0.ezviz.running);
+            if (running || !ensureReceiver) return st0;
+            /* v8.9.354: a failed attempt to start it must not swallow the test - the request still goes
+               out, and the state line says what the receiver answered. */
+            var tried;
+            try { tried = ensureReceiver(); } catch (eER) { tried = Promise.reject(eER); }
+            return Promise.resolve(tried).then(function () {
+                return new Promise(function (ok) { global.setTimeout(ok, 800); });
+            }, function () { return null; }).then(function () { return status(); });
+        }, function () { return null; }).then(function (st1) {
+          return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                testCardXhr = x;
+                x.open("POST", "http://127.0.0.1:" + port + "/test-card", true);
+                x.timeout = 95000;      /* the card is posted by a root command; his TV answers in ~25 s */
+                x.onload = function () {
+                    var o = null;
+                    try { o = JSON.parse(x.responseText); } catch (e) { o = null; }
+                    done({ ok: !!(o && o.ok), id: (o && o.id) || "", why: (o && o.why) || "", ms: Date.now() - t0 });
+                };
+                x.onerror = function () {
+                    trace("test card: no answer from 127.0.0.1:" + port + " · " + stateText(st1));
+                    done({ ok: false, why: ar ? "المستقبِل مش بيرد" : "the receiver did not answer", state: stateText(st1), ms: Date.now() - t0 });
+                };
+                x.ontimeout = function () {
+                    trace("test card: timed out on 127.0.0.1:" + port + " · " + stateText(st1));
+                    done({ ok: false, why: ar ? "مفيش رد في ٩٥ ثانية" : "no answer in 95 s", state: stateText(st1), ms: Date.now() - t0 });
+                };
+                x.send(JSON.stringify({ image: img, w: w }));
+            } catch (e) {
+                trace("test card: could not send · " + stateText(st1) + " · " + String((e && e.message) || e));
+                done({ ok: false, why: String((e && e.message) || e), state: stateText(st1), ms: Date.now() - t0 });
+            }
+          });
+        }).then(function (r) {
+            if (!mine()) return r;     /* a request that was abandoned: no words, and no touching the guard */
+            testCardXhr = null;
+            testCardBusy = false;      /* the answer and the 95 s timeout both land here */
+            busyLine(false, "");
+            say(r.ok
+                ? (ar ? "كارت تجريبي " + shp[2] + " (" + w + "×" + hh + ") اتبعت (" + r.ms + " مللي ثانية)" + (r.id ? " · رقم " + r.id : "") + ". لو مفيش صورة، افتح «آخر الإشعارات الواصلة» في نفس الشاشة وشوف سطر الصورة."
+                      : "The test card (" + shp[2] + " " + w + "×" + hh + ") was posted (" + r.ms + " ms)" + (r.id ? " · id " + r.id : "") + ". If there is no picture, open \"Notifications received\" on the same screen and read the picture line.")
+                /* v8.9.349: this was written as a success - "مافشلش يتنفذ" - for a card that did not post */
+                : ((ar ? "الكارت التجريبي اتبعتش: " + (r.why || "?") : "The test card did not post: " + (r.why || "?")) +
+                   "\n" + (ar ? "بورت " : "port ") + port + "\n" + (r.state || "")));
+            return r;
+        }, function (eTC) {
+            if (mine()) { testCardBusy = false; busyLine(false, ""); }
+            throw eTC;
+        });
+    }
+
+    function unpairAll() {
+        var ar = APL.lang === "ar", port = prefPort("ezvizPort", 8931);
+        function say(text) { APL.alert({ title: t("Camera notifications"), message: text, buttons: [{ label: t("OK") }] }); }
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("POST", "http://127.0.0.1:" + port + "/ez-unpair", true);
+                x.timeout = 6000;
+                x.onload = function () {
+                    var o = null;
+                    try { o = JSON.parse(x.responseText); } catch (e) { o = null; }
+                    done(o && o.ok ? { ok: true, paired: (typeof o.paired === "number" ? o.paired : 0) }
+                                   : { ok: false, why: (o && o.why) || (ar ? "رد غير مفهوم" : "unclear answer") });
+                };
+                x.onerror = function () { done({ ok: false, why: ar ? "المستقبِل مش بيرد" : "the receiver did not answer" }); };
+                x.ontimeout = function () { done({ ok: false, why: ar ? "مفيش رد في ٦ ثواني" : "no answer in 6 s" }); };
+                x.send("{}");
+            } catch (e) { done({ ok: false, why: String((e && e.message) || e) }); }
+        }).then(function (r) {
+            if (!r.ok) { say(t("Unpairing did not work: {why}", { why: r.why || "?" })); return r; }
+            say(t("Every phone was unpaired. A phone has to pair again with a new code."));
+            return r;
+        });
+    }
+
     function diagnose() {
         var ar = APL.lang === "ar", tz = global.tizen, lines = [];
         function add(k, v) { lines.push(k + ": " + v); }
         function errText(e) {
             var s = String((e && (e.message || e.name)) || e || "").replace(/\s+/g, " ").slice(0, 140);
+            /* v8.9.326: the platform's own text is sometimes one useless word; the code says what happened */
+            var code = "";
+            try {
+                if (e && e.code !== undefined && e.code !== null && String(e.code) !== "") code = "code " + e.code;
+                else if (e && e.name) code = String(e.name);
+            } catch (eC) { code = ""; }
+            if (code && s.indexOf(code) < 0) s = s ? s + " (" + code + ")" : code;
             return s || (ar ? "خطأ بلا نص" : "error without a message");
         }
         function show() {
@@ -1106,22 +1562,26 @@
         function installedLine() {
             return new Promise(function (ok) {
                 var settled = false;
-                function done(text) { if (settled) return; settled = true; add(ar ? "الخدمة مثبتة" : "Service installed", text); ok(); }
+                /* v8.9.326: the answer carries whether the service is certainly absent, so the port
+                   wait is skipped when no port could possibly open (an app that is not installed). */
+                function done(text, present) { if (settled) return; settled = true; add(ar ? "الخدمة مثبتة" : "Service installed", text); ok(present === undefined ? null : present); }
                 try {
                     if (!tz || !tz.application || !tz.application.getAppsInfo) throw new Error(ar ? "الواجهة غير متاحة" : "the API is not there");
                     function look(list) {
                         var found = false;
                         for (var i = 0; i < (list || []).length; i++) if (list[i] && list[i].id === BRIDGE_ID) found = true;
-                        done(found ? (ar ? "نعم" : "yes") : (ar ? "لا" : "no"));
+                        done(found ? (ar ? "نعم" : "yes") : (ar ? "لا" : "no"), found);
                     }
                     var maybe = tz.application.getAppsInfo(look, function (e) { done(errText(e)); });
                     if (maybe && maybe.length !== undefined) look(maybe);   /* a platform that answers at once */
                 } catch (e) { done(errText(e)); return; }
-                global.setTimeout(function () { done(ar ? "الواجهة مارَدّتش في ٣ ثواني" : "the API did not answer in 3 s"); }, 3000);
+                /* his TV answers this API slowly: three seconds called a service that was there "not there" */
+                global.setTimeout(function () { done(ar ? "الواجهة مارَدّتش في ١٠ ثواني" : "the API did not answer in 10 s"); }, 10000);
             });
         }
 
-        installedLine().then(function () { return new Promise(function (ok) {
+        var installedPresent = null;
+        installedLine().then(function (present) { installedPresent = present; return new Promise(function (ok) {
             try {
                 if (!tz || !tz.application || !tz.application.launchAppControl) throw new Error("no application API");
                 tz.application.launchAppControl(new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
@@ -1131,37 +1591,67 @@
             } catch (e) { ok(errText(e)); }
         }); }).then(function (launch) {
             add(ar ? "تشغيل الخدمة" : "Service launch", launch);
-            var ports = [];
-            try {
-                if (!tz || !tz.messageport) throw new Error("no messageport API");
-                try { tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT); ports.push(ar ? "الموثوق: تم" : "trusted: ok"); }
-                catch (e1) { ports.push((ar ? "الموثوق: " : "trusted: ") + errText(e1)); }
-                try { tz.messageport.requestRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT_PLAIN); ports.push(ar ? "العادي: تم" : "plain: ok"); }
-                catch (e2) { ports.push((ar ? "العادي: " : "plain: ") + errText(e2)); }
-            } catch (e) { ports.push(errText(e)); }
-            add(ar ? "البورت" : "Port", ports.join(" · "));
-            /* What this screen can run: the page receiver needs one of these. */
-            /* Through the bridge's own exec first: on this TV the page's own exec does not answer
-               inside six seconds, while the bridge answers. */
-            var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
-            return rootExec(toolsCmd, 30000).then(function (direct) {
-                var t0 = String(direct || "").replace(/\s+/g, " ").trim();
-                if (t0) return t0;
-                return runViaBridge(toolsCmd, 12000);
-            }).then(function (tools) {
-                var t1 = String(tools || "").replace(/\s+/g, " ").trim();
-                if (t1) return t1;
-                return run(toolsCmd, 12000).then(function (t2) { return String(t2 || "").replace(/\s+/g, " ").trim(); },
-                                                   function () { return ""; });
-            }).then(function (tools) {
-                add(ar ? "أدوات الشاشة" : "Screen tools", tools || (ar ? "مفيش رد" : "no answer"));
-            }, function () { add(ar ? "أدوات الشاشة" : "Screen tools", ar ? "مفيش رد" : "no answer"); });
+            /* v8.9.326: the service opens its ports a few seconds after it starts, so one try said
+               "no" about a bridge that was about to answer. Poll both ports until they open (250 ms,
+               up to 10 s) and keep the last error, with its code, for when neither ever opens.
+               When the app list already said the service is not installed, one try is the answer. */
+            /* v8.9.328: the same cadence the bridge itself uses to open its ports (service.js:
+               every 5 s while it is coming up), not one try: a bridge that is two seconds into
+               starting is not a failure. Twelve tries is a minute, because a dialog cannot hang
+               for the bridge's full two minutes - and the bridge keeps trying on its own after it. */
+            function openPorts(waitForIt) {
+                var step = PORT_STEP_MS, tries = 0, until = Date.now() + step * 12, last = { trusted: "", plain: "" };
+                return new Promise(function (okP) {
+                    (function poll() {
+                        if (!tz || !tz.messageport) {
+                            var noApi = ar ? "مفيش API للبورتات" : "no messageport API";
+                            okP({ trusted: noApi, plain: noApi });
+                            return;
+                        }
+                        var got = { trusted: "", plain: "" }, missing = 0;
+                        try { tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT); got.trusted = ar ? "تم" : "ok"; }
+                        catch (e1) { last.trusted = errText(e1); missing++; }
+                        try { tz.messageport.requestRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT_PLAIN); got.plain = ar ? "تم" : "ok"; }
+                        catch (e2) { last.plain = errText(e2); missing++; }
+                        /* one open port is an answer: the service is up, and the other port's error is shown as it is */
+                        if (got.trusted || got.plain || waitForIt === false || Date.now() >= until) {
+                            okP({ trusted: got.trusted || last.trusted, plain: got.plain || last.plain,
+                                  starting: !(got.trusted || got.plain) });
+                            return;
+                        }
+                        tries++;
+                        global.setTimeout(poll, step);
+                    })();
+                });
+            }
+            return openPorts(installedPresent).then(function (ports) {
+                add(ar ? "البورت" : "Port",
+                    ((ar ? "الموثوق: " : "trusted: ") + ports.trusted + " · " + (ar ? "العادي: " : "plain: ") + ports.plain) +
+                    (ports.starting ? (ar ? " — الخدمة لسه بتفتح البورت (لسه بتحاول)" : " - the service is still opening its port (still trying)") : ""));
+                /* What this screen can run: the page receiver needs one of these. */
+                /* Through the bridge's own exec first: on this TV the page's own exec does not answer
+                   inside six seconds, while the bridge answers. */
+                var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
+                return rootExec(toolsCmd, 30000).then(function (direct) {
+                    var t0 = String(direct || "").replace(/\s+/g, " ").trim();
+                    if (t0) return t0;
+                    return runViaBridge(toolsCmd, 90000);
+                }).then(function (tools) {
+                    var t1 = String(tools || "").replace(/\s+/g, " ").trim();
+                    if (t1) return t1;
+                    return run(toolsCmd, 12000).then(function (t2) { return String(t2 || "").replace(/\s+/g, " ").trim(); },
+                                                       function () { return ""; });
+                }).then(function (tools) {
+                    add(ar ? "أدوات الشاشة" : "Screen tools", tools || (ar ? "مفيش رد" : "no answer"));
+                }, function () { add(ar ? "أدوات الشاشة" : "Screen tools", ar ? "مفيش رد" : "no answer"); });
+            });
         }).then(function () {
             return status();
         }).then(function (st) {
             var txt;
             if (st && st.answered) {
-                if (st.ezviz && st.ezviz.running) txt = (ar ? "المستقبِل شغال على المنفذ " : "receiver listening on port ") + st.ezviz.port;
+                if (st.ezviz && st.ezviz.running && st.ezviz.listening !== false) txt = (ar ? "المستقبِل شغال على المنفذ " : "receiver listening on port ") + st.ezviz.port;
+                else if (st.ezviz && st.ezviz.running) txt = (ar ? "المستقبِل بدأ بس لسه مافتحش البورت" : "the receiver started but its port is not open yet") + (st.ezviz.bindError ? (ar ? " — " : " - ") + String(st.ezviz.bindError).slice(0, 60) : "");
                 else {
                     var why = (st.ezviz && st.ezviz.why) || (ar ? "السبب غير معروف" : "no reason given");
                     txt = (ar ? "ردّ من غير مستقبِل: " : "answered, no receiver: ") + why;
@@ -1169,6 +1659,9 @@
             } else txt = ar ? "مفيش رد" : "no answer";
             add(ar ? "الرد" : "Answer", txt);
             lastStateText = lastStateText || txt;
+            add(ar ? "طلبات الاقتران" : "Pairing asks", pairAskRate + "/min (" + pairAskN + " " + (ar ? "إجمالي" : "total") + ")");
+            add(ar ? "من غير رد" : "No answer", pairAskDownRate + "/min (" + pairAskDownN + " " + (ar ? "إجمالي" : "total") + ")");
+            add(ar ? "أوامر الشل" : "Shell commands", shellRate + "/min (" + shellN + " " + (ar ? "إجمالي" : "total") + ")" + (shellWhy ? (ar ? " آخر: " : " last: ") + shellWhy : ""));
             /* Is the port held by something that never answers? That is what his 8.9.300 report
                found: a LISTEN line with no process behind it. */
             var portAnswered = false;
@@ -1196,7 +1689,7 @@
         }).then(function (procs) {
             /* Nothing running and the feature is on: start it here and say so, instead of telling
                the owner there are zero processes and leaving him with a dead screen (8.9.299). */
-            if (procs !== 0 || !prefBool("ezvizOn")) return false;
+            if (procs !== 0 || !camOn()) return false;
             var tries = 0;
             function attempt() {
                 tries++;
@@ -1224,8 +1717,19 @@
 
     if (!global.IS_WEBOS) { try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {} }
 
-    APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
-                  diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
+    /* v8.9.359: a copy, so a caller that reads the tally cannot change it. */
+    function copyWhy() {
+        var out = {};
+        for (var k in shellByWhy) if (Object.prototype.hasOwnProperty.call(shellByWhy, k)) out[k] = shellByWhy[k];
+        return out;
+    }
+    /* v8.9.357: the counters the diagnosis row prints, readable so a test can prove they move. */
+    function counters() {
+        return { askRate: pairAskRate, askTotal: pairAskN, askDownRate: pairAskDownRate, askDownTotal: pairAskDownN,
+                 shellRate: shellRate, shellTotal: shellN, shellWhy: shellWhy, shellByWhy: copyWhy(), askLastReason: askLastReason };
+    }
+    APL.ezviz = { counters: counters, notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
+                  diagnose: diagnose, unpairAll: unpairAll, testCard: testCard, recent: recent, recentText: recentText, settings: settings, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
                   stateText: function () { return lastStateText; },

@@ -19,6 +19,23 @@
 
     var tz = global.tizen;
     var wa = global.webapis;
+    /* v8.9.342: the last Game Mode failure, for the row in Settings. The input is the one the launcher
+       last switched to (written before the call), and a copy goes to localStorage so the row still
+       answers after the app is reloaded. */
+    var gameLastInput = 0;
+    var GAME_ERR_KEY = "apl.gameErr";
+    function recordGameError(err) {
+        var why = String((err && (err.message || err)) || "unknown");
+        var rec = { at: Date.now(), input: gameLastInput || 0, why: why };
+        try { global.__aplGameError = rec; } catch (eS) {}
+        try { global.localStorage.setItem(GAME_ERR_KEY, JSON.stringify(rec)); } catch (eL) {}
+    }
+    function storedGameError() {
+        try { return JSON.parse(global.localStorage.getItem(GAME_ERR_KEY) || "null"); } catch (eR) { return null; }
+    }
+    function clearStoredGameError() {
+        try { global.localStorage.removeItem(GAME_ERR_KEY); } catch (eC) {}
+    }
     var PREVIEW = !tz;
     var APL = global.APL;
 
@@ -686,7 +703,9 @@
         if (fresh(rec) && rec.type === "HDMI") return rec;
         /* 2) the last input this app itself opened, while that is recent enough to be what is on screen */
         var hd = hdmiRecord();
-        if (hd && hd.stage === "opened" && hd.input != null && (!hd.at || (Date.now() - Number(hd.at)) <= BACK_MAX_MS)) {
+        /* v8.9.350: an assumed switch opened the input too (the page went away, the screen named another
+           input). Leaving it out made the app come back to an older input, or stay on the launcher. */
+        if (hd && (hd.stage === "opened" || hd.stage === "assumed-open") && hd.input != null && (!hd.at || (Date.now() - Number(hd.at)) <= BACK_MAX_MS)) {
             /* v8.9.141 (review D3): the stored number is an input number, 13-16 for HDMI or "0" for the tuner. Anything
                else is a value this app never wrote, and it must not be turned into a silent jump to the TV tuner. */
             var num = String(hd.input), got = null;
@@ -889,11 +908,14 @@
                     if (now.known) {
                         var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
                         if (on) { note("tv-on-input", { input: n, now: label(now.source) }); return true; }
-                        if (hid && tries > 1) { note("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
+                        /* v8.9.349: "the page went away" is not the same as "this input opened" - the
+                           old picture can still be on the screen. It counts as assumed, and assumed
+                           gets no tint and no Game Mode call. */
+                        if (hid && tries > 1) { note("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return "assumed"; }
                         if (tries >= MAX) { note("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
                         return wait(GAP).then(check);
                     }
-                    if (hid) { note("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
+                    if (hid) { note("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return "assumed"; }
                     if (tries >= MAX) { note("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
                     return wait(GAP).then(check);
                 });
@@ -904,7 +926,7 @@
             note(route + "-start", { input: n });
             return within(ms, run).then(function (used) {
                 note(route + "-ok", { input: n, route: used });
-                return moved().then(function (ok) { return ok ? used : null; });
+                return moved().then(function (ok) { return ok ? { route: used, confirmed: ok === true } : null; });
             }, function (err) {
                 note(route + "-error", { input: n, error: String((err && err.message) || err) });
                 return null;
@@ -913,9 +935,14 @@
         return (quiet ? Promise.resolve("") : releaseMediaForSource()).then(function () {
             return attempt("app-control", viaAppControl, 2500);
         }).then(function (used) {
-            return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 6000));
+            /* v8.9.341: 6 s was shorter than the 25,095 ms his own root test measured, so a working
+               root route was thrown away as a failure. Same wait as every other root route. */
+            return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 90000));
         }).then(function (used) {
-            note(used ? "opened" : "failed", { input: n, route: used || null });
+            /* v8.9.350: an assumed switch is recorded as assumed - "opened" is kept for the case the
+               screen itself confirmed. */
+            var stage = !used ? "failed" : (used.confirmed === true ? "opened" : "assumed-open");
+            note(stage, { input: n, route: (used && used.route) || used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
                never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133).
@@ -928,12 +955,31 @@
                back with it on and the others with it off. No record for this input: the 8.9.188 behaviour, unchanged. */
             /* v8.9.190: "Game Mode on HDMI" is the master switch: off, the launcher touches nothing on any input, record
                or not. On, the input's own record decides (off or on); an input with no record gets it on. */
-            var gRec = (pref("gameInputs") || {})["IN" + n];
-            if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
-                var gWant = (gRec !== false);
-                try { game.set(gWant).catch(function () {}); } catch (e) {}
+            /* v8.9.341: the class the visibilitychange handler sets, set here too - and in the same
+               direction. `apl-over-input` hides the launcher's own tint (.sky, .bgblur) while an input
+               is in front, and adding it is the fix for the yellow tint. It comes off only when the
+               launcher is in front again (overInputRecheck, the same check the event handler uses).
+               v8.9.342: this call was the other way round - removing the class on a successful switch
+               put the tint back on top of HDMI and undid the fix. */
+            /* v8.9.349: everything below is for a switch the screen actually confirmed. When the answer
+               is only "the page went away", the input may not have opened, and putting the tint over an
+               input that never opened - or writing Game Mode to it - is worse than doing nothing. */
+            if (used && used.confirmed === true) {
+                try {
+                    /* v8.9.343: added unconditionally on a confirmed switch - a launcher that is still
+                       counted as "in front" for a moment must not leave the tint on top of the input.
+                       overInputRecheck removes it 3 s later if the launcher really is back. */
+                    overInputClass(true);
+                    setTimeout(overInputRecheck, 3000);
+                } catch (eOI) {}
+                var gRec = (pref("gameInputs") || {})["IN" + n];
+                gameLastInput = n;      /* v8.9.342: a failure names the input it was for, not IN0 */
+                if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
+                    var gWant = (gRec !== false);
+                    try { game.set(gWant).catch(function () {}); } catch (e) {}
+                }
+                else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             }
-            else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
     }
@@ -1292,9 +1338,16 @@
         }
         return replyPort || plainReplyPort;
     }
+    /* v8.9.337: the two waits his TV needs, in one place (see app/bridge/service.js for the same numbers). */
+    var ROOT_WAIT_MS = 90000;      /* one full root command */
+    var ROOT_PROBE_MS = 60000;     /* the light "is root still there" question */
+
     function bridgeRequest(method, path, body, waitMs) {
         if (PREVIEW || !tz || !tz.messageport || Date.now() < bridgeDownUntil) return Promise.reject(new Error("bridge unavailable"));
-        var timeoutMs = waitMs || 25000;
+        /* v8.9.337: his root measured ~25,000 ms twice. His decision: a full root command waits 90 s and the
+           light periodic question 60 s. The wait is a promise, so it never blocks the screen or the rest of
+           the work; a call that comes back late is a slow answer, not a lost one. */
+        var timeoutMs = waitMs || ROOT_WAIT_MS;
         return initBridgeToken().then(function (tok) {
             function sendOnce(forcePlain) {
                 return new Promise(function (resolve, reject) {
@@ -1649,9 +1702,12 @@
         };
         g.up = g.connected === true || g.agentUid === 0;
         if (g.up) g.why = "";
-        else if (g.mode && g.mode !== "tv-integration") g.why = APL.t("app-only");
+        /* the agent falling off is a runtime failure with its own code, and it must be named before the
+           firmware verdict and before the mode: that is the one his screen showed and never printed. */
+        else if (g.failure === "agent-disconnected") g.why = APL.t("last failure: {code}", { code: g.failure });
         else if (g.unsupported) g.why = APL.t(g.failure === "vddebugTaskRefused" ? "this firmware refuses root" : "this screen cannot run the root agent");
         else if (g.failure) g.why = APL.t("last failure: {code}", { code: g.failure });
+        else if (g.mode && g.mode !== "tv-integration") g.why = APL.t("app-only");
         else g.why = APL.t("Vetro's root is not connected");
         /* The raw answer, short, in Vetro's own key names: what a screenshot of the health screen shows. */
         g.keys = "agent.connected=" + (g.connected === null ? "?" : String(g.connected)) +
@@ -1786,7 +1842,7 @@
             try { info = JSON.parse(r.body); } catch (e) {}
             // 2. Then a command through Vetro
             t0 = Date.now();
-            return bridgeRequest("POST", "/exec", JSON.stringify({ cmd: "true" }), 20000).then(function (x) {
+            return bridgeRequest("POST", "/exec", JSON.stringify({ cmd: "true" }), ROOT_PROBE_MS).then(function (x) {
                 var ok = false, why = "";
                 try { var j = JSON.parse(x.body); ok = j.ok !== false; why = String(j.error || j.stderr || "").slice(0, 80); } catch (e) {}
                 // Vetro answers but runs nothing (an S95C on Tizen 9, Reddit): most often its root agent is not
@@ -2027,17 +2083,36 @@
         },
         set: function (on) {
             if (PREVIEW) { setPref("gameWanted", !!on); return Promise.resolve({ available: true, on: !!on }); }
-            return game.get().then(function (g) {
+            return game.get().then(null, function (errG) { recordGameError(errG); throw errG; }).then(function (g) {
                 if (!g.available) {
                     setPref("gameWanted", !!on);
                     return { available: false, on: !!on, pending: !!on };
                 }
+                /* v8.9.315: the screen already says what was asked for, so nothing is sent. Every HDMI
+                   switch asked for Game Mode again - and on this screen each of those is a shell call
+                   through Vetro that can take 12-30 s or be refused, landing right after the input
+                   hand-off. Opening an input whose Game Mode is already on now sends nothing at all;
+                   the report from his screen is the input not opening while Game Mode is on, and this
+                   is the only thing the launcher still writes to the TV in that moment. */
+                /* v8.9.341: this compares the screen's own answer read a moment ago, not a flag we
+                   stored - so a call that failed left the screen saying the old value, and the next
+                   attempt sends again. The skip never blocks a retry. */
+                if (g.on === !!on) { setPref("gameWanted", false); return { available: true, on: !!on }; }
                 return tvExec(AVOC + "SetGameMode ii 1 " + (on ? 1 : 0) + " 2>&1; sleep 1; " + AVOC + "GetGameMode i 0 2>&1").then(function (r) {
                     var lines = String(r.output || "").trim().split("\n");
                     var now = answerValue(lines[lines.length - 1]) === 1;
                     tvCache = null;
-                    if (now !== !!on) throw new Error(APL.t("The screen refused Game Mode for now"));
+                    /* v8.9.342: a refusal thrown here used to escape the rejection handler below, so
+                       nothing was recorded. It is recorded here, then thrown on. */
+                    if (now !== !!on) { recordGameError(new Error(APL.t("The screen refused Game Mode for now"))); throw new Error(APL.t("The screen refused Game Mode for now")); }
+                    try { global.__aplGameError = null; clearStoredGameError(); } catch (eOk) {}
                     return { available: true, on: now };
+                }, function (errSet) {
+                    /* v8.9.341: a Game Mode call that failed used to leave no trace at all - the
+                       Settings row said nothing and the owner could not tell a failure from a screen
+                       that was already right. The reason is kept for that row. */
+                    recordGameError(errSet);      /* v8.9.342: a transport failure is the owner's business too */
+                    throw errSet;
                 });
             });
         },

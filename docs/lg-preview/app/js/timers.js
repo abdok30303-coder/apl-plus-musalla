@@ -133,7 +133,10 @@
             var t0 = Date.now();
             try { j.fn(); } catch (e) { (function (err) { global.setTimeout(function () { throw err; }, 0); })(e); }
             var took = Date.now() - t0;
-            lastJob = j.name;
+            /* v8.9.356: "last=" in the tear line names the job that did work. A job that returned at
+               once (under a sixteenth of a frame) is not what the owner saw, so it does not take the
+               name - otherwise the line points at a job that did nothing. */
+            if (took >= 8 || !lastJob) lastJob = j.name;
             if (diagOn && (!slowest || took > slowest.ms)) slowest = { name: j.name, ms: took, at: hms(t0) };
         }
         if (diagOn && Date.now() >= sumAt) { sumAt = Date.now() + 300000; summary(Date.now()); }
@@ -171,8 +174,9 @@
         j.next = Date.now() + j.ms;
         var t0 = Date.now();
         try { j.fn(); } catch (e) { (function (err) { global.setTimeout(function () { throw err; }, 0); })(e); }
-        lastJob = name;
-        if (diag()) { var took = Date.now() - t0; if (!slowest || took > slowest.ms) slowest = { name: name + "(manual)", ms: took, at: hms(t0) }; }
+        var took = Date.now() - t0;
+        if (took >= 8 || !lastJob) lastJob = name;
+        if (diag()) { if (!slowest || took > slowest.ms) slowest = { name: name + "(manual)", ms: took, at: hms(t0) }; }
         arm();
         return true;
     }
