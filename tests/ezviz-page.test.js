@@ -31,6 +31,29 @@ function writeCfg(extra) {
 }
 writeCfg({});
 
+/* v8.9.361: the receiver stops every other ez-page-receiver.py at startup - one receiver is the design,
+   and the TV must never end up with two. That means this test cannot run beside a second copy of itself:
+   the newer one kills the older one's receiver and every check after it fails with ECONNREFUSED while
+   both receivers are doing exactly what they are meant to. The test takes an exclusive claim first, so a
+   parallel suite run serialises on it instead of reporting a defect that is not there. */
+var CLAIM = "/tmp/ezviz-page-test.claim";
+function claimSync(ms) {
+    var t0 = Date.now();
+    for (;;) {
+        try { fs.closeSync(fs.openSync(CLAIM, "wx")); return true; }
+        catch (e) {
+            try {
+                if (Date.now() - fs.statSync(CLAIM).mtimeMs > 120000) { fs.unlinkSync(CLAIM); continue; }
+            } catch (e2) { }
+            if (Date.now() - t0 >= ms) return false;
+            try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100); } catch (e3) { }
+        }
+    }
+}
+if (!claimSync(120000)) {
+    console.log("FAIL ezviz-page: another copy of this test holds the receiver claim for over two minutes");
+    process.exit(1);
+}
 var srv = cp.spawn("python3", [path.join(__dirname, "..", "app", "background", "ez-page-receiver.py"),
     "--port", String(PORT), "--cfg", cfg, "--tokens", tokens, "--pair-request", pairReq, "--roots", root], { stdio: ["ignore", "pipe", "pipe"] });
 var log = "";
@@ -56,7 +79,21 @@ function signed(token, ts, nonce, body) {
     return crypto.createHmac("sha256", token).update(ts + "." + nonce + "." + body).digest("hex");
 }
 
-setTimeout(async function () {
+/* v8.9.361: the wait for the receiver was a fixed 700 ms. Under load - the suite run with several
+   tests at once, or any machine busy enough - python3 takes longer than that to start, the port is not
+   listening yet, and every check after it fails with ECONNREFUSED while the receiver itself is fine.
+   The test now waits for the receiver's own ready line, up to fifteen seconds, and only then starts. */
+function readyFor(re, ms) {
+    return new Promise(function (ok) {
+        var t0 = Date.now();
+        (function tick() {
+            if (re.test(log)) return ok(true);
+            if (Date.now() - t0 >= ms) return ok(false);
+            setTimeout(tick, 25);
+        })();
+    });
+}
+readyFor(/EZ_PAGE_OK/, 15000).then(async function () {
     try {
         check("the page receiver starts", /EZ_PAGE_OK/.test(log), log.slice(0, 200));
 
@@ -175,6 +212,7 @@ setTimeout(async function () {
         console.log("FAIL the test threw  ->  " + (e && e.stack || e));
     }
     try { srv.kill(); } catch (e) { }
+    try { fs.unlinkSync(CLAIM); } catch (e) { }
     console.log((fail ? "FAIL " : "") + "ezviz-page: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);
-}, 700);
+});
