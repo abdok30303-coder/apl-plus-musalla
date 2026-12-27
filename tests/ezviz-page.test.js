@@ -172,6 +172,11 @@ readyFor(/EZ_PAGE_OK/, 15000).then(async function () {
         check("a wrong signature is refused", badSig.status === 403 && badSig.json.why === "signature", badSig.body);
 
         // the picture, and the cooldown
+        // v8.9.370: an earlier step leaves image: false in the receiver's settings, and this check then
+        // only passed when a file from a previous run was still in /tmp. The stale file is removed and
+        // the settings that allow the picture are written here, so the check proves the write.
+        try { fs.unlinkSync("/tmp/apl-ez-cam-page.jpg"); } catch (e) {}
+        writeCfg({ image: true, cooldown: 0 });
         var jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(200, 3)]);
         var body2 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
         var n4 = crypto.randomBytes(8).toString("hex"), ts4 = String(Math.floor(Date.now() / 1000));
