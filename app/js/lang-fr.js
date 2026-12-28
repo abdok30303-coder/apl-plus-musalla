@@ -3995,6 +3995,7 @@ window.APL_LANG_FR = {
     "• Alert probe: no line from the daemon yet": "• Sonde d'alerte : aucune ligne du démon pour l'instant",
     "• Last launcher start: {k} at {t}": "• Dernier démarrage du lanceur : {k} à {t}",
     "• Alert probe: the daemon's log could not be read": "• Sonde d'alerte : le journal du démon n'a pas pu être lu",
+    "⚠ The route could not be saved on this TV, so it is only remembered until the app closes": "⚠ La voie d'alerte n'a pas pu être enregistrée sur ce téléviseur : elle n'est gardée que jusqu'à la fermeture de l'application",
     "• Alert route: not measured — the bridge did not answer": "• Voie d'alerte : non mesurée — le pont n'a pas répondu",
     "• Prayer times handed to the background player: {w} ago": "• Horaires de prière transmis au lecteur d'arrière-plan : il y a {w}",
     "⚠ The prayer times could not be handed to the background player: {w}": "⚠ Les horaires de prière n'ont pas pu être transmis au lecteur d'arrière-plan : {w}",

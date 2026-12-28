@@ -1849,6 +1849,8 @@
                                                     : (al.route === "unknown" ? APL.t("• Alert route: not measured — the bridge did not answer")
                                                                     : APL.t("• Alert route: system alarm — the launcher opens at the prayer time")))) + "\n" : "") +
                                       (al && al.stored ? APL.t("• Root state: remembered as {s} · last check {w} ago", { s: al.stored.root ? APL.t("there") : APL.t("not there"), w: ageText(al.stored.at) }) + "\n" : "") +
+                                      /* v8.9.374: a write the TV refused is not a stored answer, and the screen says so */
+                                      (al && al.routeStoredOk === false ? APL.t("⚠ The route could not be saved on this TV, so it is only remembered until the app closes") + "\n" : "") +
                                       (al && al.last ? APL.t("Last alert: {k} · was playing: {p} · resumed after: {r}", { k: alertName(al.last.key),
                                           p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(SEP) : APL.t("nothing"),
                                           r: (al.last.resumed && al.last.resumed.length) ? al.last.resumed.map(srcName).join(SEP) : APL.t("nothing") }) + "\n" : "") +

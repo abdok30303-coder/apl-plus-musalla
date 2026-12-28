@@ -78,4 +78,56 @@ assert.ok(err && err.why === "no answer" && err.at > 0, "a failure is stored wit
 w.pushOk();
 assert.ok(!store["apl.schedPushErr"], "a success clears the failure");
 assert.ok(Number(store["apl.daemonScheduleAt"]) > 0, "and stamps the schedule the daemon holds");
+
+/* 6. v8.9.374 (review round): the remembered answer is judged at the READ, not only when it was written. One boolean
+   held two facts, and the second - is the schedule still fresh - can die while the first is still true. */
+assert.ok(/if \(!st\.root \|\| daemonScheduleFresh\(\)\) \{/.test(fn), "a remembered 'daemon' is re-judged on freshness when it is read");
+assert.ok(/it said daemon, and the schedule it stood on is no longer fresh/.test(fn), "and falls through to a real measurement when it is not");
+
+/* 7. a future stamp is a broken clock, not freshness */
+assert.ok(/var age = Date\.now\(\) - t;/.test(alert), "the age is computed once");
+assert.ok(/return t > 0 && age >= 0 && age < SCHED_FRESH_MS;/.test(alert), "and it has to be positive");
+
+/* 8. a good push writes the route and drops the alarms it invalidates */
+assert.ok(/function daemonHolds\(\) \{/.test(alert), "daemonHolds exists");
+assert.ok(/daemonHolds: daemonHolds,/.test(alert), "and is exported for the push");
+var dh0 = alert.indexOf("function daemonHolds() {");
+var dh = alert.slice(dh0, alert.indexOf("\n    }\n", dh0));
+assert.ok(/storeRoute\(true\)/.test(dh) && /clearAlarms\(\)/.test(dh), "it writes the route and clears the alarms: " + dh.length);
+assert.ok(/APL\.prayerAlert\.daemonHolds\) APL\.prayerAlert\.daemonHolds\(\)/.test(prayer), "the push calls it on success");
+
+/* 9. a setItem that throws is not a stored answer, and the diagnostic says so */
+assert.ok(/routeStoredOk: wrote/.test(alert), "the diagnostic carries whether the write really happened");
+assert.ok(/routeStoredOk === false/.test(tree), "and the readiness screen says so when it did not");
+(function () {
+    var a = alert.indexOf('    var SCHED_KEY = "apl.daemonScheduleAt"');
+    var b = alert.indexOf('    /* "fajr@2026-12-05_12:46" is the daemon');
+    var code = alert.slice(a, b) + "\nthis.daemonScheduleFresh = daemonScheduleFresh; this.storeRoute = storeRoute; this.routeCache = function () { return routeCache; };";
+    var diags = [];
+    var store = {};
+    var w = {
+        Promise: Promise, JSON: JSON, Date: Date, String: String, Number: Number, Error: Error,
+        APL: { bgAudio: null },
+        localStorage: {
+            getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+            setItem: function (k, v) { store[k] = String(v); },
+            removeItem: function (k) { delete store[k]; }
+        },
+        diag: function (d) { diags.push(d || {}); }
+    };
+    w.global = w; w.window = w;
+    vm.runInNewContext(code, w);
+    store["apl.daemonScheduleAt"] = String(Date.now() + 3600000);      // the TV clock went backwards
+    assert.strictEqual(w.daemonScheduleFresh(), false, "a stamp in the future is not a fresh schedule");
+    store["apl.daemonScheduleAt"] = String(Date.now() - 60000);
+    assert.strictEqual(w.daemonScheduleFresh(), true, "a minute-old stamp is fresh");
+    store["apl.daemonScheduleAt"] = String(Date.now() - 40 * 3600000);
+    assert.strictEqual(w.daemonScheduleFresh(), false, "a 40-hour-old stamp is not");
+    w.localStorage.setItem = function () { throw new Error("QuotaExceededError"); };
+    w.storeRoute(true);
+    var last = diags[diags.length - 1];
+    assert.strictEqual(last.routeStoredOk, false, "a refused write is reported as not stored: " + JSON.stringify(last));
+    assert.strictEqual(last.routeStored, true, "the intent is still recorded separately");
+})();
+
 console.log("route-not-stale: ok");

@@ -42,13 +42,16 @@ function world(opts) {
 
 async function main() {
     /* 1. a stored answer younger than a day: no probe at all */
-    var w1 = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 3600000 }) },
+    /* v8.9.374: the remembered answer carries a reason - a fresh schedule stamp - and it is judged at the read */
+    var w1 = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 3600000 }),
+                              "apl.daemonScheduleAt": String(Date.now() - 60000) },
                      available: function () { w1.calls++; return Promise.resolve(true); } });
     var r1 = await w1.daemonRoute();
     assert.strictEqual(r1, true, "the remembered answer is used");
     assert.strictEqual(w1.calls, 0, "with no call to Vetro at all: " + w1.calls);
 
-    var w1b = world({ store: { "apl.daemonRoute": JSON.stringify({ root: false, at: Date.now() - 3600000 }) },
+    var w1b = world({ store: { "apl.daemonRoute": JSON.stringify({ root: false, at: Date.now() - 3600000 }),
+                               "apl.daemonScheduleAt": String(Date.now() - 60000) },
                       available: function () { w1b.calls++; return Promise.resolve(true); } });
     var r1b = await w1b.daemonRoute();
     assert.strictEqual(r1b, false, "a remembered 'no root' is used too");

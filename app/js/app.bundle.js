@@ -3048,6 +3048,7 @@ window.APL_LANG_AR_EXTRA = {
     "none": "مفيش",
     "• Alert engine: running (pid {p})": "• محرك التنبيهات: شغال (pid {p})",
     "• Alert probe: the daemon's log could not be read": "• قياس التنبيه: تعذّرت قراءة لوج الديمون",
+    "⚠ The route could not be saved on this TV, so it is only remembered until the app closes": "⚠ مسار التنبيه ماتحفظش على التلفزيون، فهو متذكر بس لحد ما التطبيق يقفل",
     "• Alert route: not measured — the bridge did not answer": "• مسار التنبيه: ماتقاسش — الجسر مردّش",
     "• Prayer times handed to the background player: {w} ago": "• مواعيد الصلاة اتسلّمت للمشغّل في الخلفية: من {w}",
     "⚠ The prayer times could not be handed to the background player: {w}": "⚠ مواعيد الصلاة ماتسلّمتش للمشغّل في الخلفية: من {w}",
@@ -7091,6 +7092,7 @@ window.APL_LANG_FR = {
     "• Alert probe: no line from the daemon yet": "• Sonde d'alerte : aucune ligne du démon pour l'instant",
     "• Last launcher start: {k} at {t}": "• Dernier démarrage du lanceur : {k} à {t}",
     "• Alert probe: the daemon's log could not be read": "• Sonde d'alerte : le journal du démon n'a pas pu être lu",
+    "⚠ The route could not be saved on this TV, so it is only remembered until the app closes": "⚠ La voie d'alerte n'a pas pu être enregistrée sur ce téléviseur : elle n'est gardée que jusqu'à la fermeture de l'application",
     "• Alert route: not measured — the bridge did not answer": "• Voie d'alerte : non mesurée — le pont n'a pas répondu",
     "• Prayer times handed to the background player: {w} ago": "• Horaires de prière transmis au lecteur d'arrière-plan : il y a {w}",
     "⚠ The prayer times could not be handed to the background player: {w}": "⚠ Les horaires de prière n'ont pas pu être transmis au lecteur d'arrière-plan : {w}",
@@ -16639,6 +16641,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
                 pushOk();
+                /* v8.9.374: the daemon holds the times now, so the route is written from that fact and the alarms the
+                   old answer registered are dropped, instead of leaving them live until the next six-hour sync. */
+                try { if (APL.prayerAlert && APL.prayerAlert.daemonHolds) APL.prayerAlert.daemonHolds(); } catch (e5) {}
                 return true;
             }, function (e) {
                 syncingVetro = false;
@@ -18115,7 +18120,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function daemonScheduleFresh() {
         var t = 0;
         try { t = Number(global.localStorage.getItem(SCHED_KEY) || 0); } catch (e) { return false; }
-        return t > 0 && (Date.now() - t) < SCHED_FRESH_MS;
+        /* v8.9.374 (review): the difference has to be positive. A TV clock that went backwards left a stamp in the
+           future, and Date.now() - t was then a large negative number that compared as "younger than 36 hours" for
+           as long as the clock took to catch up. A future stamp is not freshness, it is a broken clock. */
+        var age = Date.now() - t;
+        return t > 0 && age >= 0 && age < SCHED_FRESH_MS;
     }
     function storedRoute() {
         try {
@@ -18128,8 +18137,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
     function storeRoute(root) {
         routeCache = { at: Date.now(), root: !!root };
-        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at })); } catch (e) {}
-        try { diag({ routeStored: !!root, routeStoredAt: routeCache.at }); } catch (e2) {}
+        /* v8.9.374 (review): a setItem that threw was swallowed and the diagnostic still said the answer had been
+           stored. It says what actually happened now: routeStoredOk is false when the TV refused the write. */
+        var wrote = false;
+        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at })); wrote = true; } catch (e) { wrote = false; }
+        try { diag({ routeStored: !!root, routeStoredAt: routeCache.at, routeStoredOk: wrote }); } catch (e2) {}
+    }
+    /* v8.9.374 (review): a successful push is proof the daemon holds the times now, so the route is written from that
+       fact and the alarms the old answer registered are dropped in the same breath. Before this, a good push left the
+       route on "alarm" and its week of system alarms alive until the next six-hour sync. */
+    function daemonHolds() {
+        routeCache = { at: Date.now(), root: true };
+        routeProbeAt = Date.now();
+        storeRoute(true);
+        try { clearAlarms(); } catch (e) {}
     }
     /* A remembered answer, used as it is. `probe` asks for a fresh one: Settings, and the quiet background refresh.
        A Vetro that does not answer is not a "no root": the last good answer stands until a later check.
@@ -18141,8 +18162,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function daemonRoute(probe) {
         var st = storedRoute();
         if (!probe && st && Date.now() - st.at < ROUTE_TTL_MS) {
-            routeCache = { at: st.at, root: st.root };
-            return Promise.resolve(st.root);
+            /* v8.9.374 (review): the remembered answer is not used blind. It was one boolean holding two facts - is the
+               daemon there, and is its schedule fresh - and the second fact can die while the first is still true. A
+               schedule that was near the 36-hour line when the answer was written must not keep counting as fresh for
+               the rest of the answer's life, so freshness is judged now, at the read. */
+            if (!st.root || daemonScheduleFresh()) {
+                routeCache = { at: st.at, root: st.root };
+                return Promise.resolve(st.root);
+            }
+            /* it said daemon, and the schedule it stood on is no longer fresh: measure again below */
         }
         if (!probe && routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
         if (!APL.bgAudio || !APL.bgAudio.available) {
@@ -18559,6 +18587,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     /* v8.9.121: end of the alarm path */
 
     APL.prayerAlert = {
+        daemonHolds: daemonHolds,   /* v8.9.374: a good push writes the route and drops the alarms it invalidates */
         play: play,
         test: function (key) { play(key || "isha"); },
         /* v8.7.35: the Background Test. The TV's root daemon waits and plays, so it works with another app in front. */

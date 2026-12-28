@@ -1851,6 +1851,7 @@ window.APL_LANG_AR_EXTRA = {
     "none": "مفيش",
     "• Alert engine: running (pid {p})": "• محرك التنبيهات: شغال (pid {p})",
     "• Alert probe: the daemon's log could not be read": "• قياس التنبيه: تعذّرت قراءة لوج الديمون",
+    "⚠ The route could not be saved on this TV, so it is only remembered until the app closes": "⚠ مسار التنبيه ماتحفظش على التلفزيون، فهو متذكر بس لحد ما التطبيق يقفل",
     "• Alert route: not measured — the bridge did not answer": "• مسار التنبيه: ماتقاسش — الجسر مردّش",
     "• Prayer times handed to the background player: {w} ago": "• مواعيد الصلاة اتسلّمت للمشغّل في الخلفية: من {w}",
     "⚠ The prayer times could not be handed to the background player: {w}": "⚠ مواعيد الصلاة ماتسلّمتش للمشغّل في الخلفية: من {w}",

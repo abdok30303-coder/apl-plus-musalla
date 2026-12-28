@@ -384,6 +384,9 @@
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
                 pushOk();
+                /* v8.9.374: the daemon holds the times now, so the route is written from that fact and the alarms the
+                   old answer registered are dropped, instead of leaving them live until the next six-hour sync. */
+                try { if (APL.prayerAlert && APL.prayerAlert.daemonHolds) APL.prayerAlert.daemonHolds(); } catch (e5) {}
                 return true;
             }, function (e) {
                 syncingVetro = false;
