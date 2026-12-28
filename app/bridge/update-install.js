@@ -153,6 +153,30 @@ function newer(a, b) {
     return false;
 }
 
+/* one update at a time, and the flag is released on every way out - including a synchronous throw
+   before any callback. Without this a single throw left the "running" flag up for the life of the
+   service, and every later update was refused with 409 and no way to see why. */
+function runOnce(state, fn, cb) {
+    if (state.running) return cb(new Error("an update is already running"));
+    state.running = true;
+    state.step = "plan";
+    state.ok = null;
+    state.error = "";
+    state.at = Date.now();
+    var done = false;
+    function finish(err, r) {
+        if (done) return;
+        done = true;
+        state.running = false;
+        state.step = err ? "failed" : "done";
+        state.ok = !err;
+        state.error = err ? String(err.message || err) : "";
+        state.at = Date.now();
+        cb(err, r);
+    }
+    try { fn(finish); } catch (e) { finish(e); }
+}
+
 /* --- what to install, decided HERE and never by the caller ---------------------------------------
    A request that can name its own URL and hash is a request that can point the installer anywhere, so
    the bridge reads the release itself: the newest version from the repository's version.json, the
@@ -294,4 +318,4 @@ function install(opts, cb) {
     });
 }
 
-module.exports = { plan: plan, installedVersion: installedVersion, install: install, FAILED: FAILED, sha256File: sha256File, readManifest: readManifest, newer: newer };
+module.exports = { runOnce: runOnce, plan: plan, installedVersion: installedVersion, install: install, FAILED: FAILED, sha256File: sha256File, readManifest: readManifest, newer: newer };

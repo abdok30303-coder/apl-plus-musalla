@@ -690,24 +690,21 @@ function handleMessage(data, reply, preferPlain) {
         try { console.log("[self-update] " + method + " from " + (preferPlain ? "plain port, token " + (verifyPlainToken(tokInMsg) ? "ok" : "BAD") : "trusted port")); } catch (eSL) {}
         if (method === "GET") { answer(id, 200, JSON.stringify(selfUpdate), reply, preferPlain); return; }
         if (selfUpdate.running) { answer(id, 409, JSON.stringify({ ok: false, error: "an update is already running", state: selfUpdate }), reply, preferPlain); return; }
-        selfUpdate = { running: true, step: "plan", ok: null, error: "", version: "", at: Date.now() };
         answer(id, 200, JSON.stringify({ ok: true, started: true }), reply, preferPlain);
-        updateInstall.plan(function (eP, plan) {
-            if (eP) { selfUpdate.running = false; selfUpdate.step = "failed"; selfUpdate.ok = false; selfUpdate.error = String(eP.message || eP); return; }
-            selfUpdate.version = plan.version;
-            updateInstall.install({
-                url: plan.url, sha256: plan.sha256, appId: plan.appId, version: plan.version, installed: plan.installed,
-                onStatus: function (st) { selfUpdate.step = st; },
-                log: function (line) { try { console.log("[self-update] " + line); } catch (eL) {} }
-            }, function (err, r) {
-            selfUpdate.running = false;
-            selfUpdate.step = err ? "failed" : "done";
-            selfUpdate.ok = !err;
-            selfUpdate.error = err ? String(err.message || err) : "";
-            selfUpdate.at = Date.now();
-                try { console.log("[self-update] " + (err ? "failed: " + err.message : "installed " + (r && r.version)) + " (package " + plan.url + ", sha256 " + plan.sha256.slice(0, 16) + "...)"); } catch (eL2) {}
+        updateInstall.runOnce(selfUpdate, function (finish) {
+            updateInstall.plan(function (eP, plan) {
+                if (eP) return finish(eP);
+                selfUpdate.version = plan.version;
+                updateInstall.install({
+                    url: plan.url, sha256: plan.sha256, appId: plan.appId, version: plan.version, installed: plan.installed,
+                    onStatus: function (st) { selfUpdate.step = st; },
+                    log: function (line) { try { console.log("[self-update] " + line); } catch (eL) {} }
+                }, function (err, r) {
+                    try { console.log("[self-update] " + (err ? "failed: " + err.message : "installed " + (r && r.version)) + " (package " + plan.url + ", sha256 " + plan.sha256.slice(0, 16) + "...)"); } catch (eL2) {}
+                    finish(err, r);
+                });
             });
-        });
+        }, function (err) { if (err) { try { console.log("[self-update] not started: " + err.message); } catch (eL3) {} } });
         return;
     }
 

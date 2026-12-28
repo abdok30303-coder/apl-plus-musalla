@@ -101,6 +101,22 @@ function daemon(behaviour, cb) {
     srv.listen(0, "127.0.0.1", function () { cb(srv, srv.address().port, seen); });
 }
 
+/* 90's residual: a synchronous throw before any callback must still release the one-at-a-time flag,
+   or every later update is refused for the life of the service. No sockets needed for this one. */
+(function () {
+    var st = { running: false, step: "", ok: null, error: "", at: 0 };
+    UPD.runOnce(st, function () { throw new Error("plan blew up"); }, function (e) {
+        ok(!!e && /blew up/.test(e.message), "a throw before the callback comes back as an error: " + (e && e.message));
+        ok(st.running === false, "and the flag is released, so the next update is not refused for ever");
+        ok(st.ok === false && /blew up/.test(st.error), "and the state says why");
+        var held = { running: true, step: "", ok: null, error: "", at: 0 };
+        UPD.runOnce(held, function () { ok(false, "a second update must not start while one runs"); }, function (e2) {
+            ok(!!e2 && /already running/.test(e2.message), "a second call while one is running is refused: " + (e2 && e2.message));
+            ok(held.running === true, "and the running one keeps its flag");
+        });
+    });
+})();
+
 var web = http.createServer(function (q, r) { r.writeHead(200); r.end(good); });
 web.on("connection", track);
 OPEN.servers.push(web);
