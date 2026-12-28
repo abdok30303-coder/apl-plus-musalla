@@ -681,26 +681,32 @@ function handleMessage(data, reply, preferPlain) {
     /* POST /self-update { url, sha256, appId, version } starts it; GET /self-update reads the state.
        The caller is the launcher itself, over the same verified port as everything else. */
     if (basePath === "/self-update") {
+        /* The controls here are the PORT, not callerIsLauncher: the trusted port is confined by Tizen to apps
+           signed with this package's certificate, and the plain port already demanded a valid token above
+           (callerIsLauncher returns true on 6.5, where appId is not set, so it proves nothing). What may be
+           asked is only "now": the release, its hash and the path come from update-install.plan, never from
+           the request. Every call is logged with what it asked and what came of it. */
+        if (!isLauncher) { noteDenied("not_launcher", path, reply); answer(id, 403, JSON.stringify({ ok: false, error: "not the launcher" }), reply, preferPlain); return; }
+        try { console.log("[self-update] " + method + " from " + (preferPlain ? "plain port, token " + (verifyPlainToken(tokInMsg) ? "ok" : "BAD") : "trusted port")); } catch (eSL) {}
         if (method === "GET") { answer(id, 200, JSON.stringify(selfUpdate), reply, preferPlain); return; }
-        var su = null;
-        try { su = JSON.parse(body || "{}"); } catch (eSU) { su = null; }
-        if (!su || !su.url || !su.sha256 || !su.appId) {
-            answer(id, 400, JSON.stringify({ ok: false, error: "need url, sha256 and appId" }), reply, preferPlain); return;
-        }
         if (selfUpdate.running) { answer(id, 409, JSON.stringify({ ok: false, error: "an update is already running", state: selfUpdate }), reply, preferPlain); return; }
-        selfUpdate = { running: true, step: "start", ok: null, error: "", version: String(su.version || ""), at: Date.now() };
+        selfUpdate = { running: true, step: "plan", ok: null, error: "", version: "", at: Date.now() };
         answer(id, 200, JSON.stringify({ ok: true, started: true }), reply, preferPlain);
-        updateInstall.install({
-            url: String(su.url), sha256: String(su.sha256), appId: String(su.appId), version: String(su.version || ""), installed: String(su.installed || ""),
-            onStatus: function (st) { selfUpdate.step = st; },
-            log: function (line) { try { console.log("[self-update] " + line); } catch (eL) {} }
-        }, function (err, r) {
+        updateInstall.plan(function (eP, plan) {
+            if (eP) { selfUpdate.running = false; selfUpdate.step = "failed"; selfUpdate.ok = false; selfUpdate.error = String(eP.message || eP); return; }
+            selfUpdate.version = plan.version;
+            updateInstall.install({
+                url: plan.url, sha256: plan.sha256, appId: plan.appId, version: plan.version, installed: plan.installed,
+                onStatus: function (st) { selfUpdate.step = st; },
+                log: function (line) { try { console.log("[self-update] " + line); } catch (eL) {} }
+            }, function (err, r) {
             selfUpdate.running = false;
             selfUpdate.step = err ? "failed" : "done";
             selfUpdate.ok = !err;
             selfUpdate.error = err ? String(err.message || err) : "";
             selfUpdate.at = Date.now();
-            try { console.log("[self-update] " + (err ? "failed: " + err.message : "installed " + (r && r.version))); } catch (eL2) {}
+                try { console.log("[self-update] " + (err ? "failed: " + err.message : "installed " + (r && r.version)) + " (package " + plan.url + ", sha256 " + plan.sha256.slice(0, 16) + "...)"); } catch (eL2) {}
+            });
         });
         return;
     }

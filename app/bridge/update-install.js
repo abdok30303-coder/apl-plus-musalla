@@ -153,6 +153,62 @@ function newer(a, b) {
     return false;
 }
 
+/* --- what to install, decided HERE and never by the caller ---------------------------------------
+   A request that can name its own URL and hash is a request that can point the installer anywhere, so
+   the bridge reads the release itself: the newest version from the repository's version.json, the
+   package and its .sha256 from the same release, and the version already installed from the app folder
+   on this TV. The caller only says "now". */
+var REPO_RAW = "https://raw.githubusercontent.com/abdok30303-coder/apl-plus-musalla/main/";
+var INSTALLED_HINTS = ["/opt/usr/apps/APLMusalla/res/wgt/version.json", "/opt/usr/apps/APLMusalla/res/wgt/js/build.js"];
+var APP_ID = "APLMusalla.Home";
+
+function fetchText(url, cb) {
+    var mod = /^http:\/\//i.test(url) ? http : https;
+    try {
+        var req = mod.get(url, { rejectUnauthorized: false, headers: { "User-Agent": "SalahLauncher-updater" } }, function (res) {
+            if (res.statusCode !== 200) { res.resume(); return cb(new Error("HTTP " + res.statusCode)); }
+            var out = [];
+            res.on("data", function (d) { out.push(d); });
+            res.on("end", function () { cb(null, Buffer.concat(out).toString("utf8")); });
+            res.on("error", cb);
+        });
+        req.on("error", cb);
+        req.setTimeout(20000, function () { try { req.abort(); } catch (e) {} cb(new Error("timed out")); });
+    } catch (e) { cb(e); }
+}
+
+/* the version this TV runs, read off the installed package */
+function installedVersion() {
+    var i;
+    for (i = 0; i < INSTALLED_HINTS.length; i++) {
+        try {
+            var t = fs.readFileSync(INSTALLED_HINTS[i], "utf8");
+            var m = /"version"\s*:\s*"([0-9.]+)"/.exec(t) || /version\s*[:=]\s*"([0-9.]+)"/.exec(t);
+            if (m && /^\d+(\.\d+){1,3}$/.test(m[1])) return m[1];
+        } catch (e) {}
+    }
+    return "";
+}
+
+/* the whole decision: newest release, its hash, and this TV's installed version. Nothing from a caller. */
+function plan(cb) {
+    fetchText(REPO_RAW + "app/version.json", function (e1, vj) {
+        if (e1) return cb(new Error("could not read the newest version: " + e1.message));
+        var v = "";
+        try { v = String(JSON.parse(vj).version || ""); } catch (e2) {}
+        if (!/^\d+(\.\d+){1,3}$/.test(v)) return cb(new Error("the newest version is unreadable"));
+        var url = REPO_RAW + "releases/salah-launcher-v" + v + ".wgt";
+        fetchText(url + ".sha256", function (e3, hx) {
+            if (e3) return cb(new Error("could not read the package hash: " + e3.message));
+            var m = /\b([0-9a-fA-F]{64})\b/.exec(String(hx || ""));
+            if (!m) return cb(new Error("the published hash is unreadable"));
+            var have = installedVersion();
+            if (!have) return cb(new Error('could not read the version installed on this TV, so the update was not started'));
+            cb(null, { version: v, url: url, sha256: m[1].toLowerCase(), appId: APP_ID, installed: have });
+        });
+    });
+}
+
 /* install one package: opts = { url, sha256, appId, version, dir, sdbHost, sdbPort, onStatus, log } */
 function install(opts, cb) {
     opts = opts || {};
@@ -238,4 +294,4 @@ function install(opts, cb) {
     });
 }
 
-module.exports = { install: install, FAILED: FAILED, sha256File: sha256File, readManifest: readManifest, newer: newer };
+module.exports = { plan: plan, installedVersion: installedVersion, install: install, FAILED: FAILED, sha256File: sha256File, readManifest: readManifest, newer: newer };
