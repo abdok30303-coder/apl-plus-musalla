@@ -140,7 +140,11 @@ jobs:
             } > "$RUNNER_TEMP/notes.md"
             # v8.9.374: the notes say which commit this package was built from, so the release itself carries the
             # provenance and not only the workflow log.
-            printf '\n\nBuilt from commit %s. Package sha256: %s.\n' "$GITHUB_SHA" "$(cut -d' ' -f1 "$file.sha256")" >> "$RUNNER_TEMP/notes.md"
+            # v8.9.375: the publishing commit and the commit the package was built from are different facts - a release
+            # published from main can carry a package built on the branch - so both are named, and the build.json is the
+            # one that says which tree the bytes came from.
+            built=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('commit','unknown'))" "$file.build.json")
+            printf '\n\nPublished from %s. Package built from %s. Package sha256: %s.\n' "$GITHUB_SHA" "$built" "$(cut -d' ' -f1 "$file.sha256")" >> "$RUNNER_TEMP/notes.md"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" $assets --clobber
             gh release edit "$TAG" --latest --notes-file "$RUNNER_TEMP/notes.md"
