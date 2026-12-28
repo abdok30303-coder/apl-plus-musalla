@@ -44,14 +44,14 @@ async function main() {
     /* 1. a stored answer younger than a day: no probe at all */
     /* v8.9.374: the remembered answer carries a reason - a fresh schedule stamp - and it is judged at the read */
     var w1 = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 3600000 }),
-                              "apl.daemonScheduleAt": String(Date.now() - 60000) },
+                              "apl.daemonScheduleUntil": String(Date.now() + 30 * 24 * 3600000) },
                      available: function () { w1.calls++; return Promise.resolve(true); } });
     var r1 = await w1.daemonRoute();
     assert.strictEqual(r1, true, "the remembered answer is used");
     assert.strictEqual(w1.calls, 0, "with no call to Vetro at all: " + w1.calls);
 
     var w1b = world({ store: { "apl.daemonRoute": JSON.stringify({ root: false, at: Date.now() - 3600000 }),
-                               "apl.daemonScheduleAt": String(Date.now() - 60000) },
+                               "apl.daemonScheduleUntil": String(Date.now() + 30 * 24 * 3600000) },
                       available: function () { w1b.calls++; return Promise.resolve(true); } });
     var r1b = await w1b.daemonRoute();
     assert.strictEqual(r1b, false, "a remembered 'no root' is used too");
@@ -59,7 +59,7 @@ async function main() {
 
     /* 2. nothing stored: one question, and the answer is kept with its time */
     var w2 = world({ available: function () { w2.calls++; return Promise.resolve(true); },
-                     store: { "apl.daemonScheduleAt": String(Date.now() - 60000) } });
+                     store: { "apl.daemonScheduleUntil": String(Date.now() + 30 * 24 * 3600000) } });
     var r2 = await w2.daemonRoute();
     assert.strictEqual(w2.calls, 1, "the first run asks once");
     assert.strictEqual(r2, true, "a daemon with a fresh schedule is the root route");
@@ -97,7 +97,7 @@ async function main() {
     fresh.refresh();
     assert.strictEqual(fresh.calls, 1, "the route is measured at every start: " + fresh.calls);
     var stale = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 25 * 3600000 }),
-                              "apl.daemonScheduleAt": String(Date.now() - 31 * 24 * 3600000) },
+                              "apl.daemonScheduleUntil": String(Date.now() - 3600000) },
                         available: function () { stale.calls++; return Promise.resolve(false); } });
     stale.refresh();
     await new Promise(function (r) { setTimeout(r, 20); });

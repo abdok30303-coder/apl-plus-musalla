@@ -781,12 +781,14 @@
        pulled to the front. No root, or a schedule the daemon never received: the v8.9.121 system alarm starts the
        launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
        written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
-    /* v8.9.374 (review): the window has to match the data, not how often he opens the launcher. The push hands the
-       daemon a rolling THIRTY DAYS, so calling that same schedule stale after 36 hours discredited the app's own push:
-       a TV left alone for a day and a half judged a perfectly valid month stale, flipped the route to the system alarm,
-       and the system alarm is the thing that opens the launcher. Twenty-nine days leaves a day of margin to re-push
-       before the daemon's window runs out. */
-    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_DAYS = 30, SCHED_FRESH_MS = (SCHED_DAYS - 1) * 24 * 3600000, ROUTE_MS = 60000;
+    /* v8.9.374 (review): the code never measured the age of the schedule, it measured how often the launcher was
+       opened. apl.daemonScheduleAt is the time of the PUSH, and freshness was Date.now() minus that - so a TV left alone
+       for a day and a half judged its own valid month stale and flipped the route to the system alarm, which is the
+       thing that opens the launcher. What is judged now is the data itself: apl.daemonScheduleUntil is the last moment
+       the pushed schedule covers, written on every successful push, and it counts as fresh while it still reaches a day
+       ahead. A storage without that value is not fresh, and triggers a push - never a guess. */
+    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_UNTIL_KEY = "apl.daemonScheduleUntil";
+    var SCHED_MARGIN_MS = 24 * 3600000, ROUTE_MS = 60000;
     /* v8.9.187: the answer is REMEMBERED, not worked out again at every question. Every question used to be a Vetro
        round trip; at a prayer time one slow or refused answer made the launcher believe there was no root, register
        system alarms instead of the daemon's own play, and the TV then opened the launcher on the screen to play the
@@ -798,13 +800,10 @@
     var ROUTE_KEY = "apl.daemonRoute", ROUTE_TTL_MS = 6 * 3600000;
     var routeCache = { at: 0, root: false };
     function daemonScheduleFresh() {
-        var t = 0;
-        try { t = Number(global.localStorage.getItem(SCHED_KEY) || 0); } catch (e) { return false; }
-        /* v8.9.374 (review): the difference has to be positive. A TV clock that went backwards left a stamp in the
-           future, and Date.now() - t was then a large negative number that compared as "younger than 36 hours" for
-           as long as the clock took to catch up. A future stamp is not freshness, it is a broken clock. */
-        var age = Date.now() - t;
-        return t > 0 && age >= 0 && age < SCHED_FRESH_MS;
+        var until = 0;
+        try { until = Number(global.localStorage.getItem(SCHED_UNTIL_KEY) || 0); } catch (e) { return false; }
+        if (!(until > 0)) return false;                 /* written before this build: push again, never guess */
+        return until > Date.now() + SCHED_MARGIN_MS;    /* it has to reach a day ahead to count as fresh */
     }
     function storedRoute() {
         try {
@@ -937,7 +936,7 @@
 
     function routeCheck() {
         return daemonRoute(true).then(function (rooted) {
-            diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
+            diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0), scheduleUntil: Number(global.localStorage.getItem(SCHED_UNTIL_KEY) || 0) });
             return rooted ? "daemon" : "alarm";
         }, function () {
             /* v8.9.374 (review): "there is no root" and "I could not find out" are different answers. A failed check

@@ -48,7 +48,7 @@ var sv = prayer.slice(prayer.indexOf("function syncToVetro(force) {"), prayer.in
 assert.ok(/return APL\.bgAudio\.available\(true\)\.then/.test(sv), "the push asks for the truth, not a cached yes");
 assert.ok(/pushFail\("the background player is not answering"\)/.test(sv), "an unreachable player is recorded, not swallowed");
 assert.ok(/pushFail\("the push was refused: "/.test(sv), "a refused push is recorded with its reason");
-assert.ok(/pushOk\(\);/.test(sv), "a successful push records the time and clears the error");
+assert.ok(/pushOk\(untilMs\);/.test(sv), "a successful push records the window it covers and clears the error");
 assert.ok(/APL\.bgAudio\.revive/.test(sv), "a dead bridge is revived before the push gives up");
 assert.ok(/pushSchedule: syncToVetro/.test(prayer), "the route decision can call the push");
 assert.ok(/pushState: function \(\)/.test(prayer), "and the screen can read what happened to it");
@@ -77,7 +77,7 @@ var err = JSON.parse(store.apl_schedPushErr || store["apl.schedPushErr"]);
 assert.ok(err && err.why === "no answer" && err.at > 0, "a failure is stored with its reason and time: " + JSON.stringify(store));
 w.pushOk();
 assert.ok(!store["apl.schedPushErr"], "a success clears the failure");
-assert.ok(Number(store["apl.daemonScheduleAt"]) > 0, "and stamps the schedule the daemon holds");
+assert.ok(Number(store["apl.daemonScheduleAt"]) > 0, "and stamps when the push happened");
 
 /* 6. v8.9.374 (review round): the remembered answer is judged at the READ, not only when it was written. One boolean
    held two facts, and the second - is the schedule still fresh - can die while the first is still true. */
@@ -85,8 +85,8 @@ assert.ok(/if \(!st\.root \|\| daemonScheduleFresh\(\)\) \{/.test(fn), "a rememb
 assert.ok(/it said daemon, and the schedule it stood on is no longer fresh/.test(fn), "and falls through to a real measurement when it is not");
 
 /* 7. a future stamp is a broken clock, not freshness */
-assert.ok(/var age = Date\.now\(\) - t;/.test(alert), "the age is computed once");
-assert.ok(/return t > 0 && age >= 0 && age < SCHED_FRESH_MS;/.test(alert), "and it has to be positive");
+assert.ok(!/var age = Date\.now\(\) - t;/.test(alert), "the age of the push is no longer what is judged");
+assert.ok(/var until = 0;/.test(alert), "the window the data covers is what is judged");
 
 /* 8. a good push writes the route and drops the alarms it invalidates */
 assert.ok(/function daemonHolds\(\) \{/.test(alert), "daemonHolds exists");
@@ -117,16 +117,16 @@ assert.ok(/routeStoredOk === false/.test(tree), "and the readiness screen says s
     };
     w.global = w; w.window = w;
     vm.runInNewContext(code, w);
-    store["apl.daemonScheduleAt"] = String(Date.now() + 3600000);      // the TV clock went backwards
-    assert.strictEqual(w.daemonScheduleFresh(), false, "a stamp in the future is not a fresh schedule");
+    assert.strictEqual(w.daemonScheduleFresh(), false, "no window recorded: not fresh, so it is pushed again");
+    store["apl.daemonScheduleUntil"] = String(Date.now() + 30 * 24 * 3600000);
+    assert.strictEqual(w.daemonScheduleFresh(), true, "a window reaching thirty days ahead is fresh");
     store["apl.daemonScheduleAt"] = String(Date.now() - 60000);
     assert.strictEqual(w.daemonScheduleFresh(), true, "a minute-old stamp is fresh");
-    /* v8.9.374 (section D): the push covers thirty days, so a day and a half is not stale - the old 36-hour rule
-       discredited the app's own push and flipped the route to the system alarm */
-    store["apl.daemonScheduleAt"] = String(Date.now() - 40 * 3600000);
-    assert.strictEqual(w.daemonScheduleFresh(), true, "a day and a half is still inside the thirty days the push covers");
-    store["apl.daemonScheduleAt"] = String(Date.now() - 31 * 24 * 3600000);
-    assert.strictEqual(w.daemonScheduleFresh(), false, "past the window the push covers, it is not fresh");
+    /* v8.9.374 (section D, precise form): the question is how far the data reaches, never how long ago the push was */
+    store["apl.daemonScheduleUntil"] = String(Date.now() + 40 * 3600000);
+    assert.strictEqual(w.daemonScheduleFresh(), true, "a window reaching forty hours ahead is fresh, however long ago it was pushed");
+    store["apl.daemonScheduleUntil"] = String(Date.now() + 3600000);
+    assert.strictEqual(w.daemonScheduleFresh(), false, "a window that no longer reaches a day ahead is not fresh");
     w.localStorage.setItem = function () { throw new Error("QuotaExceededError"); };
     w.storeRoute(true);
     var last = diags[diags.length - 1];
@@ -142,8 +142,9 @@ assert.ok(!/\}, function \(\) \{ return "alarm"; \}\);/.test(alert), "the fallba
 
 /* 11. v8.9.374 (section D): the freshness window matches the data the push hands over (thirty days), not how often the
    launcher is opened. A day and a half is not stale. */
-assert.ok(/SCHED_DAYS = 30/.test(alert), "the window is stated in days");
-assert.ok(/SCHED_FRESH_MS = \(SCHED_DAYS - 1\) \* 24 \* 3600000/.test(alert), "and it is a day short of the thirty the push covers");
-assert.ok(!/SCHED_FRESH_MS = 36 \* 3600000/.test(alert), "the 36-hour rule is gone");
+assert.ok(/SCHED_UNTIL_KEY = "apl\.daemonScheduleUntil"/.test(alert), "the window the push covers is what is stored");
+assert.ok(/return until > Date\.now\(\) \+ SCHED_MARGIN_MS;/.test(alert), "fresh means it still reaches a day ahead");
+assert.ok(!/SCHED_FRESH_MS/.test(alert), "the 36-hour constant is deleted, not replaced with another number");
+assert.ok(/if \(!\(until > 0\)\) return false;/.test(alert), "a storage without the window is not fresh, never a guess");
 
 console.log("route-not-stale: ok");

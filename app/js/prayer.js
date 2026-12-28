@@ -306,12 +306,15 @@
     function pushFail(why) {
         try { global.localStorage.setItem(PUSH_ERR_KEY, JSON.stringify({ at: Date.now(), why: String(why || "").slice(0, 160) })); } catch (e) {}
     }
-    function pushOk() {
+    function pushOk(untilMs) {
         try {
             global.localStorage.setItem(PUSH_OK_KEY, String(Date.now()));
             /* v8.9.124: the daemon really holds these times now, so prayer-alert.js may take the daemon route and
                stop registering system alarms (no launcher opening at the prayer time). */
             global.localStorage.setItem("apl.daemonScheduleAt", String(Date.now()));
+            /* v8.9.374 (review): the time of the push is not the age of the data. What matters is how far the pushed
+               schedule actually reaches, so that is what is written down - the last moment it covers. */
+            if (Number(untilMs) > 0) global.localStorage.setItem("apl.daemonScheduleUntil", String(Number(untilMs)));
             global.localStorage.removeItem(PUSH_ERR_KEY);
         } catch (e) {}
     }
@@ -383,7 +386,13 @@
                 syncedSig = sig;
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
-                pushOk();
+                /* the window the push actually covers: the last entry's own epoch, in milliseconds */
+                var untilMs = 0;
+                for (var ei = 0; ei < entries.length; ei++) {
+                    var ep = Number(entries[ei] && entries[ei].epoch) || 0;
+                    if (ep * 1000 > untilMs) untilMs = ep * 1000;
+                }
+                pushOk(untilMs);
                 /* v8.9.374: the daemon holds the times now, so the route is written from that fact and the alarms the
                    old answer registered are dropped, instead of leaving them live until the next six-hour sync. */
                 try { if (APL.prayerAlert && APL.prayerAlert.daemonHolds) APL.prayerAlert.daemonHolds(); } catch (e5) {}
