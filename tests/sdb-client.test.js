@@ -94,6 +94,44 @@ daemon(false, function (srv, port, got) {
 });
 
 /* the daemon's OKAY arrives in two chunks: the push must still finish, and the channel must be gone */
+/* a daemon that starts the OKAY and never finishes it: the push must end by itself, not hang */
+function silentCase() {
+    var srv = net.createServer(function (sock) {
+        var buf = new Buffer(0);
+        sock.on("data", function (d) {
+            buf = Buffer.concat([buf, d]);
+            while (buf.length >= 24) {
+                var len = buf.readUInt32LE(12);
+                if (buf.length < 24 + len) break;
+                var cmd = buf.readUInt32LE(0), a0 = buf.readUInt32LE(4), payload = buf.slice(24, 24 + len);
+                buf = buf.slice(24 + len);
+                if (cmd === CMD.CNXN) sock.write(frame(CMD.CNXN, 0x01000000, 262144, new Buffer("device::\u0000")));
+                else if (cmd === CMD.OPEN) {
+                    sock.write(frame(CMD.OKAY, 0, a0));
+                    if (payload.toString("binary").indexOf("sync:") === 0) { /* say nothing more, ever */ }
+                } else if (cmd === CMD.WRTE) {
+                    if (payload.slice(0, 4).toString("binary") === "DONE") sock.write(frame(CMD.WRTE, 0, a0, new Buffer("OK", "binary")));
+                }
+            }
+        });
+    });
+    srv.listen(0, "127.0.0.1", function () {
+        var c = new SDB.Client("127.0.0.1", srv.address().port);
+        c.connect(function (err) {
+            ok(!err, "silent: the handshake works: " + (err && err.message));
+            var started = Date.now();
+            c.push(src, "/tmp/x.wgt", function (e) {
+                ok(!!e && /did not finish within/.test(e.message), "silent: a reply that never completes ends the push by itself: " + (e && e.message));
+                ok(Date.now() - started < 5000, "silent: and quickly, not after the TV session is over (" + (Date.now() - started) + " ms)");
+                ok(Object.keys(c.channels).length === 0, "silent: with the channel cleared");
+                c.close(); srv.close();
+                if (fails) process.exit(1);
+                console.log("ok   sdb-client: handshake, shell, sync push byte-for-byte, a reply split across chunks, a reply that never completes, the channel cleared, and AUTH refused with a reason");
+            }, 400);
+        });
+    });
+}
+
 function splitCase() {
     daemon(false, function (srv3, port3, got3) {
         var c = new SDB.Client("127.0.0.1", port3);
@@ -104,8 +142,7 @@ function splitCase() {
                 ok(got3.pushed && got3.pushed.data.length === blob.length, "split: and every byte arrived (" + (got3.pushed ? got3.pushed.data.length : -1) + ")");
                 ok(Object.keys(c.channels).length === 0, "split: the channel is cleared on success, not only on an error");
                 c.close(); srv3.close();
-                if (fails) process.exit(1);
-                console.log("ok   sdb-client: handshake, shell, sync push byte-for-byte, a reply split across chunks, the channel cleared on success, and AUTH refused with a reason");
+                silentCase();
             });
         });
     }, { splitReply: true });

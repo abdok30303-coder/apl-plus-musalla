@@ -215,7 +215,8 @@ Client.prototype.exec = function (command, cb, timeoutMs) {
      one-at-a-time flag stayed up for ever;
    - writes honour backpressure: 28 MB is 437 chunks, and writing them all at once buffers the whole
      package on the socket when the TV reads slowly. When write() says stop, we wait for drain. */
-Client.prototype.push = function (localPath, remotePath, cb) {
+Client.prototype.push = function (localPath, remotePath, cb, timeoutMs) {
+    var budget = timeoutMs || 600000;   /* the caller may shorten it; a TV uses the default */
     var fs = require("fs");
     var self = this, size, fd, sent = 0, answered = false, replyBuf = new Buffer(0), timer = null, ch = null;
 
@@ -276,11 +277,11 @@ Client.prototype.push = function (localPath, remotePath, cb) {
     });
     /* a push that never hears back must not hang the updater for ever */
     timer = setTimeout(function () {
-        var e7 = new Error("the push did not finish within ten minutes");
+        var e7 = new Error("the push did not finish within " + Math.round(budget / 1000) + " s");
         e7.code = "TIMEOUT";
         try { self.end(ch); } catch (e8) {}
         done(e7);
-    }, 600000);
+    }, budget);
     if (timer.unref) timer.unref();
 };
 
