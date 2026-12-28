@@ -12,6 +12,7 @@ var SDB = require(path.join(__dirname, "..", "app", "bridge", "sdb-client.js"));
 var fails = 0;
 /* everything the test opens is tracked here, so the process can end when the last check is done */
 var OPEN = { sockets: [], servers: [] };
+var LIVE = 0;   /* sockets the fake daemon still holds open: must be 0 once the failures are done */
 function track(sock) { OPEN.sockets.push(sock); sock.on("close", function () { var i = OPEN.sockets.indexOf(sock); if (i >= 0) OPEN.sockets.splice(i, 1); }); }
 function shutdown() {
     OPEN.servers.forEach(function (s) { try { s.close(); } catch (e) {} });
@@ -66,6 +67,8 @@ function daemon(behaviour, cb) {
     var seen = [];
     var srv = net.createServer(function (sock) {
         track(sock);
+        LIVE++;
+        sock.on("close", function () { LIVE--; });
         var buf = new Buffer(0);
         sock.on("data", function (d) {
             buf = Buffer.concat([buf, d]);
@@ -150,12 +153,17 @@ web.listen(0, "127.0.0.1", function () {
                             run(p3, function (e4, r4) {
                                 ok(!e4, "86 a 1.2 s quiet install completes instead of being killed: " + (e4 && e4.message));
                                 ok(r4 && r4.confirmed === V, "86 and the TV's own list confirms the version");
-                                shutdown();
-                                if (fails) { process.exitCode = 1; return; }
-                                console.log("ok   update-install failures: short push, dropped connection, quiet install, idle guard off");
-                                /* a test that hangs is a broken build: if anything the test opened is still alive,
-                                   end anyway - every assertion above is already done */
-                                setTimeout(function () { process.exit(process.exitCode || 0); }, 2000).unref();
+                                /* a refused size used to leave the sdb socket open - one leak per failed update,
+                                   invisible until a TV had been running for months */
+                                setTimeout(function () {
+                                    ok(LIVE === 0, "no sdb socket is left open after a failure (still open: " + LIVE + ")");
+                                    shutdown();
+                                    if (fails) { process.exitCode = 1; return; }
+                                    console.log("ok   update-install failures: short push, dropped connection, quiet install, idle guard off, no leaked socket");
+                                    /* a test that hangs is a broken build: if anything the test opened is still alive,
+                                       end anyway - every assertion above is already done */
+                                    setTimeout(function () { process.exit(process.exitCode || 0); }, 2000).unref();
+                                }, 150);
                             });
                         });
                     });

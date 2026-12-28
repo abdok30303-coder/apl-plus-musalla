@@ -242,78 +242,85 @@ function install(opts, cb) {
     var file = path.join(dir, "salah-launcher-" + (opts.version || "new") + ".wgt");
     var remote = "/tmp/apl-self-" + (opts.version || "new") + ".wgt";
     var want = String(opts.sha256 || "").toLowerCase();
+    var client = null, finished = false;
 
-    if (!/^[0-9a-f]{64}$/.test(want)) return cb(new Error("no SHA-256 for the package, so nothing was installed"));
-    if (!opts.appId) return cb(new Error("no application id to install"));
+    /* ONE exit for every reason this can end: the socket is closed and the downloaded file is removed,
+       whether it ended in an install, a refusal, a short push, or a throw. Two early returns used to
+       leave the sdb socket open and the file on disk, which piles up on a TV over months. */
+    function end(err, result) {
+        if (finished) return;
+        finished = true;
+        if (client) { try { client.close(); } catch (eC) {} }
+        try { fs.unlinkSync(file); } catch (eU) {}
+        cb(err || null, result);
+    }
+
+    if (!/^[0-9a-f]{64}$/.test(want)) return end(new Error("no SHA-256 for the package, so nothing was installed"));
+    if (!opts.appId) return end(new Error("no application id to install"));
 
     try { fs.mkdirSync(dir); } catch (e) {}
     status("download");
     download(opts.url, file, function (err, bytes) {
-        if (err) return cb(new Error("download: " + err.message));
+        if (err) return end(new Error("download: " + err.message));
         log("downloaded " + bytes + " bytes to " + file);
         status("check");
         sha256File(file, function (e2, got) {
-            if (e2) return cb(new Error("check: " + e2.message));
-            if (got !== want) return cb(new Error("check: the file does not match its SHA-256 (" + got.slice(0, 12) + "…)"));
+            if (e2) return end(new Error("check: " + e2.message));
+            if (got !== want) return end(new Error("check: the file does not match its SHA-256 (" + got.slice(0, 12) + "\u2026)"));
             /* before anything reaches the TV: which app and which version the package actually carries */
             status("manifest");
             readManifest(file, function (eM, man) {
-            if (eM) return cb(new Error("the package cannot be read: " + eM.message));
-            if (opts.appId && man.appId && man.appId !== opts.appId) return cb(new Error("the package is " + man.appId + ", not " + opts.appId + ", so nothing was installed"));
-            if (opts.version && man.version !== opts.version) return cb(new Error("the package says version " + man.version + " but the release is " + opts.version + ", so nothing was installed"));
-            if (opts.installed && !newer(man.version, opts.installed)) return cb(new Error("the package is version " + man.version + " and the installed one is " + opts.installed + ": not newer, so nothing was installed (a correctly signed older package is what a downgrade looks like)"));
-            if (!man.signed) return cb(new Error("the package carries no signature, so it cannot be the signed release; nothing was installed"));
-            status("push");
-            var client = new SDB.Client(opts.sdbHost || "127.0.0.1", opts.sdbPort || 26101);
-            if (opts.trace) client.trace = opts.trace;
-            client.connect(function (e3) {
-                if (e3) return cb(new Error("sdb: " + e3.message));
-                client.push(file, remote, function (e4) {
-                    if (e4) { client.close(); return cb(new Error("push: " + e4.message)); }
-                    status("size");
-                    var local = 0;
-                    try { local = fs.statSync(file).size; } catch (eSZ) {}
-                    client.exec("wc -c < " + remote + " 2>/dev/null || ls -l " + remote, function (eS, sizeOut) {
-                        var mSZ = /(\d+)/.exec(String(sizeOut || ""));
-                        if (eS || !mSZ) return cb(new Error("could not read the package size on the TV (" + (eS ? eS.message : String(sizeOut || "").slice(0, 60)) + "), so the install was not started"));
-                        if (local && parseInt(mSZ[1], 10) !== local) return cb(new Error("the TV holds " + mSZ[1] + " bytes of the package, not " + local + ": the push was short, so the install was not started"));
-                        status("install");
-                    client.exec("0 vd_appinstall " + opts.appId + " " + remote, function (e5, out) {
-                        function shut() { try { client.close(); } catch (eC) {} try { fs.unlinkSync(file); } catch (eC2) {} }
-                        try { fs.unlinkSync(file); } catch (e6) {}
-                        var text = String(out || "");
-                        log("vd_appinstall reply: " + text.replace(/\s+/g, " ").slice(0, 200));
-                        if (e5) { shut(); return cb(new Error("install: " + e5.message)); }
-                        var m = FAILED.exec(text);
-                        if (m) {
-                            var code = String(m[1] || "").replace(/\s+/g, "");
-                            var why = m[2] ? String(m[2]).replace(/\s+/g, " ").trim() : "";
-                            if (/118,\s*-12|118012|-11|118011/.test(code + (m[2] || ""))) {
-                                shut();
-                                return cb(new Error("install: the TV refused the certificate (" + code + ")" + (why ? ": " + why : "") +
-                                    ". A Tizen TV installs a package only when it is signed with the certificate this launcher was installed with; that is the check a substituted package fails, not the SHA-256."));
-                            }
-                            shut();
-                            return cb(new Error("install: the TV refused it (" + code + ")" + (why ? ": " + why : "")));
-                        }
-                        status("verify");
-                        client.exec("0 vd_applist", function (e7, list) {
-                            var L = String(list || ""), lines = L.split(/\r?\n/), line = "", i;
-                            for (i = 0; i < lines.length; i++) {
-                                if (lines[i].indexOf(opts.appId) >= 0 || (man.packageId && lines[i].indexOf(man.packageId) >= 0)) { line = lines[i]; break; }
-                            }
-                            var vm = line ? /(\d+\.\d+\.\d+(?:\.\d+)?)/.exec(line) : null;
-                            shut();
-                            if (vm && vm[1] !== (opts.version || man.version)) {
-                                return cb(new Error("the TV lists " + vm[1] + " after the install, not " + (opts.version || man.version) + ": treat this as not installed"));
-                            }
-                            cb(null, { version: opts.version || man.version, remote: remote, reply: text, confirmed: vm ? vm[1] : "" });
+                if (eM) return end(new Error("the package cannot be read: " + eM.message));
+                if (opts.appId && man.appId && man.appId !== opts.appId) return end(new Error("the package is " + man.appId + ", not " + opts.appId + ", so nothing was installed"));
+                if (opts.version && man.version !== opts.version) return end(new Error("the package says version " + man.version + " but the release is " + opts.version + ", so nothing was installed"));
+                if (opts.installed && !newer(man.version, opts.installed)) return end(new Error("the package is version " + man.version + " and the installed one is " + opts.installed + ": not newer, so nothing was installed (a correctly signed older package is what a downgrade looks like)"));
+                if (!man.signed) return end(new Error("the package carries no signature, so it cannot be the signed release; nothing was installed"));
+                status("push");
+                client = new SDB.Client(opts.sdbHost || "127.0.0.1", opts.sdbPort || 26101);
+                if (opts.trace) client.trace = opts.trace;
+                client.connect(function (e3) {
+                    if (e3) return end(new Error("sdb: " + e3.message));
+                    client.push(file, remote, function (e4) {
+                        if (e4) return end(new Error("push: " + e4.message));
+                        status("size");
+                        var local = 0;
+                        try { local = fs.statSync(file).size; } catch (eSZ) {}
+                        client.exec("wc -c < " + remote + " 2>/dev/null || ls -l " + remote, function (eS, sizeOut) {
+                            var mSZ = /(\d+)/.exec(String(sizeOut || ""));
+                            if (eS || !mSZ) return end(new Error("could not read the package size on the TV (" + (eS ? eS.message : String(sizeOut || "").slice(0, 60)) + "), so the install was not started"));
+                            if (local && parseInt(mSZ[1], 10) !== local) return end(new Error("the TV holds " + mSZ[1] + " bytes of the package, not " + local + ": the push was short, so the install was not started"));
+                            status("install");
+                            client.exec("0 vd_appinstall " + opts.appId + " " + remote, function (e5, out) {
+                                var text = String(out || "");
+                                log("vd_appinstall reply: " + text.replace(/\s+/g, " ").slice(0, 200));
+                                if (e5) return end(new Error("install: " + e5.message));
+                                var m = FAILED.exec(text);
+                                if (m) {
+                                    var code = String(m[1] || "").replace(/\s+/g, "");
+                                    var why = m[2] ? String(m[2]).replace(/\s+/g, " ").trim() : "";
+                                    if (/118,\s*-12|118012|-11|118011/.test(code + (m[2] || ""))) {
+                                        return end(new Error("install: the TV refused the certificate (" + code + ")" + (why ? ": " + why : "") +
+                                            ". A Tizen TV installs a package only when it is signed with the certificate this launcher was installed with; that is the check a substituted package fails, not the SHA-256."));
+                                    }
+                                    return end(new Error("install: the TV refused it (" + code + ")" + (why ? ": " + why : "")));
+                                }
+                                status("verify");
+                                client.exec("0 vd_applist", function (e7, list) {
+                                    var L = String(list || ""), lines = L.split(/\r?\n/), line = "", i;
+                                    for (i = 0; i < lines.length; i++) {
+                                        if (lines[i].indexOf(opts.appId) >= 0 || (man.packageId && lines[i].indexOf(man.packageId) >= 0)) { line = lines[i]; break; }
+                                    }
+                                    var vm = line ? /(\d+\.\d+\.\d+(?:\.\d+)?)/.exec(line) : null;
+                                    if (vm && vm[1] !== (opts.version || man.version)) {
+                                        return end(new Error("the TV lists " + vm[1] + " after the install, not " + (opts.version || man.version) + ": treat this as not installed"));
+                                    }
+                                    end(null, { version: opts.version || man.version, remote: remote, reply: text, confirmed: vm ? vm[1] : "" });
+                                });
+                            }, 600000);   /* an install is allowed ten minutes of silence */
                         });
-                    }, 600000);   /* an install is allowed ten minutes of silence */
                     });
                 });
             });
-            });   /* readManifest */
         });
     });
 }
