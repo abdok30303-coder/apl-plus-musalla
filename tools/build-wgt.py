@@ -8,7 +8,9 @@ The version comes from app/config.xml, so the file name always matches the packa
 Usage:
   python3 tools/build-wgt.py
 """
-import hashlib, subprocess
+import hashlib
+import json
+import time, subprocess
 import os
 import re
 import sys
@@ -174,6 +176,33 @@ def main():
     digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
     with open(out + ".sha256", "w", encoding="utf-8", newline="\n") as f:
         f.write("%s  %s\n" % (digest, os.path.basename(out)))
+    # v8.9.374: which commit this package was built from. Without it a .wgt can be published that does not correspond to
+    # the tree being released, and nobody can tell by eye - the release workflow checks the hash beside the file, which
+    # only proves the file has not changed since it was hashed. The workflow refuses a package whose commit is not the
+    # commit being published, and whose own version.json does not match the tag.
+    commit = ""
+    dirty = ""
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, text=True).stdout.strip()
+    except Exception:
+        commit = ""
+    prov = {
+        "version": version,
+        "commit": commit,
+        "tree_dirty": bool(dirty),
+        "sha256": digest,
+        "size": os.path.getsize(out),
+        "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    with open(out + ".build.json", "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(prov, indent=2, sort_keys=True) + "\n")
+    if dirty:
+        print("NOTE: the working tree has uncommitted changes; the package cannot be traced to its commit until they")
+        print("  are committed. The release workflow refuses a package whose build.json commit is not the commit")
+        print("  being published, so commit before tagging.")
     print("wgt: %s" % out)
     print("  version %s, size %.1f MB, sha256 %s" % (version, os.path.getsize(out) / 1e6, digest))
     tracked = subprocess.run(["git", "ls-files", "--error-unmatch", os.path.relpath(out, ROOT)],

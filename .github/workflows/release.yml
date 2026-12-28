@@ -44,6 +44,33 @@ jobs:
             [ -n "$want" ] || { echo "::error::$f.sha256 is empty. Not publishing a package with no hash."; exit 1; }
             [ "$want" = "$got" ] || { echo "::error::$f does not match its .sha256 (the file says $want, the package is $got). Not publishing."; exit 1; }
           done
+      - name: Was this package built from the commit being published? (a failure stops the release)
+        run: |
+          set -e
+          ver="${TAG#v}"
+          file="releases/salah-launcher-v${ver}.wgt"
+          prov="$file.build.json"
+          # v8.9.374: the hash beside the file only proves the file has not changed since it was hashed. Nothing said
+          # which commit built it, so a package that does not correspond to the tree being published could go out and
+          # nobody could tell by eye - which is exactly the case when a branch with a series of fixes is published.
+          [ -f "$prov" ] || { echo "::error::$file has no .build.json, so nothing says which commit it was built from. Run python3 tools/build-wgt.py on the commit being released, and commit the package, its .sha256 and its .build.json together."; exit 1; }
+          prov_out=$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get('version','-'), d.get('commit','-'), d.get('sha256','-'), str(d.get('tree_dirty')))" "$prov")
+          set -- $prov_out
+          pver="$1"; pcommit="$2"; psha="$3"; pdirty="$4"
+          [ "$pver" = "$ver" ] || { echo "::error::The package says version $pver but the tag is v$ver."; exit 1; }
+          [ "$pdirty" = "False" ] || { echo "::error::$file was built from a working tree with uncommitted changes, so it cannot be traced to a commit. Rebuild on a clean tree."; exit 1; }
+          want=$(sha256sum "$file" | cut -d' ' -f1)
+          [ "$psha" = "$want" ] || { echo "::error::$file does not match the hash recorded in its .build.json ($psha against $want)."; exit 1; }
+          inside=$(python3 -c "import json,sys,zipfile; print(json.loads(zipfile.ZipFile(sys.argv[1]).read('version.json'))['version'])" "$file")
+          [ "$inside" = "$ver" ] || { echo "::error::The version.json inside the package says $inside but the tag is v$ver."; exit 1; }
+          # the real question: does the package carry THIS tree, byte for byte? A merge commit legitimately differs from
+          # the commit the package was built on, so the contents decide, and the recorded commit is reported for the log.
+          if [ "$pcommit" != "$GITHUB_SHA" ]; then
+            echo "note: the package was built from $pcommit; this release publishes $GITHUB_SHA. Comparing the contents."
+          fi
+          python3 tools/check-package-tree.py "$file" app || { echo "::error::$file does not carry the app/ tree being published. Rebuild the package on the commit being published and commit the package, its .sha256 and its .build.json together."; exit 1; }
+          echo "Package provenance OK: version $ver, built from $pcommit, carries this tree, sha256 $want"
+
       - name: Is this package signed? (a warning, never a failure)
         id: signed
         run: |
@@ -92,21 +119,28 @@ jobs:
               cat <<'NOTES'
           Install the .wgt with Apps2Samsung (custom .wgt). Own package IDs (APLMusalla*): it installs next to APL Launcher and does not replace it. MIT licensed, see LICENSE.
 
-          **Updating from now on, in plain words.** The launcher tries three rungs in order:
+          **Updating from now on, in plain words.** This is the first release that carries the in-launcher update chain. Until it is installed, updating is Apps2Samsung only: the version on the TV now (8.9.372 and anything before it) has no self-update rung, no TV-Store hand-off and no signing guard, so nothing on those versions can update itself. After this release is on the TV, the launcher tries three rungs in order:
           1. Its own self-update: it downloads the release .wgt from this repository and installs it on the TV - one press on the remote, no PC.
           2. TV-Store: if the package this release carries is unsigned, or the install cannot be done, the same screen hands the update to TV-Store, which installs it the way it always has.
           3. The public path, unchanged: Apps2Samsung, or the .wgt by hand.
 
-          **What has been tested, and what has not.** The app has been used on a real Samsung TV. The update chain is new and has not been run on a TV yet - it has only been exercised against a fake installer. If it fails, updating from TV-Store works exactly as before.
+          **What has been tested, and what has not.** The app has been used on a real Samsung TV. The update chain is new: it has never run on a TV, and it has only been exercised against a fake installer. It is not a repair of an existing path, it is the first publication of one. If it fails, updating from TV-Store works exactly as before, and Apps2Samsung always works.
 
           **If you are on an older version** (8.7.17 through 8.9.372): uninstall the launcher once, then install this one from TV-Store or with the .wgt. You do not have to do that again after this.
 
           Twenty-odd fixes ride with this release: the listing and download guards, a space check before an install, a dropped install reconciled with the TV instead of reported as failed, and an install that cannot be checked reported as unknown rather than failed.
+
+          **The adhan that opened the screen.** The app could stop being able to hand the prayer times to the background player without telling anyone: it wrote its verdict on one sheet of paper holding two questions - is the daemon there, and is its schedule fresh - and trusted that sheet for a full day, while the freshness it judged was how often the launcher had been opened rather than whether the times were still valid. When the answer went wrong the launcher registered a system alarm, and a system alarm starts the app, so the TV opened the launcher at every prayer; when an alarm could not be removed, it opened it for good. This release fixes the sheet, the alarms booked from it, and the background player that was never revived. It is not tied to how often the TV is used any more.
+
+          **To check it on your own TV:** the alert readiness check in Settings shows the route in use. If it says the root daemon, the alert plays in the background and the launcher stays closed. If it says the system alarm, the alarm is what opens the launcher.
           NOTES
               if [ "${{ steps.signed.outputs.signed }}" = "no" ]; then
                 printf '\n\nThis release is unsigned: the in-launcher self-update falls back to TV-Store until it is signed with the certificate the TV holds.\n'
               fi
             } > "$RUNNER_TEMP/notes.md"
+            # v8.9.374: the notes say which commit this package was built from, so the release itself carries the
+            # provenance and not only the workflow log.
+            printf '\n\nBuilt from commit %s. Package sha256: %s.\n' "$GITHUB_SHA" "$(cut -d' ' -f1 "$file.sha256")" >> "$RUNNER_TEMP/notes.md"
             gh release create "$TAG" $assets --target "$GITHUB_SHA" --title "Salah Launcher v${ver}" --latest --notes-file "$RUNNER_TEMP/notes.md"
           fi
       - name: Retire superseded files (older builds used APL Launcher's ids or the old name)
