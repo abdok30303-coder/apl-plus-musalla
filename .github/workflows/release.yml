@@ -109,8 +109,9 @@ jobs:
           fi
           # v8.9.146: the .sha256 goes up with the .wgt, and an existing release is still made the latest -
           # a hand-made release used to end up with the package only, and the upload path never set --latest.
-          # v8.9.374: the check above guarantees the .sha256 exists and matches, so both go up, always.
-          assets="$file $file.sha256"
+          # v8.9.374: the check above guarantees the .sha256 exists and matches, so both go up, always - and the
+          # .build.json with them, so the page itself says which commit built the package.
+          assets="$file $file.sha256 $file.build.json"
           # v8.9.374: the notes are written once, before either path, so a re-run against an existing release carries
           # the same warnings as a first publish. They used to be written only inside the create branch, so a re-run
           # produced a release page with no unsigned warning and no reinstall line - the two lines that must be there.

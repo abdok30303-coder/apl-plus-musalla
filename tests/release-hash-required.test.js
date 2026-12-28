@@ -53,7 +53,7 @@ assert.strictEqual(ok.ok, true, "both present and matching passes: " + ok.out);
 assert.ok(/CHECK_OK/.test(ok.out), "the check ran to the end");
 
 /* 3. the upload carries both, always */
-assert.ok(/assets="\$file \$file\.sha256"/.test(yml), "the release always uploads the package and its hash");
+assert.ok(/assets="\$file \$file\.sha256 \$file\.build\.json"/.test(yml), "the release always uploads the package, its hash and its build.json");
 assert.ok(!/if \[ -f "\$file\.sha256" \]; then assets=/.test(yml), "the conditional upload is gone");
 
 /* 4. an unsigned package is still a warning, not a failure */
