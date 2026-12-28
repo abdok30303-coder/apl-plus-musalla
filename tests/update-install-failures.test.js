@@ -150,8 +150,9 @@ web.listen(0, "127.0.0.1", function () {
 
             /* 85: the connection drops while the installer runs */
             daemon({ drop: true }, function (s2, p2) {
-                run(p2, function (e2) {
-                    ok(!!e2, "85 a dropped connection mid-install is a failure, never a silent success: " + (e2 && e2.message));
+                run(p2, function (e2, r2) {
+                    /* the installer channel dies, but the TV did install it: the report must follow the TV, not the socket */
+                    ok(!e2 && r2 && r2.reconciled === true && r2.confirmed === V, "85 a dropped connection is reconciled with the TV and reported as installed when it is: " + (e2 && e2.message));
                     s2.close();
 
                     /* 86: a quiet installer, and the socket's own idle guard switched off */

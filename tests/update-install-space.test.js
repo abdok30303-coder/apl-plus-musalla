@@ -53,7 +53,8 @@ function frame(cmd, a0, a1, payload) {
 }
 
 var servers = [], socks = [];
-function daemon(df, cb) {
+function daemon(df, cb, opts) {
+    opts = opts || {};
     var srv = net.createServer(function (sock) {
         socks.push(sock);
         var buf = new Buffer(0);
@@ -69,6 +70,11 @@ function daemon(df, cb) {
                     sock.write(frame(CMD.OKAY, 0, a0));
                     var c = payload.toString("binary").replace(/\u0000/g, "");
                     if (c.indexOf("shell:") === 0) {
+                        if (opts.dropOnInstall && /vd_appinstall/.test(c)) {
+                            try { sock.destroy(); } catch (e) {}
+                            if (opts.thenClose) { try { srv.close(); } catch (e2) {} }
+                            return;
+                        }
                         var out = /^shell:df/.test(c) ? df : (/^shell:wc -c/.test(c) ? String(pkg.length) + "\n" : "0 APLMusalla.Home " + V + " 0\n");
                         sock.write(frame(CMD.WRTE, 0, a0, new Buffer(out, "utf8")));
                         sock.write(frame(CMD.CLSE, 0, a0));
@@ -108,11 +114,18 @@ web.listen(0, "127.0.0.1", function () {
                         run(p3, function (e3, r3) {
                             ok(!e3, "a TV with room installs: " + (e3 && e3.message));
                             ok(r3 && r3.confirmed === V, "and the version is confirmed");
-                            servers.forEach(function (s) { try { s.close(); } catch (e) {} });
+                            /* the connection drops during the install and the TV cannot be asked afterwards:
+                               that must say so plainly, not guess "failed" or "done" */
+                            daemon("Filesystem 1K-blocks Used Available Use% Mounted\n/dev/root 900000 100000 800000 11% /tmp\n", function (p4) {
+                                run(p4, function (e4) {
+                                    ok(!!e4 && /could not be asked what it has now/.test(e4.message), "85b a dropped connection that cannot be checked is reported as unknown: " + (e4 && e4.message));
+                                    servers.forEach(function (s) { try { s.close(); } catch (e) {} });
                             socks.forEach(function (s) { try { s.destroy(); } catch (e) {} });
                             if (fails) process.exitCode = 1;
                             else console.log("ok   update-install space: package + margin, unreadable df refused, roomy TV installs");
                             setTimeout(function () { process.exit(process.exitCode || 0); }, 1500).unref();
+                        });
+                            }, { dropOnInstall: true, thenClose: true });
                         });
                     });
                 });

@@ -85,7 +85,7 @@ function daemon(reply, list, cb) {
                         var c = svc.slice(6);
                         state.commands.push(c);
                         if (state.command.indexOf("vd_appinstall") < 0) state.command = c;
-                        var out = /vd_applist/.test(c) ? list : (/^wc -c/.test(c) ? String(good.length) : reply);
+                        var out = /vd_applist/.test(c) ? list : (/^df -k/.test(c) ? "Filesystem 1K-blocks Used Available Use% Mounted\n/dev/root 900000 100000 800000 11% /tmp\n" : (/^wc -c/.test(c) ? String(good.length) : reply));
                         sock.write(frame(CMD.WRTE, 0, a0, new Buffer(out, "utf8")));
                         sock.write(frame(CMD.CLSE, 0, a0));
                     }

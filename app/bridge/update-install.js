@@ -308,6 +308,34 @@ function install(opts, cb) {
         cb(err || null, result);
     }
 
+    /* The connection dropped while the TV was installing: the TV may well have finished. Ask it what it
+       has now and report that, rather than telling him "failed" while a new version is running. */
+    function reconcile(man, text, cause) {
+        status("reconcile");
+        var c2 = new SDB.Client(opts.sdbHost || "127.0.0.1", opts.sdbPort || 26101);
+        if (opts.trace) c2.trace = opts.trace;
+        c2.connect(function (eR) {
+            if (eR) {
+                try { c2.close(); } catch (e) {}
+                return end(new Error("the connection dropped during the install and the TV could not be asked what it has now (" + eR.message + "), so treat this as not installed"));
+            }
+            c2.exec("0 vd_applist", function (eL, list) {
+                try { c2.close(); } catch (e) {}
+                var L = String(list || ""), lines = L.split(/\r?\n/), line = "", i;
+                for (i = 0; i < lines.length; i++) {
+                    if (lines[i].indexOf(opts.appId) >= 0 || (man.packageId && lines[i].indexOf(man.packageId) >= 0)) { line = lines[i]; break; }
+                }
+                var vm = line ? /(\d+\.\d+\.\d+(?:\.\d+)?)/.exec(line) : null;
+                if (vm && vm[1] === (opts.version || man.version)) {
+                    log("the connection dropped during the install, but the TV lists " + vm[1] + ": it did install");
+                    return end(null, { version: vm[1], remote: remote, reply: text, confirmed: vm[1], reconciled: true });
+                }
+                if (vm) return end(new Error("the connection dropped during the install and the TV lists " + vm[1] + ", not " + (opts.version || man.version) + ": the update did not land"));
+                end(new Error("the connection dropped during the install and the TV does not list " + opts.appId + " with a readable version, so treat this as not installed"));
+            }, 30000);
+        });
+    }
+
     if (!/^[0-9a-f]{64}$/.test(want)) return end(new Error("no SHA-256 for the package, so nothing was installed"));
     if (!opts.appId) return end(new Error("no application id to install"));
 
@@ -378,7 +406,8 @@ function install(opts, cb) {
                             client.exec("0 vd_appinstall " + opts.appId + " " + remote, function (e5, out) {
                                 var text = String(out || "");
                                 log("vd_appinstall reply: " + text.replace(/\s+/g, " ").slice(0, 200));
-                                if (e5) return end(new Error("install: " + e5.message));
+                                /* the installer's channel died: it may have finished anyway, so ask the TV */
+                                if (e5) return reconcile(man, text, e5);
                                 var m = FAILED.exec(text);
                                 if (m) {
                                     var code = String(m[1] || "").replace(/\s+/g, "");
