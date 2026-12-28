@@ -4000,6 +4000,8 @@ window.APL_LANG_FR = {
     "• Prayer times handed to the background player: {w} ago": "• Horaires de prière transmis au lecteur d'arrière-plan : il y a {w}",
     "⚠ The prayer times could not be handed to the background player: {w}": "⚠ Les horaires de prière n'ont pas pu être transmis au lecteur d'arrière-plan : {w}",
     "The bridge is not answering. It last answered at {t}.": "Le pont ne répond pas. Dernière réponse : {t}.",
+    "The last check failed at {t}.": "La dernière vérification a échoué à {t}.",
+    "The check stopped after {n} seconds.": "La vérification s'est arrêtée après {n} secondes.",
     "no answer recorded yet": "aucune réponse enregistrée pour l'instant",
     "Until it answers, the prayer alert opens the launcher to play the adhan.": "Tant qu'il ne répond pas, l'alerte de prière ouvre le lanceur pour jouer l'adhan.",
     "• Alert engine: running (pid {p})": "• Moteur d'alerte : en marche (pid {p})",

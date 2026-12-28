@@ -121,13 +121,29 @@ assert.ok(/routeStoredOk === false/.test(tree), "and the readiness screen says s
     assert.strictEqual(w.daemonScheduleFresh(), false, "a stamp in the future is not a fresh schedule");
     store["apl.daemonScheduleAt"] = String(Date.now() - 60000);
     assert.strictEqual(w.daemonScheduleFresh(), true, "a minute-old stamp is fresh");
+    /* v8.9.374 (section D): the push covers thirty days, so a day and a half is not stale - the old 36-hour rule
+       discredited the app's own push and flipped the route to the system alarm */
     store["apl.daemonScheduleAt"] = String(Date.now() - 40 * 3600000);
-    assert.strictEqual(w.daemonScheduleFresh(), false, "a 40-hour-old stamp is not");
+    assert.strictEqual(w.daemonScheduleFresh(), true, "a day and a half is still inside the thirty days the push covers");
+    store["apl.daemonScheduleAt"] = String(Date.now() - 31 * 24 * 3600000);
+    assert.strictEqual(w.daemonScheduleFresh(), false, "past the window the push covers, it is not fresh");
     w.localStorage.setItem = function () { throw new Error("QuotaExceededError"); };
     w.storeRoute(true);
     var last = diags[diags.length - 1];
     assert.strictEqual(last.routeStoredOk, false, "a refused write is reported as not stored: " + JSON.stringify(last));
     assert.strictEqual(last.routeStored, true, "the intent is still recorded separately");
 })();
+
+
+/* 10. v8.9.374 (section D): a failed route check is "unknown", never "alarm". The old catch returned "alarm", which
+   recorded a failure to find out as a definite answer - the same mistake as the bridge overwrite. */
+assert.ok(/routeError: "the check did not finish"/.test(alert), "routeCheck records a failed check as unknown");
+assert.ok(!/\}, function \(\) \{ return "alarm"; \}\);/.test(alert), "the fallback that called a failure the alarm route is gone");
+
+/* 11. v8.9.374 (section D): the freshness window matches the data the push hands over (thirty days), not how often the
+   launcher is opened. A day and a half is not stale. */
+assert.ok(/SCHED_DAYS = 30/.test(alert), "the window is stated in days");
+assert.ok(/SCHED_FRESH_MS = \(SCHED_DAYS - 1\) \* 24 \* 3600000/.test(alert), "and it is a day short of the thirty the push covers");
+assert.ok(!/SCHED_FRESH_MS = 36 \* 3600000/.test(alert), "the 36-hour rule is gone");
 
 console.log("route-not-stale: ok");

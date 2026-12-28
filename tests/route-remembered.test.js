@@ -96,11 +96,12 @@ async function main() {
                         available: function () { fresh.calls++; return Promise.resolve(false); } });
     fresh.refresh();
     assert.strictEqual(fresh.calls, 1, "the route is measured at every start: " + fresh.calls);
-    var stale = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 25 * 3600000 }) },
+    var stale = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 25 * 3600000 }),
+                              "apl.daemonScheduleAt": String(Date.now() - 31 * 24 * 3600000) },
                         available: function () { stale.calls++; return Promise.resolve(false); } });
     stale.refresh();
     await new Promise(function (r) { setTimeout(r, 20); });
-    assert.strictEqual(stale.calls, 1, "a day-old answer is checked once, quietly");
+    assert.strictEqual(stale.calls, 1, "a schedule past its window is measured again");
 
     /* 6. the source: v8.9.374 - the alarm sync measures the route too. Trusting the remembered answer here is what
        registered system alarms for a day and a half on a TV whose bridge had died. */

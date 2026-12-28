@@ -3053,6 +3053,8 @@ window.APL_LANG_AR_EXTRA = {
     "• Prayer times handed to the background player: {w} ago": "• مواعيد الصلاة اتسلّمت للمشغّل في الخلفية: من {w}",
     "⚠ The prayer times could not be handed to the background player: {w}": "⚠ مواعيد الصلاة ماتسلّمتش للمشغّل في الخلفية: من {w}",
     "The bridge is not answering. It last answered at {t}.": "الجسر مش بيستجيب. آخر مرة استجاب: {t}.",
+    "The last check failed at {t}.": "آخر فحص فشل الساعة {t}.",
+    "The check stopped after {n} seconds.": "الفحص وقف بعد {n} ثانية.",
     "no answer recorded yet": "مفيش رد متسجل لسه",
     "Until it answers, the prayer alert opens the launcher to play the adhan.": "لحد ما يستجيب، تنبيه الصلاة هيفتح اللانشر علشان يشغّل الأذان.",
     "starting (the port is not open yet)": "بيبدأ — البورت لسه مفتحش",
@@ -7097,6 +7099,8 @@ window.APL_LANG_FR = {
     "• Prayer times handed to the background player: {w} ago": "• Horaires de prière transmis au lecteur d'arrière-plan : il y a {w}",
     "⚠ The prayer times could not be handed to the background player: {w}": "⚠ Les horaires de prière n'ont pas pu être transmis au lecteur d'arrière-plan : {w}",
     "The bridge is not answering. It last answered at {t}.": "Le pont ne répond pas. Dernière réponse : {t}.",
+    "The last check failed at {t}.": "La dernière vérification a échoué à {t}.",
+    "The check stopped after {n} seconds.": "La vérification s'est arrêtée après {n} secondes.",
     "no answer recorded yet": "aucune réponse enregistrée pour l'instant",
     "Until it answers, the prayer alert opens the launcher to play the adhan.": "Tant qu'il ne répond pas, l'alerte de prière ouvre le lanceur pour jouer l'adhan.",
     "• Alert engine: running (pid {p})": "• Moteur d'alerte : en marche (pid {p})",
@@ -14549,12 +14553,24 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function repairAudio() { return command("repair"); }
 
     /* Alert readiness: what the prayer/task alerts need, as plain yes/no lines. Read-only: starts no audio. */
-    function readiness() {
+    var READINESS_TOTAL_MS = 45000;
+    var READY_FAIL_KEY = "apl.bgReadinessFail";
+    function markReadinessFail(why) { try { global.localStorage.setItem(READY_FAIL_KEY, JSON.stringify({ at: Date.now(), why: String(why || "the bridge did not answer").slice(0, 140) })); } catch (e) {} }
+    function lastReadinessFail() { try { return JSON.parse(global.localStorage.getItem(READY_FAIL_KEY) || "null"); } catch (e) { return null; } }
+    function clearReadinessFail() { try { global.localStorage.removeItem(READY_FAIL_KEY); } catch (e) {} }
+    /* v8.9.374 (review): the check could still look hung - eight to ten probes, each with its own ceiling, and the lines
+       joined only at the end. So: one total cap for the whole check, lines handed over as each probe returns (onLine),
+       and the failure remembered as well as the success, so the next open says what happened without probing again. */
+    function readiness(onLine) {
         if (preview()) return Promise.resolve("Preview: nothing to check here");
         var lines = [], out = {};
-        function row(k, v) { out[k] = v; lines.push(k + ": " + (v === true ? "OK" : v === false ? "NO" : v)); }
-        /* v8.9.374: every probe is bounded. None of these had a timeout, so a bridge that stopped answering left the
-           screen waiting for ever - the owner pressed the check and it never came back. */
+        function emit() {
+            if (typeof onLine !== "function") return;
+            try { onLine(lines.join("\n")); } catch (e) {}
+        }
+        function row(k, v) { out[k] = v; lines.push(k + ": " + (v === true ? "OK" : v === false ? "NO" : v)); emit(); }
+        /* every probe is bounded. None of these had a timeout, so a bridge that stopped answering left the screen
+           waiting for ever - the owner pressed the check and it never came back. */
         function chk(label, cmd, ms) {
             return bounded(execCheck(cmd), ms || 8000, label).then(function (ok) { row(label, ok); return ok; },
                                                                     function () { row(label, false); return false; });
@@ -14564,21 +14580,24 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             lines.push(APL.t("The bridge is not answering. It last answered at {t}.", {
                 t: last ? new Date(last).toTimeString().slice(0, 8) : APL.t("no answer recorded yet")
             }));
+            var f = lastReadinessFail();
+            if (f && f.at) lines.push(APL.t("The last check failed at {t}.", { t: new Date(f.at).toTimeString().slice(0, 8) }));
             lines.push(APL.t("Until it answers, the prayer alert opens the launcher to play the adhan."));
+            emit();
             return lines.join("\n");
         }
-        return bounded(available(true), 15000, "Vetro").then(function (up) {
+        var chain = bounded(available(true), 15000, "Vetro").then(function (up) {
             row("Vetro reachable (port 8099) + GStreamer", up);
-            if (!up) { lines.push("Why: " + (state.why || "unknown")); return null; }
+            if (!up) { lines.push("Why: " + (state.why || "unknown")); emit(); return null; }
             return bounded(install(), 20000, "install").then(function () { row("Daemon installed", true); }, function (e) {
-                row("Daemon installed", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200));
+                row("Daemon installed", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200)); emit();
             }).then(function () {
-                /* v8.9.374: the check repairs before it reports. A bridge that is not answering is killed and started
-                   again once, so pressing the check is also how the daemon route comes back without a TV restart. */
+                /* the check repairs before it reports. A bridge that is not answering is killed and started again
+                   once, so pressing the check is also how the daemon route comes back without a TV restart. */
                 return bounded(revive(), 40000, "revive").then(function (r) {
                     row("Bridge answers", !!(r && r.ok));
-                    if (r && r.why) lines.push("Why: " + String(r.why).slice(0, 200));
-                }, function (e) { row("Bridge answers", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200)); });
+                    if (r && r.why) { lines.push("Why: " + String(r.why).slice(0, 200)); emit(); }
+                }, function (e) { row("Bridge answers", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200)); emit(); });
             }).then(function () {
                 return chk("Pulse socket found", "find /run /var/run /tmp -type s -path '*/pulse*/native' -print -quit 2>/dev/null | grep -q .");
             }).then(function () { return chk("pactl available", "command -v pactl >/dev/null 2>&1"); })
@@ -14589,13 +14608,25 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
               });
         }).then(function () {
             lines.push("");
-            if (out["Bridge answers"] !== true) return sentence();
+            if (out["Bridge answers"] !== true) { markReadinessFail(state.why || "the bridge did not answer"); return sentence(); }
+            clearReadinessFail();
             lines.push(out["Pulse socket found"] === true && out["pactl available"] === true
                 ? "Next: press \"Play a Test Alert\" with YouTube or an HDMI input in front, and listen."
                 : "The test alert is not likely to be heard until the NO lines above are fixed.");
+            emit();
             return lines.join("\n");
         }, function () {
             /* even a failure before the first row ends with the same sentence, never with nothing */
+            markReadinessFail(state.why || "the check stopped early");
+            return sentence();
+        });
+        /* the total cap: whatever is still running, the screen gets an answer and what has been measured so far */
+        return bounded(chain, READINESS_TOTAL_MS, "the whole check").then(function (text) {
+            return text;
+        }, function () {
+            markReadinessFail("the check ran past " + Math.round(READINESS_TOTAL_MS / 1000) + " s");
+            lines.push("");
+            lines.push(APL.t("The check stopped after {n} seconds.", { n: String(Math.round(READINESS_TOTAL_MS / 1000)) }));
             return sentence();
         });
     }
@@ -18182,7 +18213,12 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        pulled to the front. No root, or a schedule the daemon never received: the v8.9.121 system alarm starts the
        launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
        written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
-    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 60000;
+    /* v8.9.374 (review): the window has to match the data, not how often he opens the launcher. The push hands the
+       daemon a rolling THIRTY DAYS, so calling that same schedule stale after 36 hours discredited the app's own push:
+       a TV left alone for a day and a half judged a perfectly valid month stale, flipped the route to the system alarm,
+       and the system alarm is the thing that opens the launcher. Twenty-nine days leaves a day of margin to re-push
+       before the daemon's window runs out. */
+    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_DAYS = 30, SCHED_FRESH_MS = (SCHED_DAYS - 1) * 24 * 3600000, ROUTE_MS = 60000;
     /* v8.9.187: the answer is REMEMBERED, not worked out again at every question. Every question used to be a Vetro
        round trip; at a prayer time one slow or refused answer made the launcher believe there was no root, register
        system alarms instead of the daemon's own play, and the TV then opened the launcher on the screen to play the
@@ -18335,7 +18371,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return daemonRoute(true).then(function (rooted) {
             diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
             return rooted ? "daemon" : "alarm";
-        }, function () { return "alarm"; });
+        }, function () {
+            /* v8.9.374 (review): "there is no root" and "I could not find out" are different answers. A failed check
+               used to be recorded as the alarm route, which is the same mistake as the bridge overwrite: a failure to
+               find out written down as a definite answer. */
+            diag({ route: "unknown", routeAt: Date.now(), routeError: "the check did not finish" });
+            return "unknown";
+        });
     }
     /* v8.9.122: what this TV can do with the alarm path, so a silent failure is never silent again. */
     function alarmState() {

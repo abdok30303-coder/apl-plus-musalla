@@ -89,8 +89,8 @@ w.ctx.alarmSync().then(function (n) {
         assert.strictEqual(w2.added.length, 1, "root without a schedule: the alarm is registered");
         assert.strictEqual(w2.ctx.alarmState().route, "alarm", "state: the alarm route is named");
 
-        /* 3. a schedule the daemon got more than a day and a half ago is not trusted either */
-        var w3 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 40 * 3600000 });
+        /* 3. a schedule past the window the push actually covers is not trusted (v8.9.374: 30 days, not 36 hours) */
+        var w3 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 31 * 24 * 3600000 });
         return w3.ctx.alarmSync().then(function (n3) {
             assert.strictEqual(n3, 1, "stale schedule: the alarm path is used");
 

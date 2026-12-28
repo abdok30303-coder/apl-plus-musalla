@@ -781,7 +781,12 @@
        pulled to the front. No root, or a schedule the daemon never received: the v8.9.121 system alarm starts the
        launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
        written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
-    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 60000;
+    /* v8.9.374 (review): the window has to match the data, not how often he opens the launcher. The push hands the
+       daemon a rolling THIRTY DAYS, so calling that same schedule stale after 36 hours discredited the app's own push:
+       a TV left alone for a day and a half judged a perfectly valid month stale, flipped the route to the system alarm,
+       and the system alarm is the thing that opens the launcher. Twenty-nine days leaves a day of margin to re-push
+       before the daemon's window runs out. */
+    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_DAYS = 30, SCHED_FRESH_MS = (SCHED_DAYS - 1) * 24 * 3600000, ROUTE_MS = 60000;
     /* v8.9.187: the answer is REMEMBERED, not worked out again at every question. Every question used to be a Vetro
        round trip; at a prayer time one slow or refused answer made the launcher believe there was no root, register
        system alarms instead of the daemon's own play, and the TV then opened the launcher on the screen to play the
@@ -934,7 +939,13 @@
         return daemonRoute(true).then(function (rooted) {
             diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
             return rooted ? "daemon" : "alarm";
-        }, function () { return "alarm"; });
+        }, function () {
+            /* v8.9.374 (review): "there is no root" and "I could not find out" are different answers. A failed check
+               used to be recorded as the alarm route, which is the same mistake as the bridge overwrite: a failure to
+               find out written down as a definite answer. */
+            diag({ route: "unknown", routeAt: Date.now(), routeError: "the check did not finish" });
+            return "unknown";
+        });
     }
     /* v8.9.122: what this TV can do with the alarm path, so a silent failure is never silent again. */
     function alarmState() {

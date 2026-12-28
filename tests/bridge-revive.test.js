@@ -66,13 +66,16 @@ run("bridge").then(function () {
     assert.ok(/guard-status\|bridge-restart\|/.test(daemon), "and it is in the usage line");
 
     /* 5. the readiness check ends with a sentence, whichever way it goes */
-    var rd = eng.slice(eng.indexOf("function readiness() {"), eng.indexOf("// Read-only decoder availability snapshot"));
+    var rd = eng.slice(eng.indexOf("function readiness(onLine) {"), eng.indexOf("// Read-only decoder availability snapshot"));
     assert.ok(/function sentence\(\)/.test(rd), "the check builds the sentence once");
     assert.ok(/The bridge is not answering\. It last answered at \{t\}\./.test(rd), "the sentence names the bridge and the time");
-    assert.ok(/if \(out\["Bridge answers"\] !== true\) return sentence\(\);/.test(rd), "a silent bridge ends the check with it");
+    assert.ok(/if \(out\["Bridge answers"\] !== true\) \{ markReadinessFail\([^)]*\); return sentence\(\); \}/.test(rd), "a silent bridge ends the check with it, and the failure is kept");
     assert.ok(/\}, function \(\) \{\n            \/\* even a failure before the first row ends with the same sentence/.test(rd),
         "a failure before the first row ends with it too");
     assert.ok(/return bounded\(revive\(\), 40000, "revive"\)/.test(rd), "the check repairs the bridge before it reports");
+    assert.ok(/return bounded\(chain, READINESS_TOTAL_MS, "the whole check"\)/.test(rd), "and the whole check has one total cap");
+    assert.ok(/if \(typeof onLine !== "function"\) return;/.test(rd), "lines are handed over as each probe returns");
+    assert.ok(/markReadinessFail\(/.test(rd), "the failure is remembered, not only the success");
     var timeouts = (rd.match(/bounded\(/g) || []).length;
     assert.ok(timeouts >= 5, "every probe in the check is bounded: " + timeouts);
 

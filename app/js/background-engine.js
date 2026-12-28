@@ -663,12 +663,24 @@
     function repairAudio() { return command("repair"); }
 
     /* Alert readiness: what the prayer/task alerts need, as plain yes/no lines. Read-only: starts no audio. */
-    function readiness() {
+    var READINESS_TOTAL_MS = 45000;
+    var READY_FAIL_KEY = "apl.bgReadinessFail";
+    function markReadinessFail(why) { try { global.localStorage.setItem(READY_FAIL_KEY, JSON.stringify({ at: Date.now(), why: String(why || "the bridge did not answer").slice(0, 140) })); } catch (e) {} }
+    function lastReadinessFail() { try { return JSON.parse(global.localStorage.getItem(READY_FAIL_KEY) || "null"); } catch (e) { return null; } }
+    function clearReadinessFail() { try { global.localStorage.removeItem(READY_FAIL_KEY); } catch (e) {} }
+    /* v8.9.374 (review): the check could still look hung - eight to ten probes, each with its own ceiling, and the lines
+       joined only at the end. So: one total cap for the whole check, lines handed over as each probe returns (onLine),
+       and the failure remembered as well as the success, so the next open says what happened without probing again. */
+    function readiness(onLine) {
         if (preview()) return Promise.resolve("Preview: nothing to check here");
         var lines = [], out = {};
-        function row(k, v) { out[k] = v; lines.push(k + ": " + (v === true ? "OK" : v === false ? "NO" : v)); }
-        /* v8.9.374: every probe is bounded. None of these had a timeout, so a bridge that stopped answering left the
-           screen waiting for ever - the owner pressed the check and it never came back. */
+        function emit() {
+            if (typeof onLine !== "function") return;
+            try { onLine(lines.join("\n")); } catch (e) {}
+        }
+        function row(k, v) { out[k] = v; lines.push(k + ": " + (v === true ? "OK" : v === false ? "NO" : v)); emit(); }
+        /* every probe is bounded. None of these had a timeout, so a bridge that stopped answering left the screen
+           waiting for ever - the owner pressed the check and it never came back. */
         function chk(label, cmd, ms) {
             return bounded(execCheck(cmd), ms || 8000, label).then(function (ok) { row(label, ok); return ok; },
                                                                     function () { row(label, false); return false; });
@@ -678,21 +690,24 @@
             lines.push(APL.t("The bridge is not answering. It last answered at {t}.", {
                 t: last ? new Date(last).toTimeString().slice(0, 8) : APL.t("no answer recorded yet")
             }));
+            var f = lastReadinessFail();
+            if (f && f.at) lines.push(APL.t("The last check failed at {t}.", { t: new Date(f.at).toTimeString().slice(0, 8) }));
             lines.push(APL.t("Until it answers, the prayer alert opens the launcher to play the adhan."));
+            emit();
             return lines.join("\n");
         }
-        return bounded(available(true), 15000, "Vetro").then(function (up) {
+        var chain = bounded(available(true), 15000, "Vetro").then(function (up) {
             row("Vetro reachable (port 8099) + GStreamer", up);
-            if (!up) { lines.push("Why: " + (state.why || "unknown")); return null; }
+            if (!up) { lines.push("Why: " + (state.why || "unknown")); emit(); return null; }
             return bounded(install(), 20000, "install").then(function () { row("Daemon installed", true); }, function (e) {
-                row("Daemon installed", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200));
+                row("Daemon installed", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200)); emit();
             }).then(function () {
-                /* v8.9.374: the check repairs before it reports. A bridge that is not answering is killed and started
-                   again once, so pressing the check is also how the daemon route comes back without a TV restart. */
+                /* the check repairs before it reports. A bridge that is not answering is killed and started again
+                   once, so pressing the check is also how the daemon route comes back without a TV restart. */
                 return bounded(revive(), 40000, "revive").then(function (r) {
                     row("Bridge answers", !!(r && r.ok));
-                    if (r && r.why) lines.push("Why: " + String(r.why).slice(0, 200));
-                }, function (e) { row("Bridge answers", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200)); });
+                    if (r && r.why) { lines.push("Why: " + String(r.why).slice(0, 200)); emit(); }
+                }, function (e) { row("Bridge answers", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200)); emit(); });
             }).then(function () {
                 return chk("Pulse socket found", "find /run /var/run /tmp -type s -path '*/pulse*/native' -print -quit 2>/dev/null | grep -q .");
             }).then(function () { return chk("pactl available", "command -v pactl >/dev/null 2>&1"); })
@@ -703,13 +718,25 @@
               });
         }).then(function () {
             lines.push("");
-            if (out["Bridge answers"] !== true) return sentence();
+            if (out["Bridge answers"] !== true) { markReadinessFail(state.why || "the bridge did not answer"); return sentence(); }
+            clearReadinessFail();
             lines.push(out["Pulse socket found"] === true && out["pactl available"] === true
                 ? "Next: press \"Play a Test Alert\" with YouTube or an HDMI input in front, and listen."
                 : "The test alert is not likely to be heard until the NO lines above are fixed.");
+            emit();
             return lines.join("\n");
         }, function () {
             /* even a failure before the first row ends with the same sentence, never with nothing */
+            markReadinessFail(state.why || "the check stopped early");
+            return sentence();
+        });
+        /* the total cap: whatever is still running, the screen gets an answer and what has been measured so far */
+        return bounded(chain, READINESS_TOTAL_MS, "the whole check").then(function (text) {
+            return text;
+        }, function () {
+            markReadinessFail("the check ran past " + Math.round(READINESS_TOTAL_MS / 1000) + " s");
+            lines.push("");
+            lines.push(APL.t("The check stopped after {n} seconds.", { n: String(Math.round(READINESS_TOTAL_MS / 1000)) }));
             return sentence();
         });
     }

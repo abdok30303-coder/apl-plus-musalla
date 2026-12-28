@@ -1856,6 +1856,8 @@ window.APL_LANG_AR_EXTRA = {
     "• Prayer times handed to the background player: {w} ago": "• مواعيد الصلاة اتسلّمت للمشغّل في الخلفية: من {w}",
     "⚠ The prayer times could not be handed to the background player: {w}": "⚠ مواعيد الصلاة ماتسلّمتش للمشغّل في الخلفية: من {w}",
     "The bridge is not answering. It last answered at {t}.": "الجسر مش بيستجيب. آخر مرة استجاب: {t}.",
+    "The last check failed at {t}.": "آخر فحص فشل الساعة {t}.",
+    "The check stopped after {n} seconds.": "الفحص وقف بعد {n} ثانية.",
     "no answer recorded yet": "مفيش رد متسجل لسه",
     "Until it answers, the prayer alert opens the launcher to play the adhan.": "لحد ما يستجيب، تنبيه الصلاة هيفتح اللانشر علشان يشغّل الأذان.",
     "starting (the port is not open yet)": "بيبدأ — البورت لسه مفتحش",
