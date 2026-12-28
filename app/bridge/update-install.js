@@ -158,8 +158,17 @@ function zipNames(buf) {
    WHAT "signed" MEANS HERE, and what it does not: a Tizen XML signature is NOT verified in this file.
    Doing that properly means canonicalising the package and checking RSA-SHA256 over its references -
    that is the TV's job at install time, and it is the check that actually refuses a substituted
-   package. This only refuses the obvious: no author-signature.xml at all, or one that is empty or
-   carries no SignatureValue. It is a pre-filter, never the guarantee. */
+   package.
+
+   THE STATE OF THE RELEASES, 28 Dec 2026: nothing in the release path signs the .wgt, so a package
+   with NO author-signature.xml is today's normal state and must install - it does, with a log line
+   saying it went in unsigned so the transition is visible. A file that is PRESENT but a stub (no
+   SignatureValue) is refused: that is someone pretending.
+
+   WHEN THE RELEASE PATH STARTS SIGNING (option (a), one project author certificate in CI), TIGHTEN
+   THIS: the moment signed releases exist, a package with no signature is not normal any more and
+   should be refused here too. The hook is sigState below - change the "absent" branch from accept to
+   refuse, and the guard starts doing real work with no other change. */
 function readManifest(file, cb) {
     fs.readFile(file, function (e, buf) {
         if (e) return cb(e);
@@ -174,13 +183,14 @@ function readManifest(file, cb) {
                 var mVer = /<widget[^>]*\bversion="([^"]+)"/.exec(t);
                 if (!version) version = mVer ? mVer[1] : "";
                 if (!/^\d+(\.\d+){1,3}$/.test(version)) return cb(new Error("the package does not say which version it is"));
-                var out = { version: version, appId: mApp ? mApp[1] : "", packageId: mPkg ? mPkg[1] : "", signed: false };
+                var out = { version: version, appId: mApp ? mApp[1] : "", packageId: mPkg ? mPkg[1] : "", signed: false, sigState: "absent" };
                 var names = [];
                 try { names = zipNames(buf); } catch (eS) { return cb(null, out); }
                 if (names.indexOf("author-signature.xml") < 0) return cb(null, out);
                 readZipEntry(buf, "author-signature.xml", function (eSig, sig) {
                     var st = eSig ? "" : sig.toString("utf8");
                     out.signed = /<SignatureValue>/.test(st) && st.length > 200;
+                    out.sigState = out.signed ? "ok" : "stub";
                     cb(null, out);
                 });
             });
@@ -322,8 +332,12 @@ function install(opts, cb) {
                 if (opts.appId && man.appId !== opts.appId) return end(new Error("the package is " + man.appId + ", not " + opts.appId + ", so nothing was installed"));
                 if (opts.version && man.version !== opts.version) return end(new Error("the package says version " + man.version + " but the release is " + opts.version + ", so nothing was installed"));
                 if (opts.installed && !newer(man.version, opts.installed)) return end(new Error("the package is version " + man.version + " and the installed one is " + opts.installed + ": not newer, so nothing was installed (a correctly signed older package is what a downgrade looks like)"));
-                if (!man.signed) return end(new Error("the package carries no signature, so it cannot be the signed release; nothing was installed"));
-                status("push");
+                /* a present-but-empty signature file is someone pretending; a package with no signature
+                   at all is what the release path still produces today, so it installs and says so */
+                if (man.sigState === "stub") return end(new Error("the package carries an empty author-signature.xml, which is not a signature; nothing was installed"));
+                if (man.sigState === "absent") log("this release is unsigned: installing it as published (the TV's certificate check still applies)");
+                status("space");
+                var needKb = Math.ceil((man.size || 0) / 1024) + 5120;   /* the package plus a 5 MB margin */
                 client = new SDB.Client(opts.sdbHost || "127.0.0.1", opts.sdbPort || 26101);
                 if (opts.trace) client.trace = opts.trace;
                 client.connect(function (e3) {
@@ -335,6 +349,16 @@ function install(opts, cb) {
                         if (e3.code === "TIMEOUT") return end(new Error("the TV's developer port did not answer: check Developer Mode and its Host PC IP. " + e3.message));
                         return end(new Error("sdb: " + e3.message));
                     }
+                    client.exec("df -k /tmp 2>/dev/null || df -k / 2>/dev/null", function (eF, dfOut) {
+                        /* the last row of df, column 4 is Available in KB */
+                        var rows = String(dfOut || "").replace(/\s+$/, "").split("\n");
+                        var cols = rows.length ? rows[rows.length - 1].trim().split(/\s+/) : [];
+                        var freeKb = parseInt(cols[3], 10);
+                        if (freeKb) {
+                            if (freeKb < needKb) {
+                                return end(new Error("the TV has " + freeKb + " KB free where the package goes and the update needs " + needKb + " KB, so nothing was pushed"));
+                            }
+                        }
                     client.push(file, remote, function (e4) {
                         if (e4) return end(new Error("push: " + e4.message));
                         status("size");
@@ -375,13 +399,18 @@ function install(opts, cb) {
                                     if (vm[1] !== (opts.version || man.version)) {
                                         return end(new Error("the TV lists " + vm[1] + " after the install, not " + (opts.version || man.version) + ": treat this as not installed"));
                                     }
-                                    end(null, { version: opts.version || man.version, remote: remote, reply: text, confirmed: vm[1] });
+                                    /* the copy on the TV goes too: 28 MB per attempt left behind is the
+                                       next failure, on a set that is short of space */
+                                    client.exec("rm -f " + remote, function () {
+                                        end(null, { version: opts.version || man.version, remote: remote, reply: text, confirmed: vm[1] });
+                                    }, 30000);
                                 });
                             }, 600000);   /* an install is allowed ten minutes of silence */
                         });
                     });
                 });
             });
+        });
         });
     }, 0, opts);
 }

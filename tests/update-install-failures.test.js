@@ -84,7 +84,10 @@ function daemon(behaviour, cb) {
                     sock.write(frame(CMD.OKAY, 0, a0));
                     if (svc.indexOf("shell:") !== 0) continue;
                     var c = svc.slice(6);
-                    if (/^wc -c/.test(c)) {
+                    if (/^df -k/.test(c)) {
+                        sock.write(frame(CMD.WRTE, 0, a0, new Buffer(behaviour.df || "Filesystem 1K-blocks Used Available Use% Mounted\n/dev/root 1000000 100 900000 1% /tmp\n", "utf8")));
+                        sock.write(frame(CMD.CLSE, 0, a0));
+                    } else if (/^wc -c/.test(c)) {
                         sock.write(frame(CMD.WRTE, 0, a0, new Buffer(String(behaviour.size != null ? behaviour.size : good.length) + "\n")));
                         sock.write(frame(CMD.CLSE, 0, a0));
                     } else if (/vd_appinstall/.test(c)) {
@@ -138,6 +141,13 @@ web.listen(0, "127.0.0.1", function () {
             ok(seen1.filter(function (c) { return /vd_appinstall/.test(c); }).length === 0, "83 and the installer is never asked");
             s1.close();
 
+            /* 84b: not enough room on the TV for the package */
+            daemon({ df: "Filesystem 1K-blocks Used Available Use% Mounted\n/dev/root 40000 39000 1000 98% /tmp\n" }, function (s1b, p1b, seen1b) {
+                run(p1b, function (e1b) {
+                    ok(!!e1b && /free where the package goes/.test(e1b.message), "a TV without room is refused with the numbers: " + (e1b && e1b.message));
+                    ok(seen1b.filter(function (c) { return /vd_appinstall/.test(c); }).length === 0, "and nothing is installed on a full TV");
+                    s1b.close();
+
             /* 85: the connection drops while the installer runs */
             daemon({ drop: true }, function (s2, p2) {
                 run(p2, function (e2) {
@@ -165,6 +175,8 @@ web.listen(0, "127.0.0.1", function () {
                                        end anyway - every assertion above is already done */
                                     setTimeout(function () { process.exit(process.exitCode || 0); }, 2000).unref();
                                 }, 150);
+            });
+            });
                             });
                         });
                     });

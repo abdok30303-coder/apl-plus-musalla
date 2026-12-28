@@ -119,7 +119,8 @@ web.listen(0, "127.0.0.1", function () {
             ok(r && r.confirmed === "9.9.9", "and the TV's own list confirms it");
             ok(state.pushed.length === good.length && state.pushed[good.length - 1] === good[good.length - 1], "the pushed package is the whole file, byte for byte (" + state.pushed.length + ")");
             ok(state.command === "0 vd_appinstall APLMusalla.Home /tmp/apl-self-9.9.9.wgt", "the TV is asked to install it: " + state.command);
-            ok(steps.join(",") === "download,check,manifest,push,size,install,verify", "every step is reported in order: " + steps.join(","));
+            ok(state.commands.some(function (c) { return /^rm -f \/tmp\/apl-self-9\.9\.9\.wgt$/.test(c); }), "the package is removed from the TV afterwards, so 28 MB is not left behind: " + state.commands.join(" | "));
+            ok(steps.join(",") === "download,check,manifest,space,size,install,verify", "every step is reported in order: " + steps.join(","));
             srv.close();
 
             /* 2. a package that does not match its hash */

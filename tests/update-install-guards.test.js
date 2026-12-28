@@ -60,7 +60,7 @@ function run(pkgBuf, extra, cb) {
 
 /* 1. present but empty is not signed */
 run(make({ sig: "empty" }), null, function (e1) {
-    ok(!!e1 && /no signature/.test(e1.message), "an empty author-signature.xml is refused: " + (e1 && e1.message));
+    ok(!!e1 && /not a signature/.test(e1.message), "an empty author-signature.xml is refused: " + (e1 && e1.message));
 
     /* 2. no application id in the package */
     run(make({ noAppId: true }), null, function (e2) {
@@ -75,8 +75,13 @@ run(make({ sig: "empty" }), null, function (e1) {
             var m = /var MAX_BYTES = (\d+) \* 1024 \* 1024/.exec(src);
             ok(!!m && parseInt(m[1], 10) >= 100, "the ceiling is well above a 28-30 MB release: " + (m && m[1]) + " MB");
 
-            if (fails) process.exit(1);
-            console.log("ok   update-install guards: empty signature refused, missing app id refused, download ceiling enforced");
+            /* 4. a package with NO signature file at all is today's normal release and must go on */
+            run(make({ sig: "none" }), null, function (e4) {
+                ok(!e4 || !/signature/i.test(e4.message), "an unsigned release is not refused for being unsigned: " + (e4 && e4.message));
+
+                if (fails) process.exit(1);
+                console.log("ok   update-install guards: empty signature refused, no signature accepted, missing app id refused, download ceiling enforced");
+            });
         });
     });
 });
