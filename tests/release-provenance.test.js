@@ -115,4 +115,28 @@ assert.ok(/version\.json inside the package says 9\.9\.8/.test(insideWrong.out),
 
 /* 3. the notes carry the provenance */
 assert.ok(/Built from commit %s\. Package sha256: %s\./.test(yml), "the release notes carry the commit and the package hash");
+
+/* 4. v8.9.374: a stray compiled Python file must never reach the package again. 8.9.372 carries
+      background/__pycache__/ez-page-receiver.cpython-310.pyc because a build ran while that folder was in the tree. */
+assert.ok(/EXCLUDE_DIRS = \{"__pycache__"\}/.test(build), "build-wgt.py excludes __pycache__");
+assert.ok(/"\.pyc"/.test(build), "and .pyc");
+var tool = fs.readFileSync(path.join(root, "tools", "check-package-tree.py"), "utf8");
+assert.ok(/EXCLUDE_DIRS = \{"__pycache__"\}/.test(tool), "the tree check ignores it on the tree side");
+(function () {
+    var dir = fs.mkdtempSync(path.join(os.tmpdir(), "prov-pyc-"));
+    var app = path.join(dir, "app");
+    fs.mkdirSync(path.join(app, "background", "__pycache__"), { recursive: true });
+    fs.writeFileSync(path.join(app, "version.json"), JSON.stringify({ version: "9.9.9" }));
+    fs.writeFileSync(path.join(app, "background", "__pycache__", "x.cpython-310.pyc"), "compiled");
+    var clean = path.join(dir, "clean.wgt"), dirty = path.join(dir, "dirty.wgt");
+    cp.execSync("cd " + app + " && zip -q -X " + clean + " version.json");
+    cp.execSync("cd " + app + " && zip -q -X " + dirty + " version.json background/__pycache__/x.cpython-310.pyc");
+    var cmd = "python3 " + path.join(root, "tools", "check-package-tree.py") + " ";
+    var okClean = true, okDirty = true;
+    try { cp.execSync(cmd + clean + " " + app, { stdio: "pipe" }); } catch (e) { okClean = false; }
+    try { cp.execSync(cmd + dirty + " " + app, { stdio: "pipe" }); } catch (e) { okDirty = false; }
+    assert.strictEqual(okClean, true, "a package without the stray file passes");
+    assert.strictEqual(okDirty, false, "a package carrying a .pyc the tree does not ship fails the gate");
+})();
+
 console.log("release-provenance: ok");

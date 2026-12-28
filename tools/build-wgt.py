@@ -54,12 +54,18 @@ def _deflate(raw, name):
 # helper of the native source hand-off (v8.9.133: nothing in js/system.js runs it any more, the input request is the
 # original launcher's again), and apl-diag.sh (a dev tool too: ux-extras.js rootDiag() has a built-in fallback).
 EXCLUDE_NAMES = {"TV-TEST.md", "apl-diag.sh", "APLSourceHandoff.dll", "APLSourceHandoff.runtimeconfig.json"}
-EXCLUDE_EXT = {".cs", ".csproj"}
+EXCLUDE_EXT = {".cs", ".csproj", ".pyc", ".pyo"}
 EXCLUDE_PREFIX = ("js/_p_",)   # local scratch files, never tracked
+# v8.9.374: a compiled Python file that nothing shipped was in the package for a while - 8.9.372 carries
+# background/__pycache__/ez-page-receiver.cpython-310.pyc - because a build ran while that folder was in the tree.
+# A .pyc is never part of the app, and it made the package differ from the tree it claims to be.
+EXCLUDE_DIRS = {"__pycache__"}
 
 
 def _skip(rel):
     base = os.path.basename(rel)
+    if any(part in EXCLUDE_DIRS for part in rel.split("/")[:-1]):
+        return True
     return (rel in EXCLUDE_NAMES or os.path.splitext(base)[1].lower() in EXCLUDE_EXT
             or any(rel.startswith(pf) for pf in EXCLUDE_PREFIX))
 

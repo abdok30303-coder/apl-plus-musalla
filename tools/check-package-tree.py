@@ -18,11 +18,14 @@ import zipfile
 
 # The same exclusions tools/build-wgt.py applies: dev-only files that live in the repo and are never shipped.
 EXCLUDE_NAMES = {"TV-TEST.md", "apl-diag.sh", "APLSourceHandoff.dll", "APLSourceHandoff.runtimeconfig.json"}
-EXCLUDE_EXT = {".cs", ".csproj"}
+EXCLUDE_EXT = {".cs", ".csproj", ".pyc", ".pyo"}
 EXCLUDE_PREFIX = ("js/_p_",)
+EXCLUDE_DIRS = {"__pycache__"}
 
 
 def skipped(rel):
+    if any(part in EXCLUDE_DIRS for part in rel.split("/")[:-1]):
+        return True
     return (rel in EXCLUDE_NAMES or os.path.splitext(rel)[1].lower() in EXCLUDE_EXT
             or any(rel.startswith(pf) for pf in EXCLUDE_PREFIX))
 
