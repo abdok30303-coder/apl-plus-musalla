@@ -38,6 +38,28 @@ jobs:
               [ "$want" = "$got" ] || { echo "::error::$f does not match its .sha256"; exit 1; }
             fi
           done
+      - name: Is this package signed? (a warning, never a failure)
+        id: signed
+        run: |
+          ver="${TAG#v}"
+          file="releases/salah-launcher-v${ver}.wgt"
+          signed=no
+          # A signed package carries author-signature.xml and signature1.xml; the plain zip build does not.
+          # This is a WARNING on purpose: an unsigned release still installs through Apps2Samsung, and a
+          # failed run here would block a publish ordered at midnight. Rung 2 falls through to TV-Store.
+          if [ -f "$file" ] && python3 -c 'import sys,zipfile; n=zipfile.ZipFile(sys.argv[1]).namelist(); sys.exit(0 if ("author-signature.xml" in n and "signature1.xml" in n) else 1)' "$file"; then
+            signed=yes
+          fi
+          echo "signed=$signed" >> "$GITHUB_OUTPUT"
+          if [ "$signed" = "no" ]; then
+            {
+              echo "### This release is unsigned"
+              echo
+              echo "In-launcher self-update will fall back to TV-Store until this package is signed with the certificate the TV holds."
+              echo "Sign it with Apps2Samsung (TV toolbox, \"Sign a package...\") and commit the signed file plus its .sha256 into releases/."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Create or update the release
         run: |
           ver="${TAG#v}"
@@ -61,7 +83,7 @@ jobs:
             gh release edit "$TAG" --latest
           else
             gh release create "$TAG" $assets --target "$GITHUB_SHA" --title "Salah Launcher v${ver}" --latest \
-              --notes "Install the .wgt with Apps2Samsung (custom .wgt). Own package IDs (APLMusalla*): it installs next to APL Launcher and does not replace it. If you have 8.7.17 installed, uninstall it first. MIT licensed, see LICENSE. Tested by the maintainer on a real Samsung TV."
+              --notes "Install the .wgt with Apps2Samsung (custom .wgt). Own package IDs (APLMusalla*): it installs next to APL Launcher and does not replace it. If you have 8.7.17 installed, uninstall it first. MIT licensed, see LICENSE. Tested by the maintainer on a real Samsung TV.$( [ "${{ steps.signed.outputs.signed }}" = "no" ] && printf '\n\nThis release is unsigned: the in-launcher self-update falls back to TV-Store until it is signed with the certificate the TV holds.' )"
           fi
       - name: Retire superseded files (older builds used APL Launcher's ids or the old name)
         run: |
