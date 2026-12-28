@@ -14,7 +14,7 @@ var yml = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "re
 
 /* 1 + 2. run the real loop from the workflow, in a temp tree */
 var a = yml.indexOf('          ver="${TAG#v}"');
-var b = yml.indexOf("      - name: Is this package signed?");
+var b = yml.indexOf("      - name: Was this package built from the commit being published?");
 assert.ok(a > 0 && b > a, "the pre-publish block is where the test expects it");
 var block = yml.slice(a, b);
 assert.ok(/\[ -f "\$f\.sha256" \] \|\| \{ echo "::error::\$f has no \.sha256 beside it/.test(block),
