@@ -115,7 +115,13 @@ Client.prototype._onFrame = function (command, arg0, arg1, payload, finish) {
     var ch;
     if (command === CMD.CNXN) {
         this.firstFrame = "CNXN";
-        if (!this.connected) { this.connected = true; finish(null); }
+        if (!this.connected) {
+            this.connected = true;
+            /* the 15 s guard is for a dead handshake only: vd_appinstall on a 28 MB package says nothing for
+               minutes, and killing the socket there would report a failure the TV may well have finished */
+            try { this.sock.setTimeout(0); } catch (eT) {}
+            finish(null);
+        }
         return;
     }
     if (command === CMD.AUTH) {
@@ -176,14 +182,27 @@ Client.prototype.close = function () {
 };
 
 /* shell: run one command, collect its output, cb(err, output) */
-Client.prototype.exec = function (command, cb) {
-    var self = this, out = [];
+Client.prototype.exec = function (command, cb, timeoutMs) {
+    var self = this, out = [], done = false, timer = null;
+    function finish(err, text) {
+        if (done) return; done = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        cb(err, text);
+    }
     var ch = this.open("shell:" + command + "\u0000", {
         onData: function (d) { out.push(d); },
-        onClose: function (err) { cb(err, Buffer.concat(out).toString("utf8")); }
+        onClose: function (err) { finish(err, Buffer.concat(out).toString("utf8")); }
     }, function (err) {
-        if (err) { delete self.channels[ch.localId]; cb(err); }
+        if (err) { delete self.channels[ch.localId]; finish(err); }
     });
+    /* the command's own budget, not the socket's: a quiet install is not a dead connection */
+    timer = setTimeout(function () {
+        var e = new Error("the command did not answer within " + Math.round((timeoutMs || 120000) / 1000) + " s");
+        e.code = "TIMEOUT";
+        try { self.end(ch); } catch (e2) {}
+        finish(e);
+    }, timeoutMs || 120000);
+    if (timer.unref) timer.unref();
 };
 
 /* sync: push a local file to a path on the TV, cb(err) */

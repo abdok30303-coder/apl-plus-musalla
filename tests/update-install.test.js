@@ -49,7 +49,9 @@ function pkg(version, appId, packageId) {
     return zip({
         "version.json": JSON.stringify({ version: version }),
         "config.xml": '<?xml version="1.0"?>\n<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"\n        id="http://x/" version="' + version + '">\n    <tizen:application id="' + appId + '" package="' + packageId + '" required_version="6.5"/>\n</widget>\n',
-        "index.html": "<html></html>"
+        "index.html": "<html></html>",
+        "author-signature.xml": "<Signature/>",
+        "signature1.xml": "<Signature/>"
     });
 }
 
@@ -83,7 +85,7 @@ function daemon(reply, list, cb) {
                         var c = svc.slice(6);
                         state.commands.push(c);
                         if (state.command.indexOf("vd_appinstall") < 0) state.command = c;
-                        var out = /vd_applist/.test(c) ? list : reply;
+                        var out = /vd_applist/.test(c) ? list : (/^wc -c/.test(c) ? String(good.length) : reply);
                         sock.write(frame(CMD.WRTE, 0, a0, new Buffer(out, "utf8")));
                         sock.write(frame(CMD.CLSE, 0, a0));
                     }
@@ -117,7 +119,7 @@ web.listen(0, "127.0.0.1", function () {
             ok(r && r.confirmed === "9.9.9", "and the TV's own list confirms it");
             ok(state.pushed.length === good.length && state.pushed[good.length - 1] === good[good.length - 1], "the pushed package is the whole file, byte for byte (" + state.pushed.length + ")");
             ok(state.command === "0 vd_appinstall APLMusalla.Home /tmp/apl-self-9.9.9.wgt", "the TV is asked to install it: " + state.command);
-            ok(steps.join(",") === "download,check,manifest,push,install,verify", "every step is reported in order: " + steps.join(","));
+            ok(steps.join(",") === "download,check,manifest,push,size,install,verify", "every step is reported in order: " + steps.join(","));
             srv.close();
 
             /* 2. a package that does not match its hash */

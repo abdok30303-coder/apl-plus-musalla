@@ -6,7 +6,7 @@ name: Android APK
 #
 # Two secrets are needed once, in Settings > Secrets and variables > Actions:
 #   APK_KEYSTORE_B64  - the signing key, base64:  base64 -w0 keystore.jks
-#   APK_KEYSTORE_PASS - its password (the build script's default is used when this is empty)
+#   APK_KEYSTORE_PASS - its password, required: the build fails without it (no written fallback)
 # The key must be the SAME one the phone already has: Android refuses an update signed with a
 # different key. Losing it means uninstalling the app before the next install.
 on:
@@ -48,8 +48,12 @@ jobs:
             echo "::error::secret APK_KEYSTORE_B64 is missing - an APK without the phone's key would not install over the one already there"
             exit 1
           fi
+          if [ -z "$KEYSTORE_PASS" ]; then
+            echo "::error::secret APK_KEYSTORE_PASS is missing - refusing to build with a password written in the repository"
+            exit 1
+          fi
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
-          echo "KSPASS=${KEYSTORE_PASS:-ezcam123}" >> "$GITHUB_ENV"
+          echo "KSPASS=$KEYSTORE_PASS" >> "$GITHUB_ENV"
 
       - name: Build the APK
         run: |

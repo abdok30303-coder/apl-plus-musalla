@@ -100,6 +100,23 @@ function readZipEntry(buf, name, cb) {
     return cb(new Error("no " + name + " in the package"));
 }
 
+/* the entry names in a .wgt, for the signature check */
+function zipNames(buf) {
+    var eocd = -1, i;
+    for (i = buf.length - 22; i >= 0 && i > buf.length - 66000; i--) {
+        if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("not a zip");
+    var count = buf.readUInt16LE(eocd + 10), p = buf.readUInt32LE(eocd + 16), out = [];
+    for (var k = 0; k < count; k++) {
+        if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error("bad central directory");
+        var nlen = buf.readUInt16LE(p + 28), elen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32);
+        out.push(buf.slice(p + 46, p + 46 + nlen).toString("utf8"));
+        p += 46 + nlen + elen + clen;
+    }
+    return out;
+}
+
 /* version.json when the package carries one, else the widget manifest's own version; plus the app and
    package ids, so a package for another app can never be installed over this one. */
 function readManifest(file, cb) {
@@ -116,7 +133,14 @@ function readManifest(file, cb) {
                 var mVer = /<widget[^>]*\bversion="([^"]+)"/.exec(t);
                 if (!version) version = mVer ? mVer[1] : "";
                 if (!/^\d+(\.\d+){1,3}$/.test(version)) return cb(new Error("the package does not say which version it is"));
-                cb(null, { version: version, appId: mApp ? mApp[1] : "", packageId: mPkg ? mPkg[1] : "" });
+                /* a Tizen package carries two signature files; without them it cannot be the project-signed
+                   release, so there is no point pushing it at the TV to be told the same thing */
+                var signed = false;
+                try {
+                    var names = zipNames(buf), i;
+                    for (i = 0; i < names.length; i++) { if (names[i] === "author-signature.xml") { signed = true; break; } }
+                } catch (eS) {}
+                cb(null, { version: version, appId: mApp ? mApp[1] : "", packageId: mPkg ? mPkg[1] : "", signed: signed });
             });
         });
     });
@@ -158,6 +182,7 @@ function install(opts, cb) {
             if (opts.appId && man.appId && man.appId !== opts.appId) return cb(new Error("the package is " + man.appId + ", not " + opts.appId + ", so nothing was installed"));
             if (opts.version && man.version !== opts.version) return cb(new Error("the package says version " + man.version + " but the release is " + opts.version + ", so nothing was installed"));
             if (opts.installed && !newer(man.version, opts.installed)) return cb(new Error("the package is version " + man.version + " and the installed one is " + opts.installed + ": not newer, so nothing was installed (a correctly signed older package is what a downgrade looks like)"));
+            if (!man.signed) return cb(new Error("the package carries no signature, so it cannot be the signed release; nothing was installed"));
             status("push");
             var client = new SDB.Client(opts.sdbHost || "127.0.0.1", opts.sdbPort || 26101);
             if (opts.trace) client.trace = opts.trace;
@@ -165,7 +190,14 @@ function install(opts, cb) {
                 if (e3) return cb(new Error("sdb: " + e3.message));
                 client.push(file, remote, function (e4) {
                     if (e4) { client.close(); return cb(new Error("push: " + e4.message)); }
-                    status("install");
+                    status("size");
+                    var local = 0;
+                    try { local = fs.statSync(file).size; } catch (eSZ) {}
+                    client.exec("wc -c < " + remote + " 2>/dev/null || ls -l " + remote, function (eS, sizeOut) {
+                        var mSZ = /(\d+)/.exec(String(sizeOut || ""));
+                        if (eS || !mSZ) return cb(new Error("could not read the package size on the TV (" + (eS ? eS.message : String(sizeOut || "").slice(0, 60)) + "), so the install was not started"));
+                        if (local && parseInt(mSZ[1], 10) !== local) return cb(new Error("the TV holds " + mSZ[1] + " bytes of the package, not " + local + ": the push was short, so the install was not started"));
+                        status("install");
                     client.exec("0 vd_appinstall " + opts.appId + " " + remote, function (e5, out) {
                         function shut() { try { client.close(); } catch (eC) {} try { fs.unlinkSync(file); } catch (eC2) {} }
                         try { fs.unlinkSync(file); } catch (e6) {}
@@ -197,6 +229,7 @@ function install(opts, cb) {
                             }
                             cb(null, { version: opts.version || man.version, remote: remote, reply: text, confirmed: vm ? vm[1] : "" });
                         });
+                    }, 600000);   /* an install is allowed ten minutes of silence */
                     });
                 });
             });
