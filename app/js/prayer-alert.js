@@ -605,7 +605,7 @@
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     function alarmSync() {
         if (alertsOff()) { clearAlarms(); diag({ route: "off" }); return Promise.resolve(0); }
-        return daemonRoute().then(function (rooted) {
+        return daemonRoute(true).then(function (rooted) {
             if (rooted) {
                 /* the daemon already holds the times: drop any alarm left from a root-less period and register none,
                    so the TV never opens the launcher at the prayer time */
@@ -714,7 +714,7 @@
        slow at the prayer time. A probe runs while the launcher is open and quiet - 45 s after a start, when the user
        comes back to it, and at most once a day - so a root that really went away is still noticed. The time of the
        last real check is stored with it and shown in Settings > Alert Readiness Check. */
-    var ROUTE_KEY = "apl.daemonRoute", ROUTE_TTL_MS = 24 * 3600000;
+    var ROUTE_KEY = "apl.daemonRoute", ROUTE_TTL_MS = 6 * 3600000;
     var routeCache = { at: 0, root: false };
     function daemonScheduleFresh() {
         var t = 0;
@@ -736,30 +736,56 @@
         try { diag({ routeStored: !!root, routeStoredAt: routeCache.at }); } catch (e2) {}
     }
     /* A remembered answer, used as it is. `probe` asks for a fresh one: Settings, and the quiet background refresh.
-       A Vetro that does not answer is not a "no root": the last good answer stands until a later check. */
+       A Vetro that does not answer is not a "no root": the last good answer stands until a later check.
+       v8.9.374: the order is now evidence taken here and now - is the bridge answering, then does the daemon hold
+       fresh times (re-push when it does not) - and only then "alarm". Two silent failures used to decide it instead:
+       a bridge object that had not loaded yet at the instant of a start overwrote a good answer with "no daemon", and a
+       schedule stamp that had gone stale flipped the route to the system alarm without anyone being told. */
+    var routeProbeAt = 0;
     function daemonRoute(probe) {
         var st = storedRoute();
         if (!probe && st && Date.now() - st.at < ROUTE_TTL_MS) {
             routeCache = { at: st.at, root: st.root };
             return Promise.resolve(st.root);
         }
-        if (!APL.bgAudio || !APL.bgAudio.available) { storeRoute(false); return Promise.resolve(false); }
         if (!probe && routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
+        if (!APL.bgAudio || !APL.bgAudio.available) {
+            /* the object is not loaded yet: that says nothing about the daemon, so the remembered answer stands */
+            if (st) { routeCache = { at: st.at, root: st.root }; return Promise.resolve(st.root); }
+            return Promise.resolve(false);
+        }
+        if (probe && routeProbeAt && Date.now() - routeProbeAt < 30000) return Promise.resolve(routeCache.root);
+        routeProbeAt = Date.now();
         var p;
-        try { p = Promise.resolve(APL.bgAudio.available()); } catch (e) { p = Promise.resolve(false); }
+        try { p = Promise.resolve(APL.bgAudio.available(true)); } catch (e) { p = Promise.resolve(false); }
         return p.then(function (ok) {
-            storeRoute(!!ok && daemonScheduleFresh());
-            return routeCache.root;
+            if (!ok && APL.bgAudio.revive) {
+                /* the bridge may be dead rather than absent: one revive, then ask again */
+                return Promise.resolve(APL.bgAudio.revive()).then(function (r) {
+                    return (r && r.ok) ? APL.bgAudio.available(true) : false;
+                }, function () { return false; });
+            }
+            return ok;
+        }).then(function (ok) {
+            if (!ok) { storeRoute(false); return false; }
+            if (daemonScheduleFresh()) { storeRoute(true); return true; }
+            /* reachable but holding no fresh times: push them again and keep the daemon route when the push works */
+            if (!APL.prayer || !APL.prayer.pushSchedule) { storeRoute(false); return false; }
+            return Promise.resolve(APL.prayer.pushSchedule(true)).then(function (pushed) {
+                var fresh = pushed === true || daemonScheduleFresh();
+                storeRoute(fresh);
+                return fresh;
+            }, function () { storeRoute(false); return false; });
         }, function () {
             if (st) { routeCache = { at: st.at, root: st.root }; return st.root; }
             storeRoute(false);
             return false;
         });
     }
-    /* The quiet re-check: only while the launcher is open, and only when the remembered answer is a day old. */
+    /* The quiet re-check. v8.9.374: at every start, not only when the remembered answer is a day old - the thing it
+       remembers (whether the daemon holds the times) can change under it, and a day of being wrong is what opened the
+       launcher at every prayer. The probe is bounded now, so a dead bridge cannot hold this up. */
     function refreshRouteWhenQuiet() {
-        var st = storedRoute();
-        if (st && Date.now() - st.at < ROUTE_TTL_MS) return;
         try { daemonRoute(true); } catch (e) {}
     }
     try { if (global.setTimeout) global.setTimeout(function () { try { refreshRouteWhenQuiet(); } catch (e) {} }, 45000); } catch (e00) {}

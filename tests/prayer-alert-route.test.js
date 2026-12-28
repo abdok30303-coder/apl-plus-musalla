@@ -94,11 +94,13 @@ w.ctx.alarmSync().then(function (n) {
         return w3.ctx.alarmSync().then(function (n3) {
             assert.strictEqual(n3, 1, "stale schedule: the alarm path is used");
 
-            /* 4. no root at all (the owner's TV): exactly the v8.9.121 behaviour */
+            /* 4. no root at all (the owner's TV): exactly the v8.9.121 behaviour. v8.9.374: with no bridge object at
+               all there is nothing to measure, so the route is named "unknown" rather than claiming the alarm route
+               was measured - the alarm is still registered, which is what matters here. */
             var w4 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }] });
             return w4.ctx.alarmSync().then(function (n4) {
                 assert.strictEqual(n4, 1, "no root: one alarm");
-                assert.strictEqual(w4.ctx.alarmState().route, "alarm", "no root: the alarm route is named");
+                assert.strictEqual(w4.ctx.alarmState().route, "unknown", "no bridge to ask: the route is not measured");
 
                 /* 5. one Vetro round trip a minute, not one per retry-ladder step */
                 var w5 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 60000 });

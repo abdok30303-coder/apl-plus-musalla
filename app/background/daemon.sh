@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.33"   # v8.9.369: rules live in the remap loop alone
+DAEMON_VER="4.34"   # v8.9.369: rules live in the remap loop alone
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -308,6 +308,9 @@ REMAPPID="$DATADIR/remap-watcher.pid"
 GUARDPID="$DATADIR/guard.pid"
 GUARDLOCK="$RUNDIR/guard.lock"
 GUARDBEAT="$DATADIR/guard.beat"
+# v8.9.374: written by js/adhan-screen.js just before it exits at the end of an alarm adhan, so the guard does not
+# start the launcher again and put it back in front.
+EXITMARK="/tmp/apl-launcher-exit"
 GUARDSTATE="$DATADIR/guard-events.log"
 GUARDOFF="$DATADIR/guard.disabled"
 GUARDUNITDIR="${APL_GUARD_UNITDIR:-/opt/usr/home/owner/.config/systemd/user}"
@@ -2067,6 +2070,17 @@ launcher_front_write() {
 }
 
 # v8.9.356: one start per two minutes, written when the start is ATTEMPTED (a failed start counts too).
+# v8.9.374: the launcher exits on purpose at the end of an alarm adhan when this firmware has no hide()
+# (js/adhan-screen.js hideOrExit writes $EXITMARK just before exit()). Relaunching it then is what put the launcher
+# back in front with a second startup sound, so the guard holds while that marker is fresh and lets it expire after 5 min.
+launcher_exit_intended() {
+    xe=$(cat "$EXITMARK" 2>/dev/null)
+    case "$xe" in ''|*[!0-9]*) return 1 ;; esac
+    xn=$(date +%s 2>/dev/null)
+    case "$xn" in ''|*[!0-9]*) return 1 ;; esac
+    [ $((xn - xe)) -lt 300 ]
+}
+
 launch_cooled() {
     lt=$(cat "$DATADIR/launcher.tryat" 2>/dev/null)
     case "$lt" in ''|*[!0-9]*) lt=0 ;; esac
@@ -2108,6 +2122,12 @@ fg_verdict() {
 guard_launcher_check() {
     if app_ui_alive; then
         guard_mark_ok launcher "launcher-recovered"
+        return 0
+    fi
+    # v8.9.374: an exit the launcher chose (the end of an alarm adhan on a firmware without hide()) is not a death to
+    # repair. Starting it again here is what made one adhan produce three startup sounds.
+    if launcher_exit_intended; then
+        guard_mark_bad launcher "launcher-held why=intentional-exit"
         return 0
     fi
     # #guard-launcher-begin
@@ -2292,6 +2312,31 @@ APLUNIT
     chown 5001:5001 "$GUARDWATCH" "$GUARDUNIT" 2>/dev/null || true
     chown -R 5001:5001 "$ud" 2>/dev/null || true
     return 0
+}
+
+# v8.9.374: a bridge that is ALIVE but not answering was never restarted by anything. The guard's own restart
+# (guard_check, bridge-restart below) only fires when the process is missing, so a hung bridge lived on for ever and
+# every prayer fell back to the system alarm, which opens the launcher to play the adhan. This is the command the
+# launcher calls (js/background-engine.js revive()) when the bridge does not answer a bounded question.
+do_bridge_restart() {
+    if app_proc_alive "APLMusalla.Bridge"; then
+        guard_event "bridge-killed why=not-answering"
+        ( oom_child /usr/bin/app_launcher -k APLMusalla.Bridge ) >/dev/null 2>&1 || true
+        sleep 1
+    fi
+    ( oom_child /usr/bin/app_launcher -s APLMusalla.Bridge ) >/dev/null 2>&1 || true
+    i=0
+    while [ $i -lt 10 ]; do
+        if app_proc_alive "APLMusalla.Bridge"; then
+            guard_event "bridge-restarted why=asked-by-launcher"
+            echo "BRIDGE_RESTARTED"
+            return 0
+        fi
+        sleep 1
+        i=$((i + 1))
+    done
+    echo "BRIDGE_NOT_STARTED"
+    return 1
 }
 
 do_guard_status() {
@@ -2724,6 +2769,7 @@ case "$1" in
     remap-ensure)  start_remap_watcher; echo "REMAP_OK" ;;
     remap-stop)    rm -f "$REMAPPID"; echo "REMAP_STOPPED" ;;
     guard-status)    do_guard_status ;;
+    bridge-restart)  do_bridge_restart ;;
     airplay-keepoff-on)   do_airplay_on ;;
     airplay-keepoff-off)  do_airplay_off ;;
     airplay-status)       do_airplay_status ;;
@@ -2739,7 +2785,7 @@ case "$1" in
     _alert_worker)   run_alert_worker "$2" "$3" "$4" ;;
     _alert_later)    run_alert_later "$2" "$3" "$4" "$5" ;;
     *)
-        echo "USAGE start|stop|pause|resume|ensure|hdmi-recover|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log|guard-status|guard-enable|guard-uninstall|guard-arm|guard-check|airplay-keepoff-on|airplay-keepoff-off|airplay-status|airplay-restore"
+        echo "USAGE start|stop|pause|resume|ensure|hdmi-recover|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log|guard-status|bridge-restart|guard-enable|guard-uninstall|guard-arm|guard-check|airplay-keepoff-on|airplay-keepoff-off|airplay-status|airplay-restore"
         ;;
 esac
 exit 0

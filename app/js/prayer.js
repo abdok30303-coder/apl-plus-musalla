@@ -300,7 +300,22 @@
     }
     function alertKeyFor(key) { return (key === "maghrib" && ramadanMonthNow() && cannonOn()) ? "maghrib_ramadan" : key; }
     var retryAt = 0, retryStep = 0;
-    function backOff() { retryStep = Math.min(retryStep + 1, 5); retryAt = Date.now() + Math.min(15000 * Math.pow(2, retryStep - 1), 300000); }
+    /* v8.9.374: a failing push is a fact the owner can be shown, not a silence. The wait between tries is capped at a
+       minute so a launcher left open keeps trying, and the reason and the time are kept for the readiness screen. */
+    var PUSH_ERR_KEY = "apl.schedPushErr", PUSH_OK_KEY = "apl.schedPushOk";
+    function pushFail(why) {
+        try { global.localStorage.setItem(PUSH_ERR_KEY, JSON.stringify({ at: Date.now(), why: String(why || "").slice(0, 160) })); } catch (e) {}
+    }
+    function pushOk() {
+        try {
+            global.localStorage.setItem(PUSH_OK_KEY, String(Date.now()));
+            /* v8.9.124: the daemon really holds these times now, so prayer-alert.js may take the daemon route and
+               stop registering system alarms (no launcher opening at the prayer time). */
+            global.localStorage.setItem("apl.daemonScheduleAt", String(Date.now()));
+            global.localStorage.removeItem(PUSH_ERR_KEY);
+        } catch (e) {}
+    }
+    function backOff() { retryStep = Math.min(retryStep + 1, 5); retryAt = Date.now() + Math.min(15000 * Math.pow(2, retryStep - 1), 60000); }
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { retryAt = 0; } });
     function syncToVetro(force) {
         if (!APL.bgAudio || !APL.bgAudio.syncPrayerSchedule || syncingVetro) return;
@@ -340,12 +355,26 @@
         var vol = parseFloat(sys.pref("prayerAlertVolume"));
         if (!(vol >= 0.1 && vol <= 1.5)) vol = 0.92;
         var sig = [locSig(), (APL.islamic && APL.islamic.stateSig ? APL.islamic.stateSig() : ""), adjSig(), entries.length, entries[0] ? entries[0].id : "", on ? 1 : 0, pauseRad ? 1 : 0, vol, cannonOn() ? 1 : 0].join("|");
-        if (!force && sig === syncedSig && entries.length > 0) return;
+        if (!force && sig === syncedSig && entries.length > 0) return Promise.resolve(true);
 
-        if (!force && Date.now() < retryAt) return;          // Vetro was not ready: wait before asking again
+        if (!force && Date.now() < retryAt) return Promise.resolve(false);   // Vetro was not ready: wait before asking again
         syncingVetro = true;
-        APL.bgAudio.available().then(function (ok) {
-            if (!ok) { syncingVetro = false; backOff(); return; }
+        /* v8.9.374: the push returns a promise now, so the route decision can wait for it instead of guessing from a
+           stale stamp, and every failure is written down where the readiness screen can show it. It used to fail in
+           silence: available() answered from a five-minute cache, the push was never made, and nothing said so. */
+        return APL.bgAudio.available(true).then(function (ok) {
+            if (ok) return true;
+            /* a bridge that is not answering is why the times never arrive: bring it back once, then ask again */
+            return (APL.bgAudio.revive ? APL.bgAudio.revive() : Promise.resolve({ ok: false })).then(function (r) {
+                return (r && r.ok) ? APL.bgAudio.available(true) : false;
+            });
+        }).then(function (ok) {
+            if (!ok) {
+                syncingVetro = false;
+                pushFail("the background player is not answering");
+                backOff();
+                return false;
+            }
             return APL.bgAudio.syncPrayerSchedule(entries, {
                 prayerAlerts: on,
                 pauseRadio: pauseRad,
@@ -354,13 +383,19 @@
                 syncedSig = sig;
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
-                /* v8.9.124: the daemon really holds these times now, so prayer-alert.js may take the daemon route and
-                   stop registering system alarms (no launcher opening at the prayer time). */
-                try { global.localStorage.setItem("apl.daemonScheduleAt", String(Date.now())); } catch (e) {}
+                pushOk();
+                return true;
+            }, function (e) {
+                syncingVetro = false;
+                pushFail("the push was refused: " + String((e && e.message) || e));
+                backOff();
+                return false;
             });
-        }).catch(function () {
+        }, function (e) {
             syncingVetro = false;
+            pushFail(String((e && e.message) || e));
             backOff();
+            return false;
         });
     }
 
@@ -990,6 +1025,13 @@
         _extrasTick: extrasTick,    /* v8.9.120: the two Home Screen status lines (the sunnah-fast one has a switch), tested on its own */
         _at: at,
         upcoming: upcoming,   /* v8.9.126: the next N days of times for the alarm path, offline included */
+        pushSchedule: syncToVetro,   /* v8.9.374: the route decision re-pushes a stale schedule instead of flipping to the alarm */
+        pushState: function () {
+            var e = null, ok = 0;
+            try { e = JSON.parse(global.localStorage.getItem(PUSH_ERR_KEY) || "null"); } catch (e0) { e = null; }
+            try { ok = Number(global.localStorage.getItem(PUSH_OK_KEY) || 0) || 0; } catch (e1) { ok = 0; }
+            return { okAt: ok, error: e };
+        },
         atTime: at,       /* v8.9.108: a wall time in the chosen city's zone, as an absolute Date */
         /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
            else the local calculation (approx: true). null when the day cannot be worked out. */

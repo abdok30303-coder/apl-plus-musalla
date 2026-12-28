@@ -1,11 +1,13 @@
 /* node tests/route-remembered.test.js - v8.9.187
    The alert route is remembered, not re-discovered at every question.
    What this test holds:
-     1. A stored answer younger than a day is used with NO call to Vetro - the prayer-time path cannot be slow.
+     1. A stored answer younger than six hours is used with NO call to Vetro - the prayer-time path cannot be slow.
      2. The first run (nothing stored) asks once and stores the answer with its time.
      3. A Vetro that does not answer does not turn a known root into "no root": the last good answer stands.
-     4. A real "no daemon" answer is stored as no root, so the no-root path still opens the launcher as before.
-     5. The quiet refresh only probes when the stored answer is a day old, and Settings measures now.
+     4. v8.9.374: a bridge object that has not loaded yet is not evidence either - it must not overwrite a good answer
+        with "no root". Only an answer that actually came back "no" is stored as no root.
+     5. v8.9.374: the quiet refresh probes at every start, not only when the stored answer is a day old; Settings
+        measures now.
 */
 "use strict";
 var assert = require("assert"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -70,30 +72,41 @@ async function main() {
     assert.strictEqual(r3, true, "a refused answer is not 'no root': " + r3);
     assert.strictEqual(JSON.parse(w3.store["apl.daemonRoute"]).root, true, "and the stored answer is not overwritten");
 
-    /* 4. a real no-daemon answer is remembered as no root, so the no-root path still opens the launcher */
+    /* 4. v8.9.374: a bridge object that is not there yet says nothing about the daemon, so the remembered answer stands.
+       The old code wrote "no root" here, which is how one start before the bridge loaded could keep the TV on the
+       system alarm for a day. */
     var w4 = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 90000000 }) }, available: null });
     var r4 = await w4.daemonRoute();
-    assert.strictEqual(r4, false, "no daemon is the no-root route");
-    assert.strictEqual(JSON.parse(w4.store["apl.daemonRoute"]).root, false, "and that is what is remembered");
+    assert.strictEqual(r4, true, "a missing bridge object is not a no-root answer: " + r4);
+    assert.strictEqual(JSON.parse(w4.store["apl.daemonRoute"]).root, true, "and the remembered answer is not overwritten");
 
-    /* 5. the quiet refresh: only when the stored answer is a day old */
+    /* 4b. an answer that really came back "no" IS remembered as no root, so the no-root path still works */
+    var w4b = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 90000000 }) },
+                      available: function () { return Promise.resolve(false); } });
+    var r4b = await w4b.daemonRoute(true);
+    assert.strictEqual(r4b, false, "a measured no-daemon answer is the no-root route");
+    assert.strictEqual(JSON.parse(w4b.store["apl.daemonRoute"]).root, false, "and that is what is remembered");
+
+    /* 5. v8.9.374: the quiet refresh measures at every start - a remembered answer that is wrong opens the launcher
+       at every prayer, so being young is no reason to leave it unexamined */
     var fresh = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 60000 }) },
                         available: function () { fresh.calls++; return Promise.resolve(false); } });
     fresh.refresh();
-    assert.strictEqual(fresh.calls, 0, "a fresh answer is not re-checked in the background");
+    assert.strictEqual(fresh.calls, 1, "the route is measured at every start: " + fresh.calls);
     var stale = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 25 * 3600000 }) },
                         available: function () { stale.calls++; return Promise.resolve(false); } });
     stale.refresh();
     await new Promise(function (r) { setTimeout(r, 20); });
     assert.strictEqual(stale.calls, 1, "a day-old answer is checked once, quietly");
 
-    /* 6. the source: the alert path reads the stored answer, and Settings measures now */
+    /* 6. the source: v8.9.374 - the alarm sync measures the route too. Trusting the remembered answer here is what
+       registered system alarms for a day and a half on a TV whose bridge had died. */
     assert.ok(/function daemonRoute\(probe\)/.test(src), "the probe is opt-in");
     assert.ok(/return daemonRoute\(true\)\.then/.test(src), "Settings measures the route now");
     var alarmSync = src.slice(src.indexOf("function alarmSync()"), src.indexOf("var ALARM_DAYS"));
-    assert.ok(!/daemonRoute\(true\)/.test(alarmSync), "the alert path never forces a probe");
+    assert.ok(/daemonRoute\(true\)/.test(alarmSync), "the alert path measures the route at every start");
     assert.ok(/stored: storedRoute\(\)/.test(src), "the remembered answer reaches the diagnostics");
-    console.log("ok   route: remembered with no probe, a refusal is not 'no root', the no-root path is unchanged");
+    console.log("ok   route: remembered for the moment, measured at every start, a refusal is not 'no root'");
 }
 
 main().catch(function (e) { console.error("FAIL " + (e && e.stack || e)); process.exit(1); });
