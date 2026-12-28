@@ -6,12 +6,18 @@
  * against the published .sha256, pushes it to the TV's own sdbd on 127.0.0.1:26101 and asks the TV to
  * install it with vd_appinstall. No computer, no USB drive, no root.
  *
- * Two things it does NOT do, on purpose:
- *   - it never signs anything: the package must already carry the author certificate this launcher was
- *     installed with, or the TV answers install failed[118,-12] and nothing is replaced;
- *   - it never installs a file it could not hash to the published value, and the download is allowed to
- *     skip the TLS check because a TV's certificate store is older than the CAs GitHub uses today
- *     (TV-Store says the same). The SHA-256 is the check that matters here, and it is mandatory.
+ * WHAT THE SHA-256 IS AND IS NOT (28 Dec 2026, security review). The download skips the TLS check
+ * because a TV's certificate store is older than the CAs GitHub uses today, and the .sha256 comes from
+ * the same release channel - so an interception could rewrite both. The hash proves the transfer was not
+ * corrupted; it does NOT prove the package is ours. The barrier that does is the TV's own certificate
+ * check: a Tizen set installs a package only when its signature matches the author certificate the app
+ * was installed with, and answers install failed[118,-12] otherwise. A substituted package is refused by
+ * the TV, not by us. That is why this file never signs anything and never passes a refusal off as done,
+ * and why it re-reads the app's version from the TV after the install: if a set ever stopped enforcing
+ * the certificate, the version check after the fact is what notices, instead of a silent success.
+ * The gap the certificate does not close is REPLAY - a correctly signed but older package - so the
+ * package's own version is read and it must be newer than the installed one and equal to the release
+ * it was fetched for.
  *
  * ES5 for the TV's Node 4.4.3. Independent implementation; see sdb-client.js for the protocol note.
  */
@@ -62,6 +68,67 @@ function download(url, file, cb) {
     } catch (e) { finish(e); }
 }
 
+/* --- reading the package before it is installed: the version it carries, and which app it is ------- */
+var zlib = require("zlib");
+
+/* one entry out of a .wgt (a zip): central directory -> local header -> inflate when it is deflated.
+   Minimal on purpose: no library on a TV's Node, and we only ever read two small text files. */
+function readZipEntry(buf, name, cb) {
+    var eocd = -1, i;
+    for (i = buf.length - 22; i >= 0 && i > buf.length - 66000; i--) {
+        if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return cb(new Error("not a zip"));
+    var count = buf.readUInt16LE(eocd + 10), p = buf.readUInt32LE(eocd + 16);
+    for (var k = 0; k < count; k++) {
+        if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) return cb(new Error("bad central directory"));
+        var method = buf.readUInt16LE(p + 10);
+        var csize = buf.readUInt32LE(p + 20);
+        var nlen = buf.readUInt16LE(p + 28), elen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32);
+        var lho = buf.readUInt32LE(p + 42);
+        var fn = buf.slice(p + 46, p + 46 + nlen).toString("utf8");
+        if (fn === name) {
+            if (lho + 30 > buf.length || buf.readUInt32LE(lho) !== 0x04034b50) return cb(new Error("bad local header"));
+            var start = lho + 30 + buf.readUInt16LE(lho + 26) + buf.readUInt16LE(lho + 28);
+            var data = buf.slice(start, start + csize);
+            if (method === 0) return cb(null, data);
+            if (method !== 8) return cb(new Error("unsupported compression in " + name));
+            return zlib.inflateRaw(data, function (e, out) { cb(e, out); });
+        }
+        p += 46 + nlen + elen + clen;
+    }
+    return cb(new Error("no " + name + " in the package"));
+}
+
+/* version.json when the package carries one, else the widget manifest's own version; plus the app and
+   package ids, so a package for another app can never be installed over this one. */
+function readManifest(file, cb) {
+    fs.readFile(file, function (e, buf) {
+        if (e) return cb(e);
+        readZipEntry(buf, "version.json", function (e1, vj) {
+            var version = "";
+            if (!e1) { try { version = String(JSON.parse(vj.toString("utf8")).version || ""); } catch (e2) {} }
+            readZipEntry(buf, "config.xml", function (e3, cfg) {
+                if (e3) return cb(e3);
+                var t = cfg.toString("utf8");
+                var mApp = /<tizen:application[^>]*\bid="([^"]+)"/.exec(t);
+                var mPkg = /<tizen:application[^>]*\bpackage="([^"]+)"/.exec(t);
+                var mVer = /<widget[^>]*\bversion="([^"]+)"/.exec(t);
+                if (!version) version = mVer ? mVer[1] : "";
+                if (!/^\d+(\.\d+){1,3}$/.test(version)) return cb(new Error("the package does not say which version it is"));
+                cb(null, { version: version, appId: mApp ? mApp[1] : "", packageId: mPkg ? mPkg[1] : "" });
+            });
+        });
+    });
+}
+
+/* a is newer than b, component by component */
+function newer(a, b) {
+    var x = String(a).split("."), y = String(b).split("."), i, d;
+    for (i = 0; i < 4; i++) { d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0); if (d) return d > 0; }
+    return false;
+}
+
 /* install one package: opts = { url, sha256, appId, version, dir, sdbHost, sdbPort, onStatus, log } */
 function install(opts, cb) {
     opts = opts || {};
@@ -84,6 +151,13 @@ function install(opts, cb) {
         sha256File(file, function (e2, got) {
             if (e2) return cb(new Error("check: " + e2.message));
             if (got !== want) return cb(new Error("check: the file does not match its SHA-256 (" + got.slice(0, 12) + "…)"));
+            /* before anything reaches the TV: which app and which version the package actually carries */
+            status("manifest");
+            readManifest(file, function (eM, man) {
+            if (eM) return cb(new Error("the package cannot be read: " + eM.message));
+            if (opts.appId && man.appId && man.appId !== opts.appId) return cb(new Error("the package is " + man.appId + ", not " + opts.appId + ", so nothing was installed"));
+            if (opts.version && man.version !== opts.version) return cb(new Error("the package says version " + man.version + " but the release is " + opts.version + ", so nothing was installed"));
+            if (opts.installed && !newer(man.version, opts.installed)) return cb(new Error("the package is version " + man.version + " and the installed one is " + opts.installed + ": not newer, so nothing was installed (a correctly signed older package is what a downgrade looks like)"));
             status("push");
             var client = new SDB.Client(opts.sdbHost || "127.0.0.1", opts.sdbPort || 26101);
             if (opts.trace) client.trace = opts.trace;
@@ -93,27 +167,42 @@ function install(opts, cb) {
                     if (e4) { client.close(); return cb(new Error("push: " + e4.message)); }
                     status("install");
                     client.exec("0 vd_appinstall " + opts.appId + " " + remote, function (e5, out) {
-                        client.close();
+                        function shut() { try { client.close(); } catch (eC) {} try { fs.unlinkSync(file); } catch (eC2) {} }
                         try { fs.unlinkSync(file); } catch (e6) {}
                         var text = String(out || "");
                         log("vd_appinstall reply: " + text.replace(/\s+/g, " ").slice(0, 200));
-                        if (e5) return cb(new Error("install: " + e5.message));
+                        if (e5) { shut(); return cb(new Error("install: " + e5.message)); }
                         var m = FAILED.exec(text);
                         if (m) {
                             var code = String(m[1] || "").replace(/\s+/g, "");
                             var why = m[2] ? String(m[2]).replace(/\s+/g, " ").trim() : "";
                             if (/118,\s*-12|118012|-11|118011/.test(code + (m[2] || ""))) {
+                                shut();
                                 return cb(new Error("install: the TV refused the certificate (" + code + ")" + (why ? ": " + why : "") +
-                                    ". The package must be signed with the certificate this launcher was installed with."));
+                                    ". A Tizen TV installs a package only when it is signed with the certificate this launcher was installed with; that is the check a substituted package fails, not the SHA-256."));
                             }
+                            shut();
                             return cb(new Error("install: the TV refused it (" + code + ")" + (why ? ": " + why : "")));
                         }
-                        cb(null, { version: opts.version || "", remote: remote, reply: text });
+                        status("verify");
+                        client.exec("0 vd_applist", function (e7, list) {
+                            var L = String(list || ""), lines = L.split(/\r?\n/), line = "", i;
+                            for (i = 0; i < lines.length; i++) {
+                                if (lines[i].indexOf(opts.appId) >= 0 || (man.packageId && lines[i].indexOf(man.packageId) >= 0)) { line = lines[i]; break; }
+                            }
+                            var vm = line ? /(\d+\.\d+\.\d+(?:\.\d+)?)/.exec(line) : null;
+                            shut();
+                            if (vm && vm[1] !== (opts.version || man.version)) {
+                                return cb(new Error("the TV lists " + vm[1] + " after the install, not " + (opts.version || man.version) + ": treat this as not installed"));
+                            }
+                            cb(null, { version: opts.version || man.version, remote: remote, reply: text, confirmed: vm ? vm[1] : "" });
+                        });
                     });
                 });
             });
+            });   /* readManifest */
         });
     });
 }
 
-module.exports = { install: install, FAILED: FAILED, sha256File: sha256File };
+module.exports = { install: install, FAILED: FAILED, sha256File: sha256File, readManifest: readManifest, newer: newer };

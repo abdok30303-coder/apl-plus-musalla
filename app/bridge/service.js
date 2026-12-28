@@ -691,7 +691,7 @@ function handleMessage(data, reply, preferPlain) {
         selfUpdate = { running: true, step: "start", ok: null, error: "", version: String(su.version || ""), at: Date.now() };
         answer(id, 200, JSON.stringify({ ok: true, started: true }), reply, preferPlain);
         updateInstall.install({
-            url: String(su.url), sha256: String(su.sha256), appId: String(su.appId), version: String(su.version || ""),
+            url: String(su.url), sha256: String(su.sha256), appId: String(su.appId), version: String(su.version || ""), installed: String(su.installed || ""),
             onStatus: function (st) { selfUpdate.step = st; },
             log: function (line) { try { console.log("[self-update] " + line); } catch (eL) {} }
         }, function (err, r) {

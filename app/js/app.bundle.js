@@ -32947,7 +32947,7 @@ window.APL_DEVICES = [
         toast(tr("مفيش روت — بجرّب طريق تاني: التلفزيون يثبت النسخة بنفسه", "No root - trying the other way: the TV installs it itself"), true);
         function stop(reason, extra) { sdbBusy = false; fail("sdb", reason, extra, v); }
         APL.sys.bridge("POST", "/self-update",
-            JSON.stringify({ url: wgtUrl(v), sha256: hash, appId: "APLMusalla.Home", version: v }), 20000)
+            JSON.stringify({ url: wgtUrl(v), sha256: hash, appId: "APLMusalla.Home", version: v, installed: U.running }), 20000)
             .then(function () {
                 var left = 80;   /* about four minutes at three seconds a look */
                 (function look() {
