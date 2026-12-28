@@ -2204,6 +2204,10 @@
                         APL.t("Checks right away for a new version."), "update"),
                     action(APL.t("Install Update"), function () { if (APL.updater) APL.updater.install(); },
                         APL.t("Downloads the newest version from GitHub and installs it here, then restarts the launcher."), "update"),
+                    /* 28 Dec 2026: the update that runs on the TV itself. TV-Store is the only thing on a non-root TV
+                       that can install a package: it holds the signing key and the TV's own installer door. */
+                    action(APL.t("Update from TV-Store"), function () { if (APL.updater) APL.updater.storeOrPage(); },
+                        APL.t("Opens Apps2Samsung's TV-Store on the launcher's own page: press OK there and the TV installs the update itself, with the same certificate, so the settings stay."), "update"),
                     info(APL.t("Last install result"), function () {
                         var u = APL.updater, r = u && u.report ? u.report() : "";
                         return r || "-";

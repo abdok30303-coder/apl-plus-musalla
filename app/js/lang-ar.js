@@ -293,6 +293,8 @@ window.APL_LANG_AR = {
     "Automatic updates": "التحديث التلقائي",
     "Latest on GitHub": "آخر نسخة على GitHub",
     "Install Update": "تثبيت التحديث",
+    "Update from TV-Store": "التحديث من TV-Store",
+    "Opens Apps2Samsung's TV-Store on the launcher's own page: press OK there and the TV installs the update itself, with the same certificate, so the settings stay.": "بيفتح TV-Store بتاع Apps2Samsung على صفحة اللانشر نفسه: اضغط OK هناك والتلفزيون يثبت التحديث بنفسه بنفس الشهادة، فالإعدادات بتفضل زي ما هي.",
     "Last install result": "نتيجة آخر تثبيت",
     "What happened the last time Install Update ran: the step and the reason if it failed.": "اللي حصل آخر مرة اتعمل فيها تثبيت التحديث: الخطوة والسبب لو فشل.",
     "Press Down to read more": "اضغط لتحت لقراءة الباقي",

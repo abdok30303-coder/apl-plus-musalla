@@ -1490,6 +1490,8 @@ window.APL_LANG_AR = {
     "Automatic updates": "التحديث التلقائي",
     "Latest on GitHub": "آخر نسخة على GitHub",
     "Install Update": "تثبيت التحديث",
+    "Update from TV-Store": "التحديث من TV-Store",
+    "Opens Apps2Samsung's TV-Store on the launcher's own page: press OK there and the TV installs the update itself, with the same certificate, so the settings stay.": "بيفتح TV-Store بتاع Apps2Samsung على صفحة اللانشر نفسه: اضغط OK هناك والتلفزيون يثبت التحديث بنفسه بنفس الشهادة، فالإعدادات بتفضل زي ما هي.",
     "Last install result": "نتيجة آخر تثبيت",
     "What happened the last time Install Update ran: the step and the reason if it failed.": "اللي حصل آخر مرة اتعمل فيها تثبيت التحديث: الخطوة والسبب لو فشل.",
     "Press Down to read more": "اضغط لتحت لقراءة الباقي",
@@ -3099,6 +3101,14 @@ window.APL_LANG_AR_EXTRA = {
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+ "The in-app update is not working on this device. Get the new version from the release page:\n": "La mise à jour depuis l'application ne marche pas sur cet appareil. Prenez la nouvelle version sur la page de publication :\n",
+ "Update from TV-Store": "Mettre à jour depuis TV-Store",
+ "Opens Apps2Samsung's TV-Store on the launcher's own page: press OK there and the TV installs the update itself, with the same certificate, so the settings stay.": "Ouvre le TV-Store d'Apps2Samsung sur la page du lanceur : appuyez sur OK là-bas et le téléviseur installe la mise à jour lui-même, avec le même certificat, donc les réglages restent.",
+ "TV-Store is open on the launcher's page: press OK to install the update": "TV-Store est ouvert sur la page du lanceur : appuyez sur OK pour installer la mise à jour",
+ "TV-Store is not on this TV": "TV-Store n'est pas sur ce téléviseur",
+ "Update from the screen": "Mise à jour depuis l'écran",
+ "Updating from the screen needs TV-Store installed on the TV once, from Apps2Samsung on a phone or computer.\n\nAfter that the update runs from the remote: open TV-Store, find the Salah Launcher page, press OK.": "La mise à jour depuis l'écran demande TV-Store installé une fois sur le téléviseur, depuis Apps2Samsung sur un téléphone ou un ordinateur.\n\nEnsuite la mise à jour se fait à la télécommande : ouvrez TV-Store, trouvez la page Salah Launcher, appuyez sur OK.",
+ "The in-app install is not working on this TV right now. TV-Store installs the update from the screen itself, with the same certificate, and the settings are kept.": "L'installation depuis l'application ne marche pas sur ce téléviseur pour l'instant. TV-Store installe la mise à jour depuis l'écran, avec le même certificat, et les réglages sont conservés.",
  "Icon reset": "Icône réinitialisée",
  "Choose from Launcher Icons": "Choisir parmi les icônes du lanceur",
  "Choose from USB / Storage": "Choisir depuis USB / stockage",
@@ -6558,7 +6568,6 @@ window.APL_LANG_FR = {
  "the file swap did not finish; the old version is left as it was": "la permutation des fichiers n a pas abouti ; l ancienne version reste en place",
  "Reason: ": "Raison: ",
  "Install did not finish": "L'installation n'a pas abouti",
- "Install this file from a USB drive or Apps2Samsung:\n": "Installez ce fichier depuis une clé USB ou Apps2Samsung:\n",
  "the TV has no curl or wget": "la TV n'a ni curl ni wget",
  "the download did not complete": "le téléchargement n'a pas abouti",
  "the TV cannot verify the file": "la TV ne peut pas vérifier le fichier",
@@ -7014,7 +7023,6 @@ window.APL_LANG_FR = {
  "Vetro's root did not accept the restart": "Le root de Vetro n'a pas accepté le redémarrage",
  "The screen did not accept the service start": "L'écran n'a pas accepté le démarrage du service",
  "Vetro's root: {why}": "Root de Vetro : {why}",
- "Download by hand": "Télécharger à la main",
  "the launcher folder itself is missing on the TV - it has to be installed from a USB drive or Apps2Samsung": "le dossier du lanceur lui-même est absent du téléviseur - il faut l'installer depuis une clé USB ou Apps2Samsung",
  "Camera notifications": "Notifications de la caméra",
  "Notification sent": "Notification envoyée",
@@ -32576,6 +32584,64 @@ window.APL_DEVICES = [
     function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     function tr(a, e) { return ar() ? a : TX(e); }
     function toast(m, ok) { try { if (APL.toast) APL.toast(m, ok); } catch (e) {} }
+
+    /* 28 Dec 2026: the update the TV installs on the screen, by itself.
+       A sideloaded app cannot install a package: the TV's only door for a sideloaded package is its developer
+       connection (sdbd), and driving that needs the signing key and the install token, which only Apps2Samsung's
+       TV-Store holds on the TV (its own private folder, where no other app can read it). TV-Store does accept
+       being opened on one app's page, so the update happens on the screen: it downloads, signs with the same
+       certificate - which is why the settings are kept - and installs. One OK press there, no computer, no USB. */
+    var TVSTORE_APP = "A2STVStore.Store", TVSTORE_PKG = "APLMusalla";
+    /* cb(ok): ok=false means TV-Store is not on this TV. */
+    function openStore(cb) {
+        cb = cb || function () {};
+        var t;
+        try { t = global.tizen; } catch (e) { t = null; }
+        try {
+            if (t && t.application && t.application.launchAppControl && t.ApplicationControl && t.ApplicationControlData) {
+                var ctl = new t.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null,
+                                                   [new t.ApplicationControlData("app", [TVSTORE_PKG])]);
+                t.application.launchAppControl(ctl, TVSTORE_APP,
+                    function () { cb(true); }, function () { cb(false); }, function () {});
+                return true;
+            }
+            if (t && t.application && t.application.launch) {
+                t.application.launch(TVSTORE_APP, function () { cb(true); }, function () { cb(false); });
+                return true;
+            }
+        } catch (e2) {}
+        cb(false);
+        return false;
+    }
+    /* TV-Store, and when it is not on the TV, what to do once - never a web page: a TV cannot download a file
+       from a browser page at all, so sending him there is a dead end (his words, 28 Dec). */
+    function storeOrPage() {
+        var tt = null;
+        try { tt = global.tizen; } catch (eT) {}
+        if (!tt || !tt.application) {
+            /* not a Tizen TV (the LG build): there is no TV-Store to open, so say where the package is instead */
+            saveReport("no-tv-store");
+            try {
+                APL.alert({ title: tr("تحديث اللانشر", "Update the launcher"),
+                            message: tr("التحديث من جوه التطبيق مش ماشي على الجهاز ده. نزّل النسخة الجديدة من صفحة الإصدار:\n", "The in-app update is not working on this device. Get the new version from the release page:\n") + "https://github.com/" + REPO + "/releases/latest",
+                            buttons: [{ label: tr("تمام", "OK") }] });
+            } catch (e1) {}
+            return;
+        }
+        openStore(function (ok) {
+            if (ok) { toast(tr("TV-Store فتح على صفحة اللانشر: اضغط OK لتثبيت النسخة", "TV-Store is open on the launcher's page: press OK to install the update"), true); return; }
+            saveReport("no-tv-store");
+            toast(tr("TV-Store مش متسطب على التلفزيون", "TV-Store is not on this TV"), false);
+            try {
+                APL.alert({
+                    title: tr("التحديث من على الشاشة", "Update from the screen"),
+                    message: tr("التحديث من على الشاشة محتاج TV-Store متسطب على التلفزيون مرة واحدة من Apps2Samsung من الموبايل أو الكمبيوتر.\n\nوبعد كده التحديث بيتم من الريموت: تفتح TV-Store، تلاقي صفحة صلاة لانشر، وتضغط OK.",
+                               "Updating from the screen needs TV-Store installed on the TV once, from Apps2Samsung on a phone or computer.\n\nAfter that the update runs from the remote: open TV-Store, find the Salah Launcher page, press OK."),
+                    buttons: [{ label: tr("تمام", "OK") }]
+                });
+            } catch (e) {}
+        });
+    }
     function cmp(a, b) {
         var x = String(a || "0").split("."), y = String(b || "0").split("."), i, d;
         for (i = 0; i < 4; i++) { d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0); if (d) return d > 0 ? 1 : -1; }
@@ -32809,9 +32875,12 @@ window.APL_DEVICES = [
         try {
             APL.alert({
                 title: tr("التثبيت من اللانشر ماتمّش", "Install did not finish"),
-                message: msg + "\n\n" + tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v),
-                /* v8.9.277: a second button that opens the release page, so a failed update is never a dead end */
-                buttons: [{ label: tr("حمّل يدوي", "Download by hand"), run: function () { try { global.open("https://github.com/" + REPO + "/releases/latest"); } catch (e) {} } }, { label: tr("تمام", "OK") }]
+                /* 28 Dec 2026: the way out of a failed in-app install is the update from the screen, not a web page.
+                   TV-Store installs it on the TV with the same certificate, so the settings stay. The release page
+                   is only the last resort, when TV-Store is not on the TV at all (storeOrPage falls back to it). */
+                message: msg + "\n\n" + tr("التحديث من جوه اللانشر مش ماشي على التلفزيون ده دلوقتي. TV-Store بيثبت النسخة من على الشاشة بنفس الشهادة، والإعدادات بتفضل زي ما هي.",
+                                            "The in-app install is not working on this TV right now. TV-Store installs the update from the screen itself, with the same certificate, and the settings are kept."),
+                buttons: [{ label: tr("حدّث من TV-Store", "Update from TV-Store"), run: storeOrPage }, { label: tr("تمام", "OK") }]
             });
         } catch (e) {}
     }
@@ -32987,7 +33056,7 @@ window.APL_DEVICES = [
 
 
     APL.updater = {
-        check: check, install: install, reset: reset,
+        check: check, install: install, reset: reset, openStore: openStore, storeOrPage: storeOrPage,
         running: function () { return U.running; },
         installed: function () { return U.installed; },
         latest: function () {

@@ -30,6 +30,64 @@
     function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     function tr(a, e) { return ar() ? a : TX(e); }
     function toast(m, ok) { try { if (APL.toast) APL.toast(m, ok); } catch (e) {} }
+
+    /* 28 Dec 2026: the update the TV installs on the screen, by itself.
+       A sideloaded app cannot install a package: the TV's only door for a sideloaded package is its developer
+       connection (sdbd), and driving that needs the signing key and the install token, which only Apps2Samsung's
+       TV-Store holds on the TV (its own private folder, where no other app can read it). TV-Store does accept
+       being opened on one app's page, so the update happens on the screen: it downloads, signs with the same
+       certificate - which is why the settings are kept - and installs. One OK press there, no computer, no USB. */
+    var TVSTORE_APP = "A2STVStore.Store", TVSTORE_PKG = "APLMusalla";
+    /* cb(ok): ok=false means TV-Store is not on this TV. */
+    function openStore(cb) {
+        cb = cb || function () {};
+        var t;
+        try { t = global.tizen; } catch (e) { t = null; }
+        try {
+            if (t && t.application && t.application.launchAppControl && t.ApplicationControl && t.ApplicationControlData) {
+                var ctl = new t.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null,
+                                                   [new t.ApplicationControlData("app", [TVSTORE_PKG])]);
+                t.application.launchAppControl(ctl, TVSTORE_APP,
+                    function () { cb(true); }, function () { cb(false); }, function () {});
+                return true;
+            }
+            if (t && t.application && t.application.launch) {
+                t.application.launch(TVSTORE_APP, function () { cb(true); }, function () { cb(false); });
+                return true;
+            }
+        } catch (e2) {}
+        cb(false);
+        return false;
+    }
+    /* TV-Store, and when it is not on the TV, what to do once - never a web page: a TV cannot download a file
+       from a browser page at all, so sending him there is a dead end (his words, 28 Dec). */
+    function storeOrPage() {
+        var tt = null;
+        try { tt = global.tizen; } catch (eT) {}
+        if (!tt || !tt.application) {
+            /* not a Tizen TV (the LG build): there is no TV-Store to open, so say where the package is instead */
+            saveReport("no-tv-store");
+            try {
+                APL.alert({ title: tr("تحديث اللانشر", "Update the launcher"),
+                            message: tr("التحديث من جوه التطبيق مش ماشي على الجهاز ده. نزّل النسخة الجديدة من صفحة الإصدار:\n", "The in-app update is not working on this device. Get the new version from the release page:\n") + "https://github.com/" + REPO + "/releases/latest",
+                            buttons: [{ label: tr("تمام", "OK") }] });
+            } catch (e1) {}
+            return;
+        }
+        openStore(function (ok) {
+            if (ok) { toast(tr("TV-Store فتح على صفحة اللانشر: اضغط OK لتثبيت النسخة", "TV-Store is open on the launcher's page: press OK to install the update"), true); return; }
+            saveReport("no-tv-store");
+            toast(tr("TV-Store مش متسطب على التلفزيون", "TV-Store is not on this TV"), false);
+            try {
+                APL.alert({
+                    title: tr("التحديث من على الشاشة", "Update from the screen"),
+                    message: tr("التحديث من على الشاشة محتاج TV-Store متسطب على التلفزيون مرة واحدة من Apps2Samsung من الموبايل أو الكمبيوتر.\n\nوبعد كده التحديث بيتم من الريموت: تفتح TV-Store، تلاقي صفحة صلاة لانشر، وتضغط OK.",
+                               "Updating from the screen needs TV-Store installed on the TV once, from Apps2Samsung on a phone or computer.\n\nAfter that the update runs from the remote: open TV-Store, find the Salah Launcher page, press OK."),
+                    buttons: [{ label: tr("تمام", "OK") }]
+                });
+            } catch (e) {}
+        });
+    }
     function cmp(a, b) {
         var x = String(a || "0").split("."), y = String(b || "0").split("."), i, d;
         for (i = 0; i < 4; i++) { d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0); if (d) return d > 0 ? 1 : -1; }
@@ -263,9 +321,12 @@
         try {
             APL.alert({
                 title: tr("التثبيت من اللانشر ماتمّش", "Install did not finish"),
-                message: msg + "\n\n" + tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v),
-                /* v8.9.277: a second button that opens the release page, so a failed update is never a dead end */
-                buttons: [{ label: tr("حمّل يدوي", "Download by hand"), run: function () { try { global.open("https://github.com/" + REPO + "/releases/latest"); } catch (e) {} } }, { label: tr("تمام", "OK") }]
+                /* 28 Dec 2026: the way out of a failed in-app install is the update from the screen, not a web page.
+                   TV-Store installs it on the TV with the same certificate, so the settings stay. The release page
+                   is only the last resort, when TV-Store is not on the TV at all (storeOrPage falls back to it). */
+                message: msg + "\n\n" + tr("التحديث من جوه اللانشر مش ماشي على التلفزيون ده دلوقتي. TV-Store بيثبت النسخة من على الشاشة بنفس الشهادة، والإعدادات بتفضل زي ما هي.",
+                                            "The in-app install is not working on this TV right now. TV-Store installs the update from the screen itself, with the same certificate, and the settings are kept."),
+                buttons: [{ label: tr("حدّث من TV-Store", "Update from TV-Store"), run: storeOrPage }, { label: tr("تمام", "OK") }]
             });
         } catch (e) {}
     }
@@ -441,7 +502,7 @@
 
 
     APL.updater = {
-        check: check, install: install, reset: reset,
+        check: check, install: install, reset: reset, openStore: openStore, storeOrPage: storeOrPage,
         running: function () { return U.running; },
         installed: function () { return U.installed; },
         latest: function () {
