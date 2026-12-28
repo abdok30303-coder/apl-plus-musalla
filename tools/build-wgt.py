@@ -176,6 +176,15 @@ def main():
                  "and build again.\n%s" % (emb.stdout or "").strip())
     if not os.path.isfile(os.path.join(APP, "config.xml")):
         sys.exit("build-wgt: app/config.xml is missing")
+    # v8.9.374: the bundle is committed by hand, so nothing in a local build said whether it still matched the js
+    # sources. The workflow checks it (make-bundle.py --check); the build checks it now too, so a stale bundle cannot
+    # be packaged by anyone running this script.
+    bun = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make-bundle.py"), "--check"],
+                         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if bun.returncode != 0:
+        sys.exit("build-wgt: app/js/app.bundle.js does not match the js sources, so the TV would run an old bundle - run\n"
+                 "  python3 tools/make-bundle.py && python3 tools/check-daemon-embed.py --fix\n"
+                 "and build again.\n%s" % (bun.stdout or "").strip())
     os.makedirs(RELEASES, exist_ok=True)
     out = os.path.join(RELEASES, "salah-launcher-v%s.wgt" % version)
     zip_tree(APP, out)

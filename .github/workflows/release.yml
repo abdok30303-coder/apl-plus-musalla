@@ -111,10 +111,9 @@ jobs:
           # a hand-made release used to end up with the package only, and the upload path never set --latest.
           # v8.9.374: the check above guarantees the .sha256 exists and matches, so both go up, always.
           assets="$file $file.sha256"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" $assets --clobber
-            gh release edit "$TAG" --latest
-          else
+          # v8.9.374: the notes are written once, before either path, so a re-run against an existing release carries
+          # the same warnings as a first publish. They used to be written only inside the create branch, so a re-run
+          # produced a release page with no unsigned warning and no reinstall line - the two lines that must be there.
             {
               cat <<'NOTES'
           Install the .wgt with Apps2Samsung (custom .wgt). Own package IDs (APLMusalla*): it installs next to APL Launcher and does not replace it. MIT licensed, see LICENSE.
@@ -141,6 +140,10 @@ jobs:
             # v8.9.374: the notes say which commit this package was built from, so the release itself carries the
             # provenance and not only the workflow log.
             printf '\n\nBuilt from commit %s. Package sha256: %s.\n' "$GITHUB_SHA" "$(cut -d' ' -f1 "$file.sha256")" >> "$RUNNER_TEMP/notes.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" $assets --clobber
+            gh release edit "$TAG" --latest --notes-file "$RUNNER_TEMP/notes.md"
+          else
             gh release create "$TAG" $assets --target "$GITHUB_SHA" --title "Salah Launcher v${ver}" --latest --notes-file "$RUNNER_TEMP/notes.md"
           fi
       - name: Retire superseded files (older builds used APL Launcher's ids or the old name)
