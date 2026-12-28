@@ -185,8 +185,11 @@ def main():
     try:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, text=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, stdout=subprocess.PIPE,
-                               stderr=subprocess.DEVNULL, text=True).stdout.strip()
+        # the package and its sidecars are this script's own outputs: they are never a "dirty tree", or the flag could
+        # never be false
+        dirty = "\n".join(ln for ln in subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, stdout=subprocess.PIPE,
+                                                       stderr=subprocess.DEVNULL, text=True).stdout.splitlines()
+                           if "releases/salah-launcher-" not in ln).strip()
     except Exception:
         commit = ""
     prov = {
