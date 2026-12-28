@@ -622,7 +622,7 @@
        added one by one, and only when something is actually in place does the rest of the old list get removed. If the
        times are not ready, or every add fails, the old alarms are left exactly where they are. */
     function alarmSyncSystem() {
-        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0;
+        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0, adopted = 0, writeFails = 0;
         if (!A || typeof A.add !== "function" || !global.tizen.AlarmAbsolute ||
             !global.tizen.ApplicationControl || !global.tizen.ApplicationControlData) {
             diag({ route: "alarm", skipped: "no alarm api", count: alarmList().length });
@@ -646,63 +646,120 @@
             diag({ route: "alarm", synced: Date.now(), count: old.length, skipped: "no times", days: ALARM_DAYS, listLen: 0 });
             return Promise.resolve(0);
         }
-        var used = {}, next = [];
-        function alreadyThere(key, at) {
-            for (var i = 0; i < old.length; i++) {
-                var e = old[i];
-                if (used[e.id] || !e.at) continue;
-                if (e.key === key && Math.abs(e.at - at) <= 60000) return e;
-            }
-            return null;
-        }
+        /* v8.9.374 (review): the record is the only handle the app has on state that lives in the TV, and every write to
+           it used to be swallowed while every read assumed it was true. It is written from what the screen actually
+           says now: the sweep is worked out before the additions, the removals are confirmed against the screen's own
+           list, and the record is rewritten after each successful add. This is the shape clearAlarms already had. */
+        var plan = [];
         L.forEach(function (t) {
             if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
             var at = t.at.getTime ? t.at.getTime() : Number(t.at);
             if (!at || at < now + 30000) return;
-            var same = alreadyThere(t.key, at);
-            if (same) { used[same.id] = 1; kept++; next.push(same); return; }   /* already right: leave it alone */
-            try {
-                var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [t.key])];
-                var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
-                var aid = A.add(new global.tizen.AlarmAbsolute(new Date(at)), id, ac);
-                /* v8.9.318: every add() is written down with its time and its caller */
-                noteAlarmAdd(t.key, aid, "alarmSyncSystem");
-                if (!aid) throw new Error("no alarm id");
-                next.push({ id: String(aid), at: at, key: t.key });
-                made.push(aid);
-            } catch (e2) { failed++; lastAlarmError = (e2 && e2.message) || "add failed"; }
+            plan.push({ key: t.key, at: at });
         });
-        /* nothing in place at all: the old alarms stay exactly as they are */
-        if (!next.length) {
-            diag({ route: "alarm", synced: Date.now(), count: old.length, added: 0, kept: 0, failed: failed, error: lastAlarmError || "" });
-            return Promise.resolve(0);
+        function inPlan(key, at) {
+            if (!key || !at) return false;
+            for (var i = 0; i < plan.length; i++) {
+                if (plan[i].key === key && Math.abs(plan[i].at - at) <= 60000) return true;
+            }
+            return false;
         }
-        /* only now drop what is no longer part of the plan, and only when the whole sync went through: after a partial
-           failure every alarm that was already there is kept as well, so nothing is ever lost to a bad run */
-        if (failed) {
-            old.forEach(function (e) { if (!used[e.id]) next.push(e); });
-        } else {
-            old.forEach(function (e) {
-                if (used[e.id]) return;
-                /* v8.9.374 (review): a removal the TV refused used to be swallowed by an empty catch, and the id was
-                   then dropped from the record. The alarm is still on the screen, it fires at its prayer time and opens
-                   the launcher, and with its id gone from the record nothing could ever find it again to remove it -
-                   one refusal made the TV open itself at that prayer for good. So the id goes back into the record,
-                   marked failed, and is counted in the diagnostic. A silent refusal is measured too, not assumed:
-                   when the screen can list its alarms, the id is looked for after the removal. */
-                var gone = false;
-                try { A.remove(e.id); gone = true; } catch (e3) { gone = false; }
-                if (gone && typeof A.getAll === "function") {
-                    try { gone = !A.getAll().some(function (al) { return al && String(al.id) === String(e.id); }); } catch (e4) { gone = true; }
+        function alertKeyOf(al) {
+            try {
+                var ac = al && typeof al.getAppControl === "function" ? al.getAppControl() : null;
+                var d = ac && ac.data ? ac.data : [];
+                for (var i = 0; i < d.length; i++) {
+                    if (d[i] && d[i].key === ALERT_PARAM) return String((d[i].value && d[i].value[0]) || "");
                 }
-                if (gone) { removedStale++; return; }
-                next.push({ id: e.id, at: e.at, key: e.key, failed: true });
-                removeFailed++;
+            } catch (e) { return ""; }
+            return "";
+        }
+        function alarmTime(al) {
+            try {
+                var d = al && al.date;
+                if (!d) return 0;
+                var t = (d instanceof Date) ? d.getTime() : new Date(d).getTime();
+                return t > 0 ? t : 0;
+            } catch (e) { return 0; }
+        }
+        function writeRecord(list) {
+            /* v8.9.374: a write that fails is retried once and then reported as failed - never as synced */
+            for (var attempt = 0; attempt < 2; attempt++) {
+                try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(list)); return true; } catch (e6) { writeFails++; }
+            }
+            return false;
+        }
+        var used = {}, next = [], orphans = [], orphanIds = {};
+        /* 1. what the record already holds: kept when it still matches the plan, otherwise marked for removal */
+        old.forEach(function (e) {
+            if (!e || !e.id || used[e.id]) return;
+            if (e.at && inPlan(e.key, e.at)) { used[e.id] = 1; next.push(e); kept++; return; }
+            if (orphanIds[e.id]) return;
+            orphanIds[e.id] = 1;
+            orphans.push(e);
+        });
+        /* 2. an alarm on the screen the record does not name: adopted when it matches the plan, removed when it does
+              not. This is the orphan the old code could not see at all. */
+        if (typeof A.getAll === "function") {
+            var listed = [];
+            try { listed = A.getAll() || []; } catch (e5) { listed = []; }
+            listed.forEach(function (al) {
+                var aid = al && al.id !== undefined && al.id !== null ? String(al.id) : "";
+                if (!aid || used[aid]) return;
+                var k = alertKeyOf(al), t = alarmTime(al);
+                if (k && inPlan(k, t)) { used[aid] = 1; next.push({ id: aid, at: t, key: k }); adopted++; kept++; return; }
+                if (orphanIds[aid]) return;
+                orphanIds[aid] = 1;
+                orphans.push({ id: aid, at: t, key: k });
             });
         }
-        try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(next)); } catch (e4) {}
+        /* 3. the additions. The record is written after every successful add, so no created alarm can be unknown. */
+        plan.forEach(function (p) {
+            var same = false;
+            for (var i = 0; i < next.length; i++) {
+                if (next[i].key === p.key && Math.abs(Number(next[i].at) - p.at) <= 60000) { same = true; break; }
+            }
+            if (same) return;
+            try {
+                var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [p.key])];
+                var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
+                var aid = A.add(new global.tizen.AlarmAbsolute(new Date(p.at)), id, ac);
+                /* v8.9.318: every add() is written down with its time and its caller */
+                noteAlarmAdd(p.key, aid, "alarmSyncSystem");
+                if (!aid) throw new Error("no alarm id");
+                next.push({ id: String(aid), at: p.at, key: p.key });
+                used[String(aid)] = 1;
+                made.push(aid);
+                writeRecord(next);
+            } catch (e2) { failed++; lastAlarmError = (e2 && e2.message) || "add failed"; }
+        });
+        /* nothing in place at all: the old alarms stay exactly as they are, and nothing is removed */
+        if (!next.length) {
+            diag({ route: "alarm", synced: Date.now(), count: old.length, added: 0, kept: 0, failed: failed,
+                   removeFailed: removeFailed, recordWriteOk: true, error: lastAlarmError || "" });
+            return Promise.resolve(0);
+        }
+        /* 4. the removals, now that something is in place. A removal that throws, or that returns while the alarm is
+              still listed, keeps the id in the record marked failed - otherwise the alarm stays on the TV, fires,
+              opens the launcher, and with its id gone nothing could ever find it again to remove it. */
+        if (failed) {
+            /* v8.9.374: a partial failure keeps every old alarm as well, as it always did - nothing is lost to a bad run */
+            orphans.forEach(function (e) { if (e && e.id && !used[e.id]) { used[e.id] = 1; next.push(e); } });
+        } else orphans.forEach(function (e) {
+            if (!e || !e.id || used[e.id]) return;
+            var gone = false;
+            try { A.remove(e.id); gone = true; } catch (e3) { gone = false; }
+            if (gone && typeof A.getAll === "function") {
+                try { gone = !A.getAll().some(function (al) { return al && String(al.id) === String(e.id); }); } catch (e4) { gone = true; }
+            }
+            if (gone) { removedStale++; return; }
+            next.push({ id: e.id, at: e.at, key: e.key, failed: true });
+            removeFailed++;
+        });
+        var wrote = writeRecord(next);
         diag({ route: "alarm", synced: Date.now(), count: next.length, added: made.length, kept: kept, failed: failed,
-               removedStale: removedStale, removeFailed: removeFailed,
+               removedStale: removedStale, removeFailed: removeFailed, adopted: adopted,
+               recordWriteOk: wrote, writeFails: writeFails,
                days: ALARM_DAYS, listLen: L.length, error: lastAlarmError || "" });
         return Promise.resolve(next.length);
     }

@@ -67,6 +67,20 @@ function diag(w) {
     return raw ? JSON.parse(raw) : {};
 }
 
+
+/* 5. v8.9.374: an alarm the screen lists but the record does not name. Adopted when it matches the plan, removed when
+      it does not - the orphan the old sync could not see. */
+function withListed(listed) {
+    var w = world({ list: [{ key: "dhuhr", at: at(60) }], removeMode: "ok" });
+    w.ctx.localStorage.setItem("apl.alarmIds", JSON.stringify([]));
+    w.ctx.__seeded = listed;
+    return w;
+}
+function readRecord(w) {
+    var raw = w.ctx.localStorage.getItem("apl.alarmIds");
+    return raw ? JSON.parse(raw) : null;
+}
+
 var NOW = Date.now();
 function seeded(mode) {
     var w = world({ list: [{ key: "dhuhr", at: at(60) }], removeMode: mode });
@@ -102,6 +116,50 @@ wThrow.ctx.alarmSync().then(function (n) {
         assert.deepStrictEqual(wOk.removed, ["old-1"], "and the removal was asked for");
         assert.strictEqual(diag(wOk).removeFailed || 0, 0, "nothing counted as failed");
         assert.strictEqual(diag(wOk).removedStale, 1, "one stale alarm removed");
+    });
+
+}).then(function () {
+    /* 5. adoption and orphan removal, read back from the screen's own list */
+    var wAdopt = withListed(["listed-1"]);
+    wAdopt.ctx.tizen.alarm.getAll = function () {
+        return [{ id: "listed-1", date: at(60), getAppControl: function () { return { data: [{ key: "apl_alert", value: ["dhuhr"] }] }; } }];
+    };
+    return wAdopt.ctx.alarmSync().then(function () {
+        var rec = readRecord(wAdopt) || [];
+        var ids = rec.map(function (e) { return e.id; });
+        assert.ok(ids.indexOf("listed-1") !== -1, "an alarm the record did not name is adopted when it matches the plan: " + JSON.stringify(ids));
+        assert.strictEqual(diag(wAdopt).adopted, 1, "and counted as adopted");
+        assert.strictEqual(wAdopt.removed.indexOf("listed-1"), -1, "adopted, not removed");
+
+        var wOrphan = withListed(["listed-2"]);
+        wOrphan.ctx.tizen.alarm.getAll = function () {
+            var gone = wOrphan.removed.indexOf("listed-2") !== -1;
+            return gone ? [] : [{ id: "listed-2", date: NOW - 7200000, getAppControl: function () { return { data: [{ key: "apl_alert", value: ["fajr"] }] }; } }];
+        };
+        return wOrphan.ctx.alarmSync().then(function () {
+            assert.ok(wOrphan.removed.indexOf("listed-2") !== -1, "an alarm that does not match the plan is removed");
+            var ids2 = (readRecord(wOrphan) || []).map(function (e) { return e.id; });
+            assert.strictEqual(ids2.indexOf("listed-2"), -1, "and leaves the record");
+            assert.strictEqual(diag(wOrphan).removedStale, 1, "counted as removed");
+        });
+    });
+}).then(function () {
+    /* 6. a setItem that throws: reported as failed, and the next sync writes the record again */
+    var wNoWrite = world({ list: [{ key: "dhuhr", at: at(60) }], removeMode: "ok" });
+    var realSet = wNoWrite.ctx.localStorage.setItem;
+    wNoWrite.ctx.localStorage.setItem = function (k, v) {
+        if (k === "apl.alarmIds") throw new Error("QuotaExceededError");
+        return realSet.call(wNoWrite.ctx.localStorage, k, v);
+    };
+    return wNoWrite.ctx.alarmSync().then(function () {
+        assert.strictEqual(diag(wNoWrite).recordWriteOk, false, "a record that could not be written is not reported as synced: " + JSON.stringify(diag(wNoWrite)));
+        assert.ok(diag(wNoWrite).writeFails >= 2, "and the write was retried: " + diag(wNoWrite).writeFails);
+        wNoWrite.ctx.localStorage.setItem = realSet;
+        return wNoWrite.ctx.alarmSync().then(function () {
+            var rec = readRecord(wNoWrite);
+            assert.ok(rec && rec.length, "the next sync writes the record: " + JSON.stringify(rec));
+            assert.strictEqual(diag(wNoWrite).recordWriteOk, true, "and reports it stored");
+        });
     });
 }).then(function () {
     /* 4. the source keeps the empty catch out of this path */
