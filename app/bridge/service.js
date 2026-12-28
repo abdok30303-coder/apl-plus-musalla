@@ -16,6 +16,13 @@ var http = require("http");
 var os = require("os");
 var fs = require("fs");
 var notificationLayoutProbe = require("./notification-layout-probe");
+var updateInstall = require("./update-install.js");
+
+/* 28 Dec 2026: the update that needs no root. The second rung of the chain the owner set (root/Vetro
+   first, then this, then TV-Store): download the release, check it against the published .sha256, push
+   it to the TV's own sdbd and ask the TV to install it. One at a time, and the caller polls the state
+   instead of holding a message open for the minutes a 28 MB package takes. */
+var selfUpdate = { running: false, step: "", ok: null, error: "", version: "", at: 0 };
 
 var PORT_NAME = "APL_BRIDGE";
 var PORT_NAME_PLAIN = "APL_BRIDGE_PLAIN";
@@ -668,6 +675,33 @@ function handleMessage(data, reply, preferPlain) {
             if (bootLog.length > 10) bootLog = bootLog.slice(-10);
         } catch (eB2) {}
         answer(id, 200, JSON.stringify({ ok: true, boots: bootLog.length }), reply, preferPlain);
+        return;
+    }
+
+    /* POST /self-update { url, sha256, appId, version } starts it; GET /self-update reads the state.
+       The caller is the launcher itself, over the same verified port as everything else. */
+    if (basePath === "/self-update") {
+        if (method === "GET") { answer(id, 200, JSON.stringify(selfUpdate), reply, preferPlain); return; }
+        var su = null;
+        try { su = JSON.parse(body || "{}"); } catch (eSU) { su = null; }
+        if (!su || !su.url || !su.sha256 || !su.appId) {
+            answer(id, 400, JSON.stringify({ ok: false, error: "need url, sha256 and appId" }), reply, preferPlain); return;
+        }
+        if (selfUpdate.running) { answer(id, 409, JSON.stringify({ ok: false, error: "an update is already running", state: selfUpdate }), reply, preferPlain); return; }
+        selfUpdate = { running: true, step: "start", ok: null, error: "", version: String(su.version || ""), at: Date.now() };
+        answer(id, 200, JSON.stringify({ ok: true, started: true }), reply, preferPlain);
+        updateInstall.install({
+            url: String(su.url), sha256: String(su.sha256), appId: String(su.appId), version: String(su.version || ""),
+            onStatus: function (st) { selfUpdate.step = st; },
+            log: function (line) { try { console.log("[self-update] " + line); } catch (eL) {} }
+        }, function (err, r) {
+            selfUpdate.running = false;
+            selfUpdate.step = err ? "failed" : "done";
+            selfUpdate.ok = !err;
+            selfUpdate.error = err ? String(err.message || err) : "";
+            selfUpdate.at = Date.now();
+            try { console.log("[self-update] " + (err ? "failed: " + err.message : "installed " + (r && r.version))); } catch (eL2) {}
+        });
         return;
     }
 
