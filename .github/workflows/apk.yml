@@ -54,6 +54,7 @@ jobs:
           fi
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
           echo "KSPASS=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+          echo "KSALIAS=${KEYSTORE_ALIAS:-ezcam}" >> "$GITHUB_ENV"
 
       - name: Build the APK
         run: |
