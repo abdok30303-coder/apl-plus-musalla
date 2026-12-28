@@ -3101,6 +3101,12 @@ window.APL_LANG_AR_EXTRA = {
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+ "the TV installing it itself": "le téléviseur qui l'installe lui-même",
+ "No root - trying the other way: the TV installs it itself": "Pas de root - j'essaie l'autre chemin : le téléviseur l'installe lui-même",
+ "the update took too long with no result": "la mise à jour a pris trop de temps sans résultat",
+ "the TV refused the install": "le téléviseur a refusé l'installation",
+ "could not follow the install": "impossible de suivre l'installation",
+ "the TV's own installer is not reachable": "l'installateur du téléviseur n'est pas joignable",
  "The in-app update is not working on this device. Get the new version from the release page:\n": "La mise à jour depuis l'application ne marche pas sur cet appareil. Prenez la nouvelle version sur la page de publication :\n",
  "Update from TV-Store": "Mettre à jour depuis TV-Store",
  "Opens Apps2Samsung's TV-Store on the launcher's own page: press OK there and the TV installs the update itself, with the same certificate, so the settings stay.": "Ouvre le TV-Store d'Apps2Samsung sur la page du lanceur : appuyez sur OK là-bas et le téléviseur installe la mise à jour lui-même, avec le même certificat, donc les réglages restent.",
@@ -32863,7 +32869,8 @@ window.APL_DEVICES = [
         writable: [7, "الكتابة في مجلد اللانشر", "writing to the launcher folder"],
         copy: [7, "نسخ الملفات", "copying the files"],
         space: [4, "مساحة التلفزيون", "free space on the TV"],
-        swap: [7, "تبديل الملفات", "swapping the files"]
+        swap: [7, "تبديل الملفات", "swapping the files"],
+        sdb: [8, "التلفزيون يثبت النسخة بنفسه", "the TV installing it itself"]
     };
     function fail(step, reason, extra, v) {
         busy = false;
@@ -32929,9 +32936,49 @@ window.APL_DEVICES = [
         });
     }
 
+    /* 28 Dec 2026: the second rung of the chain the owner set - root/Vetro first, then this, then TV-Store.
+       With no root the bridge downloads the package, checks it against the .sha256 and pushes it to the
+       TV's own installer. Started and polled, because a 28 MB download outlives one message. */
+    var sdbBusy = false;
+    function sdbTry(v, hash, why) {
+        if (sdbBusy) return;
+        if (!APL.sys || typeof APL.sys.bridge !== "function") { fail("vetro", why, "", v); return; }
+        sdbBusy = true; busy = true;
+        toast(tr("مفيش روت — بجرّب طريق تاني: التلفزيون يثبت النسخة بنفسه", "No root - trying the other way: the TV installs it itself"), true);
+        function stop(reason, extra) { sdbBusy = false; fail("sdb", reason, extra, v); }
+        APL.sys.bridge("POST", "/self-update",
+            JSON.stringify({ url: wgtUrl(v), sha256: hash, appId: "APLMusalla.Home", version: v }), 20000)
+            .then(function () {
+                var left = 80;   /* about four minutes at three seconds a look */
+                (function look() {
+                    APL.sys.bridge("GET", "/self-update", "", 15000).then(function (r) {
+                        var st = null;
+                        try { st = r && r.body ? JSON.parse(r.body) : r; } catch (e) { st = r; }
+                        if (st && st.running) {
+                            if (left-- > 0) { global.setTimeout(look, 3000); return; }
+                            stop(tr("التحديث أخد وقت طويل من غير نتيجة", "the update took too long with no result"), "self-update-timeout");
+                            return;
+                        }
+                        if (st && st.ok) {
+                            sdbBusy = false; busy = false;
+                            saveReport("OK " + v + " (the TV installed it)");
+                            toast(tr("اتثبّتت النسخة " + v + ". بعيد التشغيل...", "Version " + v + " installed. Restarting..."), true);
+                            global.setTimeout(function () { try { global.location.reload(); } catch (e) {} }, 2500);
+                            return;
+                        }
+                        stop(st && st.error ? String(st.error) : tr("التلفزيون رفض التثبيت", "the TV refused the install"), "self-update");
+                    }, function (e) {
+                        stop(tr("ماقدرتش أتابع التثبيت", "could not follow the install"), String(e && e.message || e));
+                    });
+                })();
+            }, function (e) {
+                stop(why + " / " + tr("طريق التلفزيون مش متاح", "the TV's own installer is not reachable"), String(e && e.message || e));
+            });
+    }
+
     function doInstall(v, hash) {
         var sys = APL.sys;
-        if (!sys || typeof sys.exec !== "function") { fail("vetro", tr("اللانشر مفيهوش وصلة لـ Vetro", "this launcher has no connection to Vetro"), "", v); return; }
+        if (!sys || typeof sys.exec !== "function") { sdbTry(v, hash, tr("اللانشر مفيهوش وصلة لـ Vetro", "this launcher has no connection to Vetro")); return; }
         busy = true;
         toast(tr("بفحص التلفزيون قبل التحديث...", "Checking the TV before the update..."), true);
         sys.exec(preflightCmd()).then(function (r) {
@@ -32939,7 +32986,7 @@ window.APL_DEVICES = [
             info = o;
             var det = "uid=" + (o.UID || "?") + " dir=" + (o.W || "-") + " curl=" + (has(o, "curl") ? "y" : "n") + " wget=" + ((has(o, "wget") || has(o, "busybox")) ? "y" : "n") +
                       " unzip=" + ((has(o, "unzip") || has(o, "busybox") || has(o, "bsdtar") || has(o, "python3")) ? "y" : "n") + " net=" + (o.NETCURL || "-") + " free=" + (o.FREE_KB || "?") + "KB wfree=" + (o.FREE_W_KB || "?") + "KB";
-            if (!o.UID) { fail("vetro", tr("Vetro رد بس مش بيشغّل الأوامر", "Vetro answered but did not run the command"), String((r && r.output) || "").slice(0, 80), v); return; }
+            if (!o.UID) { sdbTry(v, hash, tr("Vetro رد بس مش بيشغّل الأوامر", "Vetro answered but did not run the command")); return; }
             if (!o.W) { fail("folder", tr("ماقدرتش ألاقي مجلد اللانشر على التلفزيون", "could not find the launcher folder on the TV"), "page=" + ((global.location && global.location.pathname) || "?"), v); return; }
             if (!has(o, "curl") && !has(o, "wget") && !has(o, "busybox")) { fail("tools", tr("مفيش curl ولا wget على التلفزيون", "the TV has no curl or wget"), det, v); return; }
             if (!has(o, "unzip") && !has(o, "busybox") && !has(o, "bsdtar") && !has(o, "python3")) { fail("tools", tr("مفيش أداة فك ضغط (unzip) على التلفزيون", "the TV has no unzip tool"), det, v); return; }
@@ -32957,7 +33004,7 @@ window.APL_DEVICES = [
                 global.setTimeout(function () { poll(v, 300, o); }, 3000);
             }, function (e) { fail("vetro", tr("Vetro مارضيش يشغّل التحديث", "Vetro would not start the update"), String(e && e.message || e), v); });
         }, function (e) {
-            fail("vetro", tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)"), String(e && e.message || e), v);
+            sdbTry(v, hash, tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)") + " " + String(e && e.message || e));
         });
     }
 

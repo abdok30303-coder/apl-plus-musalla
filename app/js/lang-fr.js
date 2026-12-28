@@ -11,6 +11,12 @@
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+ "the TV installing it itself": "le téléviseur qui l'installe lui-même",
+ "No root - trying the other way: the TV installs it itself": "Pas de root - j'essaie l'autre chemin : le téléviseur l'installe lui-même",
+ "the update took too long with no result": "la mise à jour a pris trop de temps sans résultat",
+ "the TV refused the install": "le téléviseur a refusé l'installation",
+ "could not follow the install": "impossible de suivre l'installation",
+ "the TV's own installer is not reachable": "l'installateur du téléviseur n'est pas joignable",
  "The in-app update is not working on this device. Get the new version from the release page:\n": "La mise à jour depuis l'application ne marche pas sur cet appareil. Prenez la nouvelle version sur la page de publication :\n",
  "Update from TV-Store": "Mettre à jour depuis TV-Store",
  "Opens Apps2Samsung's TV-Store on the launcher's own page: press OK there and the TV installs the update itself, with the same certificate, so the settings stay.": "Ouvre le TV-Store d'Apps2Samsung sur la page du lanceur : appuyez sur OK là-bas et le téléviseur installe la mise à jour lui-même, avec le même certificat, donc les réglages restent.",
