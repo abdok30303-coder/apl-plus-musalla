@@ -42,20 +42,44 @@ function sha256File(file, cb) {
     s.on("end", function () { cb(null, h.digest("hex")); });
 }
 
-/* download to a file, cb(err, bytes). TLS is not verified: see the header. */
-function download(url, file, cb) {
-    var mod = /^http:\/\//i.test(url) ? http : https, req, out, size = 0, done = false;
-    function finish(err, bytes) { if (done) return; done = true; if (err) { try { out && out.destroy(); } catch (e) {} } cb(err, bytes); }
+/* download to a file, cb(err, bytes). TLS is not verified: see the header.
+   Redirects are capped and must stay on the hosts the release actually lives on: an open redirect
+   loop, or one pointing somewhere else, ends in a sentence instead of a spinning updater. The output
+   stream has an error handler, so a full disk is a download failure and not an uncaught exception
+   that would take the bridge down. */
+var REDIRECT_MAX = 3;
+var HOSTS_OK = { "raw.githubusercontent.com": 1, "github.com": 1, "objects.githubusercontent.com": 1 };
+
+function download(url, file, cb, depth, policy) {
+    policy = policy || {};
+    depth = depth || 0;
+    var mod = /^http:\/\//i.test(url) ? http : https, req, out = null, size = 0, done = false;
+    function finish(err, bytes) {
+        if (done) return;
+        done = true;
+        if (err) {
+            try { if (out) out.destroy(); } catch (e) {}
+            try { fs.unlinkSync(file); } catch (e2) {}
+        }
+        cb(err, bytes);
+    }
+    var host = "";
+    try { host = String(url).replace(/^https?:\/\//i, "").split("/")[0].split(":")[0].toLowerCase(); } catch (eH) {}
+    if (!policy.allowHttp && !/^https:\/\//i.test(url)) return cb(new Error("the package address is not https: " + String(url).slice(0, 60)));
+    if (!(policy.hosts || policy.hostsOk || HOSTS_OK)[host]) return cb(new Error("the package address is not on a release host: " + host));
     try { out = fs.createWriteStream(file); } catch (e) { return cb(e); }
+    out.on("error", function (eW) { finish(new Error("could not write the package on the TV: " + eW.message)); });
     try {
         req = mod.get(url, { rejectUnauthorized: false, headers: { "User-Agent": "SalahLauncher-updater" } }, function (res) {
-            if (res.statusCode === 301 || res.statusCode === 302 || res.statusCode === 307 || res.statusCode === 308) {
+            if (res.statusCode >= 300 && res.statusCode < 400) {
                 res.resume();
                 var next = res.headers.location;
-                try { out.destroy(); } catch (e) {}
-                try { fs.unlinkSync(file); } catch (e2) {}
                 if (!next) return finish(new Error("the download was redirected with no address"));
-                return download(next, file, cb);
+                if (depth >= REDIRECT_MAX) return finish(new Error("the download was redirected " + (depth + 1) + " times and was stopped"));
+                try { out.destroy(); } catch (e3) {}
+                try { fs.unlinkSync(file); } catch (e4) {}
+                done = true;   /* this attempt is over: the next one reports through the same cb */
+                return download(next, file, cb, depth + 1, policy);
             }
             if (res.statusCode !== 200) { res.resume(); return finish(new Error("HTTP " + res.statusCode)); }
             res.on("data", function (d) { size += d.length; });
@@ -279,7 +303,14 @@ function install(opts, cb) {
                 client = new SDB.Client(opts.sdbHost || "127.0.0.1", opts.sdbPort || 26101);
                 if (opts.trace) client.trace = opts.trace;
                 client.connect(function (e3) {
-                    if (e3) return end(new Error("sdb: " + e3.message));
+                    if (e3) {
+                        /* the two ways this fails on a TV are both a setting, so say which and what to change */
+                        if (e3.code === "ECONNREFUSED" || /ECONNREFUSED/.test(String(e3.message))) {
+                            return end(new Error("the TV's developer port (26101) refused the connection: Developer Mode is off, or Developer Mode's Host PC IP is not this TV's own address. " + e3.message));
+                        }
+                        if (e3.code === "TIMEOUT") return end(new Error("the TV's developer port did not answer: check Developer Mode and its Host PC IP. " + e3.message));
+                        return end(new Error("sdb: " + e3.message));
+                    }
                     client.push(file, remote, function (e4) {
                         if (e4) return end(new Error("push: " + e4.message));
                         status("size");
@@ -311,10 +342,16 @@ function install(opts, cb) {
                                         if (lines[i].indexOf(opts.appId) >= 0 || (man.packageId && lines[i].indexOf(man.packageId) >= 0)) { line = lines[i]; break; }
                                     }
                                     var vm = line ? /(\d+\.\d+\.\d+(?:\.\d+)?)/.exec(line) : null;
-                                    if (vm && vm[1] !== (opts.version || man.version)) {
+                                    if (!vm) {
+                                        /* fail closed: a check that answers "fine" when it cannot read the TV is
+                                           worse than no check, because this is what would catch a set that stopped
+                                           enforcing the certificate */
+                                        return end(new Error("could not read " + opts.appId + "'s version from the TV after the install (" + (L ? String(L).replace(/\s+/g, " ").slice(0, 80) : "no answer") + "), so it is not counted as installed"));
+                                    }
+                                    if (vm[1] !== (opts.version || man.version)) {
                                         return end(new Error("the TV lists " + vm[1] + " after the install, not " + (opts.version || man.version) + ": treat this as not installed"));
                                     }
-                                    end(null, { version: opts.version || man.version, remote: remote, reply: text, confirmed: vm ? vm[1] : "" });
+                                    end(null, { version: opts.version || man.version, remote: remote, reply: text, confirmed: vm[1] });
                                 });
                             }, 600000);   /* an install is allowed ten minutes of silence */
                         });
@@ -322,7 +359,7 @@ function install(opts, cb) {
                 });
             });
         });
-    });
+    }, 0, opts);
 }
 
 module.exports = { runOnce: runOnce, plan: plan, installedVersion: installedVersion, install: install, FAILED: FAILED, sha256File: sha256File, readManifest: readManifest, newer: newer };

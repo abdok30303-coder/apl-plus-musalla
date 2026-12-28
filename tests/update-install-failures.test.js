@@ -127,6 +127,7 @@ web.listen(0, "127.0.0.1", function () {
     var url = "http://127.0.0.1:" + web.address().port + "/p.wgt", n = 0;
     function run(port, cb) {
         UPD.install({ url: url, sha256: digest, appId: "APLMusalla.Home", version: V, installed: "9.9.8", sdbPort: port,
+                      allowHttp: true, hostsOk: { "127.0.0.1": 1 },
                       dir: path.join(os.tmpdir(), "upd-fail-" + (++n)) }, cb);
     }
 

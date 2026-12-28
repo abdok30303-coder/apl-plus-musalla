@@ -108,7 +108,7 @@ var web = http.createServer(function (req, res) { res.writeHead(200); res.end(go
 web.listen(0, "127.0.0.1", function () {
     var url = "http://127.0.0.1:" + web.address().port + "/pkg.wgt";
     var dirn = 0;
-    function run(opts, cb) { opts.dir = path.join(os.tmpdir(), "upd-test-" + (++dirn)); opts.url = url; UPD.install(opts, cb); }
+    function run(opts, cb) { opts.dir = path.join(os.tmpdir(), "upd-test-" + (++dirn)); opts.url = url; opts.allowHttp = true; opts.hostsOk = { "127.0.0.1": 1 }; UPD.install(opts, cb); }
 
     /* 1. the good one */
     daemon("install start\ninstall end\n", LIST_OK, function (srv, port, state) {
@@ -152,9 +152,31 @@ web.listen(0, "127.0.0.1", function () {
                                             daemon("install end\n", "0 APLMusalla.Home 9.9.7 0\n", function (srv6, port6) {
                                                 run({ sha256: digest, appId: "APLMusalla.Home", version: "9.9.9", installed: "9.9.8", sdbPort: port6 }, function (e6) {
                                                     ok(!!e6 && /treat this as not installed/.test(e6.message), "a TV that lists another version afterwards is not a silent success: " + (e6 && e6.message));
-                                                    srv6.close(); web.close();
-                                                    if (fails) process.exit(1);
-                                                    console.log("ok   update-install: download, hash, manifest, push, install, verify - plus the downgrade, the wrong release, the certificate refusal and the version the TV lists");
+                                                    srv6.close();
+
+                                                    /* 7. the TV lists the app but no readable version: fail closed */
+                                                    daemon("install end\n", "0 APLMusalla.Home (no version here)\n", function (srv7, port7) {
+                                                        run({ sha256: digest, appId: "APLMusalla.Home", version: "9.9.9", installed: "9.9.8", sdbPort: port7 }, function (e7) {
+                                                            ok(!!e7 && /could not read/.test(e7.message), "a listing with no readable version is not a success: " + (e7 && e7.message));
+                                                            srv7.close();
+
+                                                            /* 8. a redirect loop is capped, not followed for ever */
+                                                            var hops = 0;
+                                                            var loop = http.createServer(function (q, r) { hops++; r.writeHead(302, { Location: "http://127.0.0.1:" + loop.address().port + "/again" }); r.end(); });
+                                                            loop.listen(0, "127.0.0.1", function () {
+                                                                UPD.install({ url: "http://127.0.0.1:" + loop.address().port + "/pkg.wgt", sha256: digest, appId: "APLMusalla.Home",
+                                                                              version: "9.9.9", installed: "9.9.8", dir: path.join(os.tmpdir(), "upd-test-loop"),
+                                                                              allowHttp: true, hostsOk: { "127.0.0.1": 1 }, sdbPort: 1 }, function (e8) {
+                                                                    ok(!!e8 && /redirected/.test(e8.message), "a redirect loop ends in a sentence: " + (e8 && e8.message));
+                                                                    ok(hops <= 4, "and is not followed more than the cap (" + hops + " hops)");
+                                                                    loop.close(); web.close();
+                                                                    if (fails) process.exit(1);
+                                                                    console.log("ok   update-install: download, hash, manifest, push, install, verify - plus the downgrade, the wrong release, the certificate refusal, an unreadable version listing, a redirect loop and a dropped connection");
+                                                                });
+                                                            });
+                                                        });
+                                                    });
+
                                                 });
                                             });
                                         });
