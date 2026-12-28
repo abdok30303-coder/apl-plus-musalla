@@ -1810,6 +1810,10 @@
     }
     // Start Bridge & probe Vetro across startup window so background audio & alerts connect immediately
     if (!PREVIEW) {
+        /* v8.9.374: a launcher that is running is not an exit the guard has to respect. The marker is written by
+           js/adhan-screen.js just before it exits at the end of an alarm adhan, and daemon.sh holds the relaunch while
+           it is fresh; a fresh start clears it. */
+        try { tvExec("rm -f /tmp/apl-launcher-exit 2>/dev/null; true").then(function () {}, function () {}); } catch (e) {}
         [2000, 8000, 20000, 45000].forEach(function (ms) {
             setTimeout(function () { if (!alive) vetroAlive(); }, ms);
         });

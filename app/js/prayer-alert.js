@@ -605,7 +605,7 @@
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     function alarmSync() {
         if (alertsOff()) { clearAlarms(); diag({ route: "off" }); return Promise.resolve(0); }
-        return daemonRoute().then(function (rooted) {
+        return daemonRoute(true).then(function (rooted) {
             if (rooted) {
                 /* the daemon already holds the times: drop any alarm left from a root-less period and register none,
                    so the TV never opens the launcher at the prayer time */
@@ -622,7 +622,7 @@
        added one by one, and only when something is actually in place does the rest of the old list get removed. If the
        times are not ready, or every add fails, the old alarms are left exactly where they are. */
     function alarmSyncSystem() {
-        var A = TZ("alarm"), made = [], kept = 0, failed = 0;
+        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0, writeFails = 0, dropped = 0, unverifiedCount = 0;
         if (!A || typeof A.add !== "function" || !global.tizen.AlarmAbsolute ||
             !global.tizen.ApplicationControl || !global.tizen.ApplicationControlData) {
             diag({ route: "alarm", skipped: "no alarm api", count: alarmList().length });
@@ -646,47 +646,132 @@
             diag({ route: "alarm", synced: Date.now(), count: old.length, skipped: "no times", days: ALARM_DAYS, listLen: 0 });
             return Promise.resolve(0);
         }
-        var used = {}, next = [];
-        function alreadyThere(key, at) {
-            for (var i = 0; i < old.length; i++) {
-                var e = old[i];
-                if (used[e.id] || !e.at) continue;
-                if (e.key === key && Math.abs(e.at - at) <= 60000) return e;
-            }
-            return null;
-        }
+        /* v8.9.374 (review): the record is the only handle the app has on state that lives in the TV, and this function
+           used to answer "is this alarm already there?" from the record alone, without ever reading the screen. Both
+           failure directions came from that one question: a record holding an id the TV no longer has made the add be
+           skipped (a prayer with no alert, every sync), and a record that had lost an id made the alarm be added again
+           (two alarms for one prayer). The system's own list answers it now, and the record is still written after every
+           successful add, so no created alarm can be unknown to the app. */
+        var plan = [];
         L.forEach(function (t) {
             if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
             var at = t.at.getTime ? t.at.getTime() : Number(t.at);
             if (!at || at < now + 30000) return;
-            var same = alreadyThere(t.key, at);
-            if (same) { used[same.id] = 1; kept++; next.push(same); return; }   /* already right: leave it alone */
+            plan.push({ key: t.key, at: at });
+        });
+        function alertKeyOf(al) {
             try {
-                var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [t.key])];
+                var ac = al && typeof al.getAppControl === "function" ? al.getAppControl() : null;
+                var d = ac && ac.data ? ac.data : [];
+                for (var i = 0; i < d.length; i++) {
+                    if (d[i] && d[i].key === ALERT_PARAM) return String((d[i].value && d[i].value[0]) || "");
+                }
+            } catch (e) { return ""; }
+            return "";
+        }
+        function alarmTime(al) {
+            try {
+                var d = al && al.date;
+                if (!d) return 0;
+                var t = (d instanceof Date) ? d.getTime() : new Date(d).getTime();
+                return t > 0 ? t : 0;
+            } catch (e) { return 0; }
+        }
+        function systemList() {
+            if (typeof A.getAll !== "function") return null;
+            try { return A.getAll() || []; } catch (e) { return null; }
+        }
+        function writeRecord(list) {
+            /* v8.9.374: a write that fails is retried once and then reported as failed - never as synced */
+            for (var attempt = 0; attempt < 2; attempt++) {
+                try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(list)); return true; } catch (e6) { writeFails++; }
+            }
+            return false;
+        }
+        var listed = systemList();
+        var used = {}, next = [];
+        /* 1. the plan: an alarm the screen already holds for that prayer and minute is kept, the rest are added */
+        plan.forEach(function (p) {
+            var have = null, i, al, aid;
+            if (listed) {
+                for (i = 0; i < listed.length; i++) {
+                    al = listed[i];
+                    aid = al && al.id !== undefined && al.id !== null ? String(al.id) : "";
+                    if (!aid || used[aid]) continue;
+                    if (alertKeyOf(al) === p.key && Math.abs(alarmTime(al) - p.at) <= 60000) { have = { id: aid, at: p.at, key: p.key }; break; }
+                }
+            } else {
+                /* this firmware cannot list its alarms: the record is the only handle there is */
+                for (i = 0; i < old.length; i++) {
+                    var e = old[i];
+                    if (!e || !e.id || used[e.id]) continue;
+                    if (e.key === p.key && Math.abs(Number(e.at) - p.at) <= 60000) { have = { id: e.id, at: p.at, key: p.key }; break; }
+                }
+            }
+            if (have) { used[have.id] = 1; next.push(have); kept++; return; }
+            try {
+                var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [p.key])];
                 var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
-                var aid = A.add(new global.tizen.AlarmAbsolute(new Date(at)), id, ac);
+                var nid = A.add(new global.tizen.AlarmAbsolute(new Date(p.at)), id, ac);
                 /* v8.9.318: every add() is written down with its time and its caller */
-                noteAlarmAdd(t.key, aid, "alarmSyncSystem");
-                if (!aid) throw new Error("no alarm id");
-                next.push({ id: String(aid), at: at, key: t.key });
-                made.push(aid);
+                noteAlarmAdd(p.key, nid, "alarmSyncSystem");
+                if (!nid) throw new Error("no alarm id");
+                next.push({ id: String(nid), at: p.at, key: p.key });
+                used[String(nid)] = 1;
+                made.push(nid);
+                writeRecord(next);
             } catch (e2) { failed++; lastAlarmError = (e2 && e2.message) || "add failed"; }
         });
-        /* nothing in place at all: the old alarms stay exactly as they are */
+        /* nothing in place at all: the old alarms stay exactly as they are, and nothing is removed */
         if (!next.length) {
-            diag({ route: "alarm", synced: Date.now(), count: old.length, added: 0, kept: 0, failed: failed, error: lastAlarmError || "" });
+            diag({ route: "alarm", synced: Date.now(), count: old.length, added: 0, kept: 0, failed: failed,
+                   removeFailed: removeFailed, recordWriteOk: true, error: lastAlarmError || "" });
             return Promise.resolve(0);
         }
-        /* only now drop what is no longer part of the plan, and only when the whole sync went through: after a partial
-           failure every alarm that was already there is kept as well, so nothing is ever lost to a bad run */
+        /* 2. the sweep: everything on the screen that is not one of the alarms this plan keeps is deleted, and the
+              delete is confirmed against the screen's own list rather than taken on trust. A delete that throws, or
+              that leaves the alarm listed, keeps the id in the record marked failed, so the next sync tries again
+              instead of forgetting an alarm that still fires and still opens the launcher.
+              A partial failure removes nothing, as before: nothing is ever lost to a bad run. */
         if (failed) {
-            old.forEach(function (e) { if (!used[e.id]) next.push(e); });
+            old.forEach(function (e) { if (e && e.id && !used[e.id]) { used[e.id] = 1; next.push(e); } });
         } else {
-            old.forEach(function (e) { if (!used[e.id]) { try { A.remove(e.id); } catch (e3) {} } });
+            var doomed = [];
+            if (listed) {
+                listed.forEach(function (al) {
+                    var aid = al && al.id !== undefined && al.id !== null ? String(al.id) : "";
+                    if (aid && !used[aid]) doomed.push({ id: aid });
+                });
+            } else {
+                old.forEach(function (e) { if (e && e.id && !used[e.id]) doomed.push({ id: e.id, at: e.at, key: e.key }); });
+            }
+            doomed.forEach(function (d) {
+                var gone = false, unverified = false;
+                try { A.remove(d.id); gone = true; } catch (e3) { gone = false; }
+                if (gone && typeof A.getAll === "function") {
+                    try { gone = !A.getAll().some(function (al) { return al && String(al.id) === String(d.id); }); }
+                    catch (e4) {
+                        /* v8.9.374 (review): a failed confirmation read is "I do not know", never "it is gone". The old
+                           code counted the read's failure as proof of the removal and dropped the id, so an alarm that
+                           was still on the TV became untracked - the exact state that made the launcher open itself
+                           with nothing left to remove. The id is kept, marked unverified, and the next sync tries again. */
+                        gone = false;
+                        unverified = true;
+                    }
+                }
+                if (gone) { removedStale++; return; }
+                next.push({ id: d.id, at: d.at || 0, key: d.key || "", failed: true, unverified: unverified });
+                removeFailed++;
+                if (unverified) unverifiedCount++;
+            });
         }
-        try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(next)); } catch (e4) {}
+        /* record ids the screen no longer has are not carried forward: they are gone, and keeping them is what made
+           the old code skip an add for a prayer that had no alarm at all */
+        old.forEach(function (e) { if (e && e.id && !used[e.id]) dropped++; });
+        var wrote = writeRecord(next);
         diag({ route: "alarm", synced: Date.now(), count: next.length, added: made.length, kept: kept, failed: failed,
-               days: ALARM_DAYS, listLen: L.length, error: lastAlarmError || "" });
+               removedStale: removedStale, removeFailed: removeFailed, dropped: dropped, unverified: unverifiedCount,
+               recordWriteOk: wrote, writeFails: writeFails, listLen: L.length, days: ALARM_DAYS, error: lastAlarmError || "" });
         return Promise.resolve(next.length);
     }
     var lastAlarmError = "", lastAlarmAt = 0;
@@ -705,7 +790,14 @@
        pulled to the front. No root, or a schedule the daemon never received: the v8.9.121 system alarm starts the
        launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
        written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
-    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 60000;
+    /* v8.9.374 (review): the code never measured the age of the schedule, it measured how often the launcher was
+       opened. apl.daemonScheduleAt is the time of the PUSH, and freshness was Date.now() minus that - so a TV left alone
+       for a day and a half judged its own valid month stale and flipped the route to the system alarm, which is the
+       thing that opens the launcher. What is judged now is the data itself: apl.daemonScheduleUntil is the last moment
+       the pushed schedule covers, written on every successful push, and it counts as fresh while it still reaches a day
+       ahead. A storage without that value is not fresh, and triggers a push - never a guess. */
+    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_UNTIL_KEY = "apl.daemonScheduleUntil";
+    var SCHED_MARGIN_MS = 24 * 3600000, ROUTE_MS = 60000;
     /* v8.9.187: the answer is REMEMBERED, not worked out again at every question. Every question used to be a Vetro
        round trip; at a prayer time one slow or refused answer made the launcher believe there was no root, register
        system alarms instead of the daemon's own play, and the TV then opened the launcher on the screen to play the
@@ -714,12 +806,13 @@
        slow at the prayer time. A probe runs while the launcher is open and quiet - 45 s after a start, when the user
        comes back to it, and at most once a day - so a root that really went away is still noticed. The time of the
        last real check is stored with it and shown in Settings > Alert Readiness Check. */
-    var ROUTE_KEY = "apl.daemonRoute", ROUTE_TTL_MS = 24 * 3600000;
+    var ROUTE_KEY = "apl.daemonRoute", ROUTE_TTL_MS = 6 * 3600000;
     var routeCache = { at: 0, root: false };
     function daemonScheduleFresh() {
-        var t = 0;
-        try { t = Number(global.localStorage.getItem(SCHED_KEY) || 0); } catch (e) { return false; }
-        return t > 0 && (Date.now() - t) < SCHED_FRESH_MS;
+        var until = 0;
+        try { until = Number(global.localStorage.getItem(SCHED_UNTIL_KEY) || 0); } catch (e) { return false; }
+        if (!(until > 0)) return false;                 /* written before this build: push again, never guess */
+        return until > Date.now() + SCHED_MARGIN_MS;    /* it has to reach a day ahead to count as fresh */
     }
     function storedRoute() {
         try {
@@ -732,34 +825,79 @@
     }
     function storeRoute(root) {
         routeCache = { at: Date.now(), root: !!root };
-        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at })); } catch (e) {}
-        try { diag({ routeStored: !!root, routeStoredAt: routeCache.at }); } catch (e2) {}
+        /* v8.9.374 (review): a setItem that threw was swallowed and the diagnostic still said the answer had been
+           stored. It says what actually happened now: routeStoredOk is false when the TV refused the write. */
+        var wrote = false;
+        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at })); wrote = true; } catch (e) { wrote = false; }
+        try { diag({ routeStored: !!root, routeStoredAt: routeCache.at, routeStoredOk: wrote }); } catch (e2) {}
+    }
+    /* v8.9.374 (review): a successful push is proof the daemon holds the times now, so the route is written from that
+       fact and the alarms the old answer registered are dropped in the same breath. Before this, a good push left the
+       route on "alarm" and its week of system alarms alive until the next six-hour sync. */
+    function daemonHolds() {
+        routeCache = { at: Date.now(), root: true };
+        routeProbeAt = Date.now();
+        storeRoute(true);
+        try { clearAlarms(); } catch (e) {}
     }
     /* A remembered answer, used as it is. `probe` asks for a fresh one: Settings, and the quiet background refresh.
-       A Vetro that does not answer is not a "no root": the last good answer stands until a later check. */
+       A Vetro that does not answer is not a "no root": the last good answer stands until a later check.
+       v8.9.374: the order is now evidence taken here and now - is the bridge answering, then does the daemon hold
+       fresh times (re-push when it does not) - and only then "alarm". Two silent failures used to decide it instead:
+       a bridge object that had not loaded yet at the instant of a start overwrote a good answer with "no daemon", and a
+       schedule stamp that had gone stale flipped the route to the system alarm without anyone being told. */
+    var routeProbeAt = 0;
     function daemonRoute(probe) {
         var st = storedRoute();
         if (!probe && st && Date.now() - st.at < ROUTE_TTL_MS) {
-            routeCache = { at: st.at, root: st.root };
-            return Promise.resolve(st.root);
+            /* v8.9.374 (review): the remembered answer is not used blind. It was one boolean holding two facts - is the
+               daemon there, and is its schedule fresh - and the second fact can die while the first is still true. A
+               schedule that was near the 36-hour line when the answer was written must not keep counting as fresh for
+               the rest of the answer's life, so freshness is judged now, at the read. */
+            if (!st.root || daemonScheduleFresh()) {
+                routeCache = { at: st.at, root: st.root };
+                return Promise.resolve(st.root);
+            }
+            /* it said daemon, and the schedule it stood on is no longer fresh: measure again below */
         }
-        if (!APL.bgAudio || !APL.bgAudio.available) { storeRoute(false); return Promise.resolve(false); }
         if (!probe && routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
+        if (!APL.bgAudio || !APL.bgAudio.available) {
+            /* the object is not loaded yet: that says nothing about the daemon, so the remembered answer stands */
+            if (st) { routeCache = { at: st.at, root: st.root }; return Promise.resolve(st.root); }
+            return Promise.resolve(false);
+        }
+        if (probe && routeProbeAt && Date.now() - routeProbeAt < 30000) return Promise.resolve(routeCache.root);
+        routeProbeAt = Date.now();
         var p;
-        try { p = Promise.resolve(APL.bgAudio.available()); } catch (e) { p = Promise.resolve(false); }
+        try { p = Promise.resolve(APL.bgAudio.available(true)); } catch (e) { p = Promise.resolve(false); }
         return p.then(function (ok) {
-            storeRoute(!!ok && daemonScheduleFresh());
-            return routeCache.root;
+            if (!ok && APL.bgAudio.revive) {
+                /* the bridge may be dead rather than absent: one revive, then ask again */
+                return Promise.resolve(APL.bgAudio.revive()).then(function (r) {
+                    return (r && r.ok) ? APL.bgAudio.available(true) : false;
+                }, function () { return false; });
+            }
+            return ok;
+        }).then(function (ok) {
+            if (!ok) { storeRoute(false); return false; }
+            if (daemonScheduleFresh()) { storeRoute(true); return true; }
+            /* reachable but holding no fresh times: push them again and keep the daemon route when the push works */
+            if (!APL.prayer || !APL.prayer.pushSchedule) { storeRoute(false); return false; }
+            return Promise.resolve(APL.prayer.pushSchedule(true)).then(function (pushed) {
+                var fresh = pushed === true || daemonScheduleFresh();
+                storeRoute(fresh);
+                return fresh;
+            }, function () { storeRoute(false); return false; });
         }, function () {
             if (st) { routeCache = { at: st.at, root: st.root }; return st.root; }
             storeRoute(false);
             return false;
         });
     }
-    /* The quiet re-check: only while the launcher is open, and only when the remembered answer is a day old. */
+    /* The quiet re-check. v8.9.374: at every start, not only when the remembered answer is a day old - the thing it
+       remembers (whether the daemon holds the times) can change under it, and a day of being wrong is what opened the
+       launcher at every prayer. The probe is bounded now, so a dead bridge cannot hold this up. */
     function refreshRouteWhenQuiet() {
-        var st = storedRoute();
-        if (st && Date.now() - st.at < ROUTE_TTL_MS) return;
         try { daemonRoute(true); } catch (e) {}
     }
     try { if (global.setTimeout) global.setTimeout(function () { try { refreshRouteWhenQuiet(); } catch (e) {} }, 45000); } catch (e00) {}
@@ -807,9 +945,15 @@
 
     function routeCheck() {
         return daemonRoute(true).then(function (rooted) {
-            diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
+            diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0), scheduleUntil: Number(global.localStorage.getItem(SCHED_UNTIL_KEY) || 0) });
             return rooted ? "daemon" : "alarm";
-        }, function () { return "alarm"; });
+        }, function () {
+            /* v8.9.374 (review): "there is no root" and "I could not find out" are different answers. A failed check
+               used to be recorded as the alarm route, which is the same mistake as the bridge overwrite: a failure to
+               find out written down as a definite answer. */
+            diag({ route: "unknown", routeAt: Date.now(), routeError: "the check did not finish" });
+            return "unknown";
+        });
     }
     /* v8.9.122: what this TV can do with the alarm path, so a silent failure is never silent again. */
     function alarmState() {
@@ -1137,6 +1281,7 @@
     /* v8.9.121: end of the alarm path */
 
     APL.prayerAlert = {
+        daemonHolds: daemonHolds,   /* v8.9.374: a good push writes the route and drops the alarms it invalidates */
         play: play,
         test: function (key) { play(key || "isha"); },
         /* v8.7.35: the Background Test. The TV's root daemon waits and plays, so it works with another app in front. */

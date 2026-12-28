@@ -380,6 +380,33 @@
         return t.replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); });
     }
 
+    /* v8.9.374: this check hung for ever when the bridge stopped answering - a root command waits up to 90 s and the
+       bridge question had no ceiling at all, so the toast sat there and the owner could not tell a dead bridge from a
+       slow one. Every question gets a ceiling and a fallback value, and the message always ends with a sentence. */
+    function withFallback(p, ms, fallback) {
+        return Promise.race([
+            Promise.resolve(p),
+            new Promise(function (res) { setTimeout(function () { res(fallback); }, ms); })
+        ]);
+    }
+    /* v8.9.374: whether the prayer times actually reached the background player. It used to fail in silence, and that
+       silence is what left the route on the system alarm for a day and a half. */
+    function pushLines() {
+        var ps = (APL.prayer && APL.prayer.pushState) ? APL.prayer.pushState() : null;
+        if (!ps) return "";
+        if (ps.error && ps.error.at) {
+            return APL.t("⚠ The prayer times could not be handed to the background player: {w}", { w: ageText(ps.error.at) }) + "\n" +
+                   "  " + String(ps.error.why || "").slice(0, 140) + "\n";
+        }
+        return ps.okAt ? APL.t("• Prayer times handed to the background player: {w} ago", { w: ageText(ps.okAt) }) + "\n" : "";
+    }
+    function bridgeSentence() {
+        var last = (APL.bgAudio && APL.bgAudio.lastAnswered) ? APL.bgAudio.lastAnswered() : 0;
+        return APL.t("The bridge is not answering. It last answered at {t}.", {
+            t: last ? new Date(last).toTimeString().slice(0, 8) : APL.t("no answer recorded yet")
+        });
+    }
+
     function openGuardStatus() {
         APL.toast(APL.t("Checking the persistence guard…"), true);
         guardRun("guard-status").then(function (out) {
@@ -1795,16 +1822,17 @@
                     APL.toast(APL.t("Checking Vetro, daemon and Pulse…"), true);
                     if (APL.bgAudio && APL.bgAudio.health) {
                         /* v8.9.101: a stopped keeper is started again here, then the result is shown */
-                        Promise.all([(APL.bgAudio.ensureRunning || APL.bgAudio.health)(), APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true),
+                        Promise.all([withFallback((APL.bgAudio.ensureRunning || APL.bgAudio.health)(), 30000, { keeper: false, why: "no answer in 30 s" }),
+                                       withFallback(APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true), 15000, false),
                                        /* v8.9.124: measure the alert route now, so the lines below say which one is actually in use */
-                                       (APL.prayerAlert && APL.prayerAlert.routeCheck) ? APL.prayerAlert.routeCheck() : Promise.resolve("alarm"),
+                                       withFallback((APL.prayerAlert && APL.prayerAlert.routeCheck) ? APL.prayerAlert.routeCheck() : Promise.resolve("alarm"), 30000, "unknown"),
                                        /* v8.9.319: the probe is the daemon's, not this screen's: the bridge hands over the lines the
                                           daemon wrote at the last alerts. Read-only, and an empty list is a fine answer. */
-                                       (sys.bridge ? sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
+                                       (sys.bridge ? withFallback(sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
                                            var o = null;
                                            try { o = JSON.parse(String((r && (r.body || r.text)) || "{}")); } catch (e) { o = null; }
                                            return { lines: (o && o.alertProbe) || [], path: (o && o.alertProbePath) || "", boots: (o && o.boots) || [], failed: !o };
-                                       }, function () { return { lines: [], path: "", boots: [], failed: true }; }) : Promise.resolve({ lines: [], path: "", boots: [], failed: true }))]).then(function (both) {
+                                       }, function () { return { lines: [], path: "", boots: [], failed: true }; }), 12000, { lines: [], path: "", boots: [], failed: true }) : Promise.resolve({ lines: [], path: "", boots: [], failed: true }))]).then(function (both) {
                             var st = both[0], soundsGood = !!both[1], route = both[2];
                             var probeLog = (both[3] && both[3].lines) || [], probePath = (both[3] && both[3].path) || "";
                             var boots = (both[3] && both[3].boots) || [];
@@ -1893,8 +1921,11 @@
                                       ((!st.keeper && (st.cfg ? (st.cfg.PRAYER_ALERTS === false && st.cfg.TASK_ALERTS === false) : (sys.pref("prayerAlerts") === false && sys.pref("taskAlerts") === false))) ? APL.t("Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.") + "\n" : "") +
                                       (al ? (al.off ? APL.t("• Alert route: off. No alert, and the launcher does not open at the prayer time")
                                                     : (al.route === "daemon" ? APL.t("• Alert route: root daemon — the alert plays in the background and the launcher stays closed")
-                                                                    : APL.t("• Alert route: system alarm — the launcher opens at the prayer time"))) + "\n" : "") +
+                                                    : (al.route === "unknown" ? APL.t("• Alert route: not measured — the bridge did not answer")
+                                                                    : APL.t("• Alert route: system alarm — the launcher opens at the prayer time")))) + "\n" : "") +
                                       (al && al.stored ? APL.t("• Root state: remembered as {s} · last check {w} ago", { s: al.stored.root ? APL.t("there") : APL.t("not there"), w: ageText(al.stored.at) }) + "\n" : "") +
+                                      /* v8.9.374: a write the TV refused is not a stored answer, and the screen says so */
+                                      (al && al.routeStoredOk === false ? APL.t("⚠ The route could not be saved on this TV, so it is only remembered until the app closes") + "\n" : "") +
                                       (al && al.last ? APL.t("Last alert: {k} · was playing: {p} · resumed after: {r}", { k: alertName(al.last.key),
                                           p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(SEP) : APL.t("nothing"),
                                           r: (al.last.resumed && al.last.resumed.length) ? al.last.resumed.map(srcName).join(SEP) : APL.t("nothing") }) + "\n" : "") +
@@ -1902,11 +1933,16 @@
                                          sentence printed whether or not anything was running; the keeper's
                                          own pid says the same thing and can be checked. */
                                       (st && st.keeper ? APL.t("• Alert engine: running (pid {p})", { p: String(st.keeper) }) + "\n" : "") +
+                                      pushLines() +
                                       probeLines() +
                                       APL.t("• HDMI Audio Route: Recovers automatically on switch") +
                                       /* a system value keeps its own line: never inside an Arabic sentence */
                                       (st.why ? "\n\n" + APL.t("Why:") + "\n" + String(st.why).slice(0, 120) : "") +
-                                      (al && al.lastError ? "\n\n" + APL.t("Last alarm error:") + "\n" + String(al.lastError).slice(0, 160) : "");
+                                      (al && al.lastError ? "\n\n" + APL.t("Last alarm error:") + "\n" + String(al.lastError).slice(0, 160) : "") +
+                                      /* v8.9.374: the check ends with a sentence that says what is wrong and when it last worked */
+                                      ((!st.keeper || route === "unknown" || (both[3] && both[3].failed))
+                                          ? "\n\n" + bridgeSentence() + "\n" + APL.t("Until it answers, the prayer alert opens the launcher to play the adhan.")
+                                          : "");
                             APL.alert({ title: APL.t("Alert Readiness Check"), message: msg, buttons: [{ label: APL.t("OK") }] });
                         }, function (e) { APL.toast(e.message); });
                     }
@@ -2286,6 +2322,10 @@
                         APL.t("Checks right away for a new version."), "update"),
                     action(APL.t("Install Update"), function () { if (APL.updater) APL.updater.install(); },
                         APL.t("Downloads the newest version from GitHub and installs it here, then restarts the launcher."), "update"),
+                    /* 28 Dec 2026: the update that runs on the TV itself. TV-Store is the only thing on a non-root TV
+                       that can install a package: it holds the signing key and the TV's own installer door. */
+                    action(APL.t("Update from TV-Store"), function () { if (APL.updater) APL.updater.storeOrPage(); },
+                        APL.t("Opens Apps2Samsung's TV-Store on the launcher's own page: press OK there and the TV installs the update itself, with the same certificate, so the settings stay."), "update"),
                     info(APL.t("Last install result"), function () {
                         var u = APL.updater, r = u && u.report ? u.report() : "";
                         return r || "-";

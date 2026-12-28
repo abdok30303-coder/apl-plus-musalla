@@ -16,6 +16,13 @@ var http = require("http");
 var os = require("os");
 var fs = require("fs");
 var notificationLayoutProbe = require("./notification-layout-probe");
+var updateInstall = require("./update-install.js");
+
+/* 28 Dec 2026: the update that needs no root. The second rung of the chain the owner set (root/Vetro
+   first, then this, then TV-Store): download the release, check it against the published .sha256, push
+   it to the TV's own sdbd and ask the TV to install it. One at a time, and the caller polls the state
+   instead of holding a message open for the minutes a 28 MB package takes. */
+var selfUpdate = { running: false, step: "", ok: null, error: "", version: "", at: 0 };
 
 var PORT_NAME = "APL_BRIDGE";
 var PORT_NAME_PLAIN = "APL_BRIDGE_PLAIN";
@@ -668,6 +675,36 @@ function handleMessage(data, reply, preferPlain) {
             if (bootLog.length > 10) bootLog = bootLog.slice(-10);
         } catch (eB2) {}
         answer(id, 200, JSON.stringify({ ok: true, boots: bootLog.length }), reply, preferPlain);
+        return;
+    }
+
+    /* POST /self-update { url, sha256, appId, version } starts it; GET /self-update reads the state.
+       The caller is the launcher itself, over the same verified port as everything else. */
+    if (basePath === "/self-update") {
+        /* The controls here are the PORT, not callerIsLauncher: the trusted port is confined by Tizen to apps
+           signed with this package's certificate, and the plain port already demanded a valid token above
+           (callerIsLauncher returns true on 6.5, where appId is not set, so it proves nothing). What may be
+           asked is only "now": the release, its hash and the path come from update-install.plan, never from
+           the request. Every call is logged with what it asked and what came of it. */
+        if (!isLauncher) { noteDenied("not_launcher", path, reply); answer(id, 403, JSON.stringify({ ok: false, error: "not the launcher" }), reply, preferPlain); return; }
+        try { console.log("[self-update] " + method + " from " + (preferPlain ? "plain port, token " + (verifyPlainToken(tokInMsg) ? "ok" : "BAD") : "trusted port")); } catch (eSL) {}
+        if (method === "GET") { answer(id, 200, JSON.stringify(selfUpdate), reply, preferPlain); return; }
+        if (selfUpdate.running) { answer(id, 409, JSON.stringify({ ok: false, error: "an update is already running", state: selfUpdate }), reply, preferPlain); return; }
+        answer(id, 200, JSON.stringify({ ok: true, started: true }), reply, preferPlain);
+        updateInstall.runOnce(selfUpdate, function (finish) {
+            updateInstall.plan(function (eP, plan) {
+                if (eP) return finish(eP);
+                selfUpdate.version = plan.version;
+                updateInstall.install({
+                    url: plan.url, sha256: plan.sha256, appId: plan.appId, version: plan.version, installed: plan.installed,
+                    onStatus: function (st) { selfUpdate.step = st; },
+                    log: function (line) { try { console.log("[self-update] " + line); } catch (eL) {} }
+                }, function (err, r) {
+                    try { console.log("[self-update] " + (err ? "failed: " + err.message : "installed " + (r && r.version)) + " (package " + plan.url + ", sha256 " + plan.sha256.slice(0, 16) + "...)"); } catch (eL2) {}
+                    finish(err, r);
+                });
+            });
+        }, function (err) { if (err) { try { console.log("[self-update] not started: " + err.message); } catch (eL3) {} } });
         return;
     }
 

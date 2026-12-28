@@ -54,6 +54,64 @@
     function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     function tr(a, e) { return ar() ? a : TX(e); }
     function toast(m, ok) { try { if (APL.toast) APL.toast(m, ok); } catch (e) {} }
+
+    /* 28 Dec 2026: the update the TV installs on the screen, by itself.
+       A sideloaded app cannot install a package: the TV's only door for a sideloaded package is its developer
+       connection (sdbd), and driving that needs the signing key and the install token, which only Apps2Samsung's
+       TV-Store holds on the TV (its own private folder, where no other app can read it). TV-Store does accept
+       being opened on one app's page, so the update happens on the screen: it downloads, signs with the same
+       certificate - which is why the settings are kept - and installs. One OK press there, no computer, no USB. */
+    var TVSTORE_APP = "A2STVStore.Store", TVSTORE_PKG = "APLMusalla";
+    /* cb(ok): ok=false means TV-Store is not on this TV. */
+    function openStore(cb) {
+        cb = cb || function () {};
+        var t;
+        try { t = global.tizen; } catch (e) { t = null; }
+        try {
+            if (t && t.application && t.application.launchAppControl && t.ApplicationControl && t.ApplicationControlData) {
+                var ctl = new t.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null,
+                                                   [new t.ApplicationControlData("app", [TVSTORE_PKG])]);
+                t.application.launchAppControl(ctl, TVSTORE_APP,
+                    function () { cb(true); }, function () { cb(false); }, function () {});
+                return true;
+            }
+            if (t && t.application && t.application.launch) {
+                t.application.launch(TVSTORE_APP, function () { cb(true); }, function () { cb(false); });
+                return true;
+            }
+        } catch (e2) {}
+        cb(false);
+        return false;
+    }
+    /* TV-Store, and when it is not on the TV, what to do once - never a web page: a TV cannot download a file
+       from a browser page at all, so sending him there is a dead end (his words, 28 Dec). */
+    function storeOrPage() {
+        var tt = null;
+        try { tt = global.tizen; } catch (eT) {}
+        if (!tt || !tt.application) {
+            /* not a Tizen TV (the LG build): there is no TV-Store to open, so say where the package is instead */
+            saveReport("no-tv-store");
+            try {
+                APL.alert({ title: tr("تحديث اللانشر", "Update the launcher"),
+                            message: tr("التحديث من جوه التطبيق مش ماشي على الجهاز ده. نزّل النسخة الجديدة من صفحة الإصدار:\n", "The in-app update is not working on this device. Get the new version from the release page:\n") + "https://github.com/" + REPO + "/releases/latest",
+                            buttons: [{ label: tr("تمام", "OK") }] });
+            } catch (e1) {}
+            return;
+        }
+        openStore(function (ok) {
+            if (ok) { toast(tr("TV-Store فتح على صفحة اللانشر: اضغط OK لتثبيت النسخة", "TV-Store is open on the launcher's page: press OK to install the update"), true); return; }
+            saveReport("no-tv-store");
+            toast(tr("TV-Store مش متسطب على التلفزيون", "TV-Store is not on this TV"), false);
+            try {
+                APL.alert({
+                    title: tr("التحديث من على الشاشة", "Update from the screen"),
+                    message: tr("التحديث من على الشاشة محتاج TV-Store متسطب على التلفزيون مرة واحدة من Apps2Samsung من الموبايل أو الكمبيوتر.\n\nوبعد كده التحديث بيتم من الريموت: تفتح TV-Store، تلاقي صفحة صلاة لانشر، وتضغط OK.",
+                               "Updating from the screen needs TV-Store installed on the TV once, from Apps2Samsung on a phone or computer.\n\nAfter that the update runs from the remote: open TV-Store, find the Salah Launcher page, press OK."),
+                    buttons: [{ label: tr("تمام", "OK") }]
+                });
+            } catch (e) {}
+        });
+    }
     function cmp(a, b) {
         var x = String(a || "0").split("."), y = String(b || "0").split("."), i, d;
         for (i = 0; i < 4; i++) { d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0); if (d) return d > 0 ? 1 : -1; }
@@ -274,7 +332,8 @@
         writable: [7, "الكتابة في مجلد اللانشر", "writing to the launcher folder"],
         copy: [7, "نسخ الملفات", "copying the files"],
         space: [4, "مساحة التلفزيون", "free space on the TV"],
-        swap: [7, "تبديل الملفات", "swapping the files"]
+        swap: [7, "تبديل الملفات", "swapping the files"],
+        sdb: [8, "التلفزيون يثبت النسخة بنفسه", "the TV installing it itself"]
     };
     function fail(step, reason, extra, v) {
         busy = false;
@@ -286,9 +345,12 @@
         try {
             APL.alert({
                 title: tr("التثبيت من اللانشر ماتمّش", "Install did not finish"),
-                message: msg + "\n\n" + tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v),
-                /* v8.9.277: a second button that opens the release page, so a failed update is never a dead end */
-                buttons: [{ label: tr("حمّل يدوي", "Download by hand"), run: function () { try { global.open("https://github.com/" + REPO + "/releases/latest"); } catch (e) {} } }, { label: tr("تمام", "OK") }]
+                /* 28 Dec 2026: the way out of a failed in-app install is the update from the screen, not a web page.
+                   TV-Store installs it on the TV with the same certificate, so the settings stay. The release page
+                   is only the last resort, when TV-Store is not on the TV at all (storeOrPage falls back to it). */
+                message: msg + "\n\n" + tr("التحديث من جوه اللانشر مش ماشي على التلفزيون ده دلوقتي. TV-Store بيثبت النسخة من على الشاشة بنفس الشهادة، والإعدادات بتفضل زي ما هي.",
+                                            "The in-app install is not working on this TV right now. TV-Store installs the update from the screen itself, with the same certificate, and the settings are kept."),
+                buttons: [{ label: tr("حدّث من TV-Store", "Update from TV-Store"), run: storeOrPage }, { label: tr("تمام", "OK") }]
             });
         } catch (e) {}
     }
@@ -337,9 +399,49 @@
         });
     }
 
+    /* 28 Dec 2026: the second rung of the chain the owner set - root/Vetro first, then this, then TV-Store.
+       With no root the bridge downloads the package, checks it against the .sha256 and pushes it to the
+       TV's own installer. Started and polled, because a 28 MB download outlives one message. */
+    var sdbBusy = false;
+    function sdbTry(v, hash, why) {
+        if (sdbBusy) return;
+        if (!APL.sys || typeof APL.sys.bridge !== "function") { fail("vetro", why, "", v); return; }
+        sdbBusy = true; busy = true;
+        toast(tr("مفيش روت — بجرّب طريق تاني: التلفزيون يثبت النسخة بنفسه", "No root - trying the other way: the TV installs it itself"), true);
+        function stop(reason, extra) { sdbBusy = false; fail("sdb", reason, extra, v); }
+        APL.sys.bridge("POST", "/self-update",
+            JSON.stringify({ url: wgtUrl(v), sha256: hash, appId: "APLMusalla.Home", version: v, installed: U.running }), 20000)
+            .then(function () {
+                var left = 80;   /* about four minutes at three seconds a look */
+                (function look() {
+                    APL.sys.bridge("GET", "/self-update", "", 15000).then(function (r) {
+                        var st = null;
+                        try { st = r && r.body ? JSON.parse(r.body) : r; } catch (e) { st = r; }
+                        if (st && st.running) {
+                            if (left-- > 0) { global.setTimeout(look, 3000); return; }
+                            stop(tr("التحديث أخد وقت طويل من غير نتيجة", "the update took too long with no result"), "self-update-timeout");
+                            return;
+                        }
+                        if (st && st.ok) {
+                            sdbBusy = false; busy = false;
+                            saveReport("OK " + v + " (the TV installed it)");
+                            toast(tr("اتثبّتت النسخة " + v + ". بعيد التشغيل...", "Version " + v + " installed. Restarting..."), true);
+                            global.setTimeout(function () { try { global.location.reload(); } catch (e) {} }, 2500);
+                            return;
+                        }
+                        stop(st && st.error ? String(st.error) : tr("التلفزيون رفض التثبيت", "the TV refused the install"), "self-update");
+                    }, function (e) {
+                        stop(tr("ماقدرتش أتابع التثبيت", "could not follow the install"), String(e && e.message || e));
+                    });
+                })();
+            }, function (e) {
+                stop(why + " / " + tr("طريق التلفزيون مش متاح", "the TV's own installer is not reachable"), String(e && e.message || e));
+            });
+    }
+
     function doInstall(v, hash) {
         var sys = APL.sys;
-        if (!sys || typeof sys.exec !== "function") { fail("vetro", tr("اللانشر مفيهوش وصلة لـ Vetro", "this launcher has no connection to Vetro"), "", v); return; }
+        if (!sys || typeof sys.exec !== "function") { sdbTry(v, hash, tr("اللانشر مفيهوش وصلة لـ Vetro", "this launcher has no connection to Vetro")); return; }
         busy = true;
         toast(tr("بفحص التلفزيون قبل التحديث...", "Checking the TV before the update..."), true);
         sys.exec(preflightCmd()).then(function (r) {
@@ -347,7 +449,7 @@
             info = o;
             var det = "uid=" + (o.UID || "?") + " dir=" + (o.W || "-") + " curl=" + (has(o, "curl") ? "y" : "n") + " wget=" + ((has(o, "wget") || has(o, "busybox")) ? "y" : "n") +
                       " unzip=" + ((has(o, "unzip") || has(o, "busybox") || has(o, "bsdtar") || has(o, "python3")) ? "y" : "n") + " net=" + (o.NETCURL || "-") + " free=" + (o.FREE_KB || "?") + "KB wfree=" + (o.FREE_W_KB || "?") + "KB";
-            if (!o.UID) { fail("vetro", tr("Vetro رد بس مش بيشغّل الأوامر", "Vetro answered but did not run the command"), String((r && r.output) || "").slice(0, 80), v); return; }
+            if (!o.UID) { sdbTry(v, hash, tr("Vetro رد بس مش بيشغّل الأوامر", "Vetro answered but did not run the command")); return; }
             if (!o.W) { fail("folder", tr("ماقدرتش ألاقي مجلد اللانشر على التلفزيون", "could not find the launcher folder on the TV"), "page=" + ((global.location && global.location.pathname) || "?"), v); return; }
             if (!has(o, "curl") && !has(o, "wget") && !has(o, "busybox")) { fail("tools", tr("مفيش curl ولا wget على التلفزيون", "the TV has no curl or wget"), det, v); return; }
             if (!has(o, "unzip") && !has(o, "busybox") && !has(o, "bsdtar") && !has(o, "python3")) { fail("tools", tr("مفيش أداة فك ضغط (unzip) على التلفزيون", "the TV has no unzip tool"), det, v); return; }
@@ -365,7 +467,7 @@
                 global.setTimeout(function () { poll(v, 300, o); }, 3000);
             }, function (e) { fail("vetro", tr("Vetro مارضيش يشغّل التحديث", "Vetro would not start the update"), String(e && e.message || e), v); });
         }, function (e) {
-            fail("vetro", tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)"), String(e && e.message || e), v);
+            sdbTry(v, hash, tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)") + " " + String(e && e.message || e));
         });
     }
 
@@ -479,7 +581,7 @@
 
 
     APL.updater = {
-        check: check, install: install, reset: reset,
+        check: check, install: install, reset: reset, openStore: openStore, storeOrPage: storeOrPage,
         running: function () { return U.running; },
         installed: function () { return U.installed; },
         latest: function () {

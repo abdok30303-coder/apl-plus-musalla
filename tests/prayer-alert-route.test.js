@@ -28,7 +28,9 @@ function world(opts) {
     };
     ctx.global = ctx;
     ctx.localStorage = store();
-    if (opts.scheduleAt) ctx.localStorage.setItem("apl.daemonScheduleAt", String(opts.scheduleAt));
+    /* v8.9.374: freshness is the window the push covers, not the time of the push */
+    if (opts.scheduleAt) ctx.localStorage.setItem("apl.daemonScheduleUntil", String(opts.scheduleAt));
+    if (opts.scheduleAt) ctx.localStorage.setItem("apl.daemonScheduleAt", String(Date.now()));
     /* opts.root === undefined means this build has no background engine at all (the owner's TV today) */
     if (opts.root !== undefined) {
         ctx.APL.bgAudio = {
@@ -66,7 +68,7 @@ function stamp(key, d) {
 }
 
 var NOW = Date.now();
-var w = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 60000 });
+var w = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW + 30 * 24 * 3600000 });
 w.ctx.localStorage.setItem("apl.alarmIds", JSON.stringify(["old-1"]));
 w.ctx.__seeded = ["old-1"];   /* the leftover alarm is on the screen, as a real one would be */
 
@@ -89,19 +91,21 @@ w.ctx.alarmSync().then(function (n) {
         assert.strictEqual(w2.added.length, 1, "root without a schedule: the alarm is registered");
         assert.strictEqual(w2.ctx.alarmState().route, "alarm", "state: the alarm route is named");
 
-        /* 3. a schedule the daemon got more than a day and a half ago is not trusted either */
-        var w3 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 40 * 3600000 });
+        /* 3. a schedule whose window has run out is not trusted (v8.9.374: the window the push covers, not a 36-hour age) */
+        var w3 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 3600000 });
         return w3.ctx.alarmSync().then(function (n3) {
             assert.strictEqual(n3, 1, "stale schedule: the alarm path is used");
 
-            /* 4. no root at all (the owner's TV): exactly the v8.9.121 behaviour */
+            /* 4. no root at all (the owner's TV): exactly the v8.9.121 behaviour. v8.9.374: with no bridge object at
+               all there is nothing to measure, so the route is named "unknown" rather than claiming the alarm route
+               was measured - the alarm is still registered, which is what matters here. */
             var w4 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }] });
             return w4.ctx.alarmSync().then(function (n4) {
                 assert.strictEqual(n4, 1, "no root: one alarm");
-                assert.strictEqual(w4.ctx.alarmState().route, "alarm", "no root: the alarm route is named");
+                assert.strictEqual(w4.ctx.alarmState().route, "unknown", "no bridge to ask: the route is not measured");
 
                 /* 5. one Vetro round trip a minute, not one per retry-ladder step */
-                var w5 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 60000 });
+                var w5 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW + 30 * 24 * 3600000 });
                 return w5.ctx.alarmSync().then(function () { return w5.ctx.alarmSync(); }).then(function () {
                     return w5.ctx.alarmSync();
                 }).then(function () {
@@ -109,7 +113,7 @@ w.ctx.alarmSync().then(function (n) {
 
                     /* 6. the daemon already played this prayer: catch-up must not play it a second time */
                     var just = at(-3);
-                    var w6 = world({ alerts: undefined, root: true, scheduleAt: NOW - 60000,
+                    var w6 = world({ alerts: undefined, root: true, scheduleAt: NOW + 30 * 24 * 3600000,
                                      list: [{ key: "dhuhr", at: just }], lastFired: stamp("dhuhr", just) });
                     return w6.ctx.catchUp(8).then(function (k) {
                         assert.strictEqual(k, "", "the daemon played it: nothing plays in the app");
@@ -118,7 +122,7 @@ w.ctx.alarmSync().then(function (n) {
                         assert.strictEqual(d6.catchUpSkipped, "dhuhr", "diag: the skip is recorded");
 
                         /* 7. the daemon played an earlier prayer: this one still plays */
-                        var w7 = world({ alerts: undefined, root: true, scheduleAt: NOW - 60000,
+                        var w7 = world({ alerts: undefined, root: true, scheduleAt: NOW + 30 * 24 * 3600000,
                                          list: [{ key: "dhuhr", at: just }], lastFired: stamp("fajr", at(-300)) });
                         return w7.ctx.catchUp(8).then(function (k7) {
                             assert.strictEqual(k7, "dhuhr", "the daemon did not play it: catch-up plays it");

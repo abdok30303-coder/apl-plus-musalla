@@ -133,7 +133,17 @@
     }
 
     /* Tizen: hide() keeps the app warm and puts the TV back on the screen that was there before the alarm.
-       exit() is the fallback when hide() is not available on this firmware. */
+       exit() is the fallback when hide() is not available on this firmware.
+       v8.9.374: before exiting, the app writes /tmp/apl-launcher-exit. The persistence guard restarts a launcher it finds
+       dead, and without this marker that is what it did after every alarm adhan on this firmware: the adhan ended, the
+       app exited, the guard started it again, and the owner heard a second startup sound and got the launcher in front
+       of the screen he was watching. daemon.sh launcher_exit_intended reads the marker and holds for 5 minutes. */
+    function markIntentionalExit() {
+        try {
+            if (!APL.sys || !APL.sys.exec) return;
+            APL.sys.exec("printf '%s' \"$(date +%s)\" > /tmp/apl-launcher-exit 2>/dev/null; true");
+        } catch (e) {}
+    }
     function hideOrExit() {
         var how = "";
         try {
@@ -141,6 +151,7 @@
             if (app && typeof app.hide === "function") { app.hide(); how = "hide"; }
         } catch (e) { how = ""; }
         if (!how) {
+            markIntentionalExit();
             try { global.tizen.application.getCurrentApplication().exit(); how = "exit"; } catch (e2) {}
         }
         return how;

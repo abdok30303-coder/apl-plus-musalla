@@ -8,7 +8,9 @@ The version comes from app/config.xml, so the file name always matches the packa
 Usage:
   python3 tools/build-wgt.py
 """
-import hashlib, subprocess
+import hashlib
+import json
+import time, subprocess
 import os
 import re
 import sys
@@ -52,12 +54,18 @@ def _deflate(raw, name):
 # helper of the native source hand-off (v8.9.133: nothing in js/system.js runs it any more, the input request is the
 # original launcher's again), and apl-diag.sh (a dev tool too: ux-extras.js rootDiag() has a built-in fallback).
 EXCLUDE_NAMES = {"TV-TEST.md", "apl-diag.sh", "APLSourceHandoff.dll", "APLSourceHandoff.runtimeconfig.json"}
-EXCLUDE_EXT = {".cs", ".csproj"}
+EXCLUDE_EXT = {".cs", ".csproj", ".pyc", ".pyo"}
 EXCLUDE_PREFIX = ("js/_p_",)   # local scratch files, never tracked
+# v8.9.374: a compiled Python file that nothing shipped was in the package for a while - 8.9.372 carries
+# background/__pycache__/ez-page-receiver.cpython-310.pyc - because a build ran while that folder was in the tree.
+# A .pyc is never part of the app, and it made the package differ from the tree it claims to be.
+EXCLUDE_DIRS = {"__pycache__"}
 
 
 def _skip(rel):
     base = os.path.basename(rel)
+    if any(part in EXCLUDE_DIRS for part in rel.split("/")[:-1]):
+        return True
     return (rel in EXCLUDE_NAMES or os.path.splitext(base)[1].lower() in EXCLUDE_EXT
             or any(rel.startswith(pf) for pf in EXCLUDE_PREFIX))
 
@@ -168,12 +176,51 @@ def main():
                  "and build again.\n%s" % (emb.stdout or "").strip())
     if not os.path.isfile(os.path.join(APP, "config.xml")):
         sys.exit("build-wgt: app/config.xml is missing")
+    # v8.9.374: the bundle is committed by hand, so nothing in a local build said whether it still matched the js
+    # sources. The workflow checks it (make-bundle.py --check); the build checks it now too, so a stale bundle cannot
+    # be packaged by anyone running this script.
+    bun = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make-bundle.py"), "--check"],
+                         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if bun.returncode != 0:
+        sys.exit("build-wgt: app/js/app.bundle.js does not match the js sources, so the TV would run an old bundle - run\n"
+                 "  python3 tools/make-bundle.py && python3 tools/check-daemon-embed.py --fix\n"
+                 "and build again.\n%s" % (bun.stdout or "").strip())
     os.makedirs(RELEASES, exist_ok=True)
     out = os.path.join(RELEASES, "salah-launcher-v%s.wgt" % version)
     zip_tree(APP, out)
     digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
     with open(out + ".sha256", "w", encoding="utf-8", newline="\n") as f:
         f.write("%s  %s\n" % (digest, os.path.basename(out)))
+    # v8.9.374: which commit this package was built from. Without it a .wgt can be published that does not correspond to
+    # the tree being released, and nobody can tell by eye - the release workflow checks the hash beside the file, which
+    # only proves the file has not changed since it was hashed. The workflow refuses a package whose commit is not the
+    # commit being published, and whose own version.json does not match the tag.
+    commit = ""
+    dirty = ""
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True).stdout.strip()
+        # the package and its sidecars are this script's own outputs: they are never a "dirty tree", or the flag could
+        # never be false
+        dirty = "\n".join(ln for ln in subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, stdout=subprocess.PIPE,
+                                                       stderr=subprocess.DEVNULL, text=True).stdout.splitlines()
+                           if "releases/salah-launcher-" not in ln).strip()
+    except Exception:
+        commit = ""
+    prov = {
+        "version": version,
+        "commit": commit,
+        "tree_dirty": bool(dirty),
+        "sha256": digest,
+        "size": os.path.getsize(out),
+        "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    with open(out + ".build.json", "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(prov, indent=2, sort_keys=True) + "\n")
+    if dirty:
+        print("NOTE: the working tree has uncommitted changes; the package cannot be traced to its commit until they")
+        print("  are committed. The release workflow refuses a package whose build.json commit is not the commit")
+        print("  being published, so commit before tagging.")
     print("wgt: %s" % out)
     print("  version %s, size %.1f MB, sha256 %s" % (version, os.path.getsize(out) / 1e6, digest))
     tracked = subprocess.run(["git", "ls-files", "--error-unmatch", os.path.relpath(out, ROOT)],
