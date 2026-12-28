@@ -317,7 +317,10 @@ function install(opts, cb) {
         c2.connect(function (eR) {
             if (eR) {
                 try { c2.close(); } catch (e) {}
-                return end(new Error("the connection dropped during the install and the TV could not be asked what it has now (" + eR.message + "), so treat this as not installed"));
+                /* say what we know, not what we guess: he reads this on a TV from across the room, and
+                   "failed" about an install that may have landed sends him to reinstall something that is
+                   already there */
+                return end(new Error("the connection dropped and the TV could not be asked, so it is unknown whether it installed: check the version on the TV before trying again (" + eR.message + ")"));
             }
             c2.exec("0 vd_applist", function (eL, list) {
                 try { c2.close(); } catch (e) {}
@@ -331,7 +334,7 @@ function install(opts, cb) {
                     return end(null, { version: vm[1], remote: remote, reply: text, confirmed: vm[1], reconciled: true });
                 }
                 if (vm) return end(new Error("the connection dropped during the install and the TV lists " + vm[1] + ", not " + (opts.version || man.version) + ": the update did not land"));
-                end(new Error("the connection dropped during the install and the TV does not list " + opts.appId + " with a readable version, so treat this as not installed"));
+                end(new Error("the connection dropped and the TV could not be read, so it is unknown whether it installed: check the version on the TV before trying again"));
             }, 30000);
         });
     }
@@ -429,7 +432,7 @@ function install(opts, cb) {
                                         /* fail closed: a check that answers "fine" when it cannot read the TV is
                                            worse than no check, because this is what would catch a set that stopped
                                            enforcing the certificate */
-                                        return end(new Error("could not read " + opts.appId + "'s version from the TV after the install (" + (L ? String(L).replace(/\s+/g, " ").slice(0, 80) : "no answer") + "), so it is not counted as installed"));
+                                        return end(new Error("the TV could not be read after the install, so it is unknown whether it installed: check the version on the TV before trying again (" + (L ? String(L).replace(/\s+/g, " ").slice(0, 80) : "no answer") + ")"));
                                     }
                                     if (vm[1] !== (opts.version || man.version)) {
                                         return end(new Error("the TV lists " + vm[1] + " after the install, not " + (opts.version || man.version) + ": treat this as not installed"));

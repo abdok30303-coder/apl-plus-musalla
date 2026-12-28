@@ -158,7 +158,7 @@ web.listen(0, "127.0.0.1", function () {
                                                     /* 7. the TV lists the app but no readable version: fail closed */
                                                     daemon("install end\n", "0 APLMusalla.Home (no version here)\n", function (srv7, port7) {
                                                         run({ sha256: digest, appId: "APLMusalla.Home", version: "9.9.9", installed: "9.9.8", sdbPort: port7 }, function (e7) {
-                                                            ok(!!e7 && /could not read/.test(e7.message), "a listing with no readable version is not a success: " + (e7 && e7.message));
+                                                            ok(!!e7 && /unknown whether it installed/.test(e7.message), "a listing with no readable version is not a success: " + (e7 && e7.message));
                                                             srv7.close();
 
                                                             /* 8. a redirect loop is capped, not followed for ever */

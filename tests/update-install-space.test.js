@@ -118,7 +118,7 @@ web.listen(0, "127.0.0.1", function () {
                                that must say so plainly, not guess "failed" or "done" */
                             daemon("Filesystem 1K-blocks Used Available Use% Mounted\n/dev/root 900000 100000 800000 11% /tmp\n", function (p4) {
                                 run(p4, function (e4) {
-                                    ok(!!e4 && /could not be asked what it has now/.test(e4.message), "85b a dropped connection that cannot be checked is reported as unknown: " + (e4 && e4.message));
+                                    ok(!!e4 && /could not be asked/.test(e4.message), "85b a dropped connection that cannot be checked is reported as unknown: " + (e4 && e4.message));
                                     servers.forEach(function (s) { try { s.close(); } catch (e) {} });
                             socks.forEach(function (s) { try { s.destroy(); } catch (e) {} });
                             if (fails) process.exitCode = 1;
