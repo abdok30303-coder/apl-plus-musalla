@@ -337,7 +337,11 @@ function install(opts, cb) {
                 if (man.sigState === "stub") return end(new Error("the package carries an empty author-signature.xml, which is not a signature; nothing was installed"));
                 if (man.sigState === "absent") log("this release is unsigned: installing it as published (the TV's certificate check still applies)");
                 status("space");
-                var needKb = Math.ceil((man.size || 0) / 1024) + 5120;   /* the package plus a 5 MB margin */
+                /* the package plus a 5 MB margin, measured from the file that is actually on disk - the
+                   manifest carries no size, and a requirement of "margin only" would pass a full TV */
+                var pkgKb = 0;
+                try { pkgKb = Math.ceil(fs.statSync(file).size / 1024); } catch (ePS) {}
+                var needKb = pkgKb + 5120;
                 client = new SDB.Client(opts.sdbHost || "127.0.0.1", opts.sdbPort || 26101);
                 if (opts.trace) client.trace = opts.trace;
                 client.connect(function (e3) {
@@ -354,7 +358,9 @@ function install(opts, cb) {
                         var rows = String(dfOut || "").replace(/\s+$/, "").split("\n");
                         var cols = rows.length ? rows[rows.length - 1].trim().split(/\s+/) : [];
                         var freeKb = parseInt(cols[3], 10);
-                        if (freeKb) {
+                        /* fail closed: a guard that passes because it could not read the TV is not a guard */
+                        if (!(freeKb > 0)) return end(new Error("could not read the free space on the TV (df said: " + (String(dfOut || "").replace(/\s+/g, " ").slice(0, 80) || "nothing") + "), so nothing was pushed"));
+                        {
                             if (freeKb < needKb) {
                                 return end(new Error("the TV has " + freeKb + " KB free where the package goes and the update needs " + needKb + " KB, so nothing was pushed"));
                             }
