@@ -82,8 +82,26 @@ jobs:
             gh release upload "$TAG" $assets --clobber
             gh release edit "$TAG" --latest
           else
-            gh release create "$TAG" $assets --target "$GITHUB_SHA" --title "Salah Launcher v${ver}" --latest \
-              --notes "Install the .wgt with Apps2Samsung (custom .wgt). Own package IDs (APLMusalla*): it installs next to APL Launcher and does not replace it. If you have 8.7.17 installed, uninstall it first. MIT licensed, see LICENSE. Tested by the maintainer on a real Samsung TV.$( [ "${{ steps.signed.outputs.signed }}" = "no" ] && printf '\n\nThis release is unsigned: the in-launcher self-update falls back to TV-Store until it is signed with the certificate the TV holds.' )"
+            {
+              cat <<'NOTES'
+          Install the .wgt with Apps2Samsung (custom .wgt). Own package IDs (APLMusalla*): it installs next to APL Launcher and does not replace it. MIT licensed, see LICENSE.
+
+          **Updating from now on, in plain words.** The launcher tries three rungs in order:
+          1. Its own self-update: it downloads the release .wgt from this repository and installs it on the TV - one press on the remote, no PC.
+          2. TV-Store: if the package this release carries is unsigned, or the install cannot be done, the same screen hands the update to TV-Store, which installs it the way it always has.
+          3. The public path, unchanged: Apps2Samsung, or the .wgt by hand.
+
+          **What has been tested, and what has not.** The app has been used on a real Samsung TV. The update chain is new and has not been run on a TV yet - it has only been exercised against a fake installer. If it fails, updating from TV-Store works exactly as before.
+
+          **If you are on an older version** (8.7.17 through 8.9.372): uninstall the launcher once, then install this one from TV-Store or with the .wgt. You do not have to do that again after this.
+
+          Twenty-odd fixes ride with this release: the listing and download guards, a space check before an install, a dropped install reconciled with the TV instead of reported as failed, and an install that cannot be checked reported as unknown rather than failed.
+          NOTES
+              if [ "${{ steps.signed.outputs.signed }}" = "no" ]; then
+                printf '\n\nThis release is unsigned: the in-launcher self-update falls back to TV-Store until it is signed with the certificate the TV holds.\n'
+              fi
+            } > "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" $assets --target "$GITHUB_SHA" --title "Salah Launcher v${ver}" --latest --notes-file "$RUNNER_TEMP/notes.md"
           fi
       - name: Retire superseded files (older builds used APL Launcher's ids or the old name)
         run: |
