@@ -155,7 +155,7 @@ Client.prototype._onFrame = function (command, arg0, arg1, payload, finish) {
 
 Client.prototype._send = function (command, arg0, arg1, payload) {
     if (!this.sock || this.closed) throw new Error("sdb connection is not open");
-    this.sock.write(frame(command, arg0, arg1, payload));
+    return this.sock.write(frame(command, arg0, arg1, payload));   /* false = the buffer is full */
 };
 
 /* open one stream for a service string ("shell:ls\0", "sync:\0"); cb(err, channel) */
@@ -168,7 +168,7 @@ Client.prototype.open = function (service, handlers, cb) {
     return ch;
 };
 
-Client.prototype.send = function (ch, data) { this._send(CMD.WRTE, ch.localId, ch.remoteId, data); };
+Client.prototype.send = function (ch, data) { return this._send(CMD.WRTE, ch.localId, ch.remoteId, data); };
 
 Client.prototype.end = function (ch) {
     try { this._send(CMD.CLSE, ch.localId, ch.remoteId); } catch (e) {}
@@ -205,46 +205,67 @@ Client.prototype.exec = function (command, cb, timeoutMs) {
     if (timer.unref) timer.unref();
 };
 
-/* sync: push a local file to a path on the TV, cb(err) */
+/* sync: push a local file to a path on the TV, cb(err).
+
+   Three things this gets right, each one a bug that shipped:
+   - the channel is cleared on the success path too, not only on an error (a successful update used to
+     leave its channel behind for the life of the service);
+   - the daemon's OKAY/FAIL is ACCUMULATED: a reply can arrive in pieces, and assuming the first chunk
+     holds all of it meant done() was never called on a fragmented link, so the push hung and the
+     one-at-a-time flag stayed up for ever;
+   - writes honour backpressure: 28 MB is 437 chunks, and writing them all at once buffers the whole
+     package on the socket when the TV reads slowly. When write() says stop, we wait for drain. */
 Client.prototype.push = function (localPath, remotePath, cb) {
     var fs = require("fs");
-    var self = this, size, fd, sent = 0, answered = false;
+    var self = this, size, fd, sent = 0, answered = false, replyBuf = new Buffer(0), timer = null, ch = null;
+
     try { size = fs.statSync(localPath).size; } catch (e) { return cb(e); }
-    try { fd = fs.openSync(localPath, "r"); } catch (e) { return cb(e); }
+    try { fd = fs.openSync(localPath, "r"); } catch (e2) { return cb(e2); }
 
     function done(err) {
         if (answered) return;
         answered = true;
-        try { fs.closeSync(fd); } catch (e) {}
-        if (err) { delete self.channels[ch.localId]; }
+        if (timer) { clearTimeout(timer); timer = null; }
+        try { fs.closeSync(fd); } catch (e3) {}
+        if (ch) delete self.channels[ch.localId];      /* every path, success included */
         cb(err || null);
     }
-    function packet(tag, payload) { self.send(ch, Buffer.concat([new Buffer(tag, "binary"), u32(payload ? payload.length : 0), payload || new Buffer(0)])); }
-    function step() {
-        if (sent >= size) {
-            /* DONE carries the modification time; the daemon answers OKAY or FAIL */
-            var t = new Date();
-            var mtime = Math.floor(t.getTime() / 1000);
-            self.send(ch, Buffer.concat([new Buffer("DONE", "binary"), u32(mtime)]));
-            return;
-        }
-        var want = Math.min(SYNC_CHUNK, size - sent);
-        var buf = new Buffer(want);
-        var got = 0;
-        try { got = fs.readSync(fd, buf, 0, want, sent); } catch (e) { return done(e); }
-        if (got <= 0) return done(new Error("the package ended early"));
-        sent += got;
-        packet("DATA", buf.slice(0, got));
+    function packet(tag, payload) {
+        return self.send(ch, Buffer.concat([new Buffer(tag, "binary"), u32(payload ? payload.length : 0), payload || new Buffer(0)]));
+    }
+    function resume() {
+        try { self.sock.removeListener("drain", resume); } catch (e4) {}
         step();
     }
-    var ch = this.open("sync:\u0000", {
+    function step() {
+        if (answered) return;
+        if (sent >= size) {
+            /* DONE carries the modification time; the daemon answers OKAY or FAIL */
+            self.send(ch, Buffer.concat([new Buffer("DONE", "binary"), u32(Math.floor(Date.now() / 1000))]));
+            return;
+        }
+        var want = Math.min(SYNC_CHUNK, size - sent), buf = new Buffer(want), got = 0;
+        try { got = fs.readSync(fd, buf, 0, want, sent); } catch (e5) { return done(e5); }
+        if (got <= 0) return done(new Error("the package ended early"));
+        sent += got;
+        var flushed = packet("DATA", buf.slice(0, got));
+        if (flushed === false) { try { self.sock.once("drain", resume); } catch (e6) {} return; }
+        step();
+    }
+
+    ch = this.open("sync:\u0000", {
         onData: function (d) {
-            var s = d.toString("binary");
-            if (s.indexOf("FAIL") === 0) {
-                var n = d.length >= 12 ? d.readUInt32LE(8) : 0;
-                return done(new Error("the TV refused the file: " + d.slice(12, 12 + n).toString("utf8")));
+            replyBuf = Buffer.concat([replyBuf, d]);
+            if (replyBuf.length < 4) return;
+            var tag = replyBuf.slice(0, 4).toString("binary");
+            if (tag === "OKAY") return done(null);
+            if (tag === "FAIL") {
+                if (replyBuf.length < 8) return;
+                var n = replyBuf.readUInt32LE(4);
+                if (replyBuf.length < 8 + n) return;      /* the message itself can arrive in pieces too */
+                return done(new Error("the TV refused the file: " + replyBuf.slice(8, 8 + n).toString("utf8")));
             }
-            if (s.indexOf("OKAY") === 0) return done(null);
+            done(new Error("the TV answered the push with something else: " + tag));
         },
         onClose: function (err) { done(err || new Error("the TV closed the push before it answered")); }
     }, function (err) {
@@ -253,6 +274,14 @@ Client.prototype.push = function (localPath, remotePath, cb) {
         packet("SEND", new Buffer(remotePath + ",33188", "binary"));   /* 0644 */
         step();
     });
+    /* a push that never hears back must not hang the updater for ever */
+    timer = setTimeout(function () {
+        var e7 = new Error("the push did not finish within ten minutes");
+        e7.code = "TIMEOUT";
+        try { self.end(ch); } catch (e8) {}
+        done(e7);
+    }, 600000);
+    if (timer.unref) timer.unref();
 };
 
 module.exports = { Client: Client, CMD: CMD, frame: frame };

@@ -23,7 +23,8 @@ function frame(cmd, a0, a1, payload) {
 }
 
 /* a daemon that answers the way the TV does, with a switch for the AUTH case */
-function daemon(auth, cb) {
+function daemon(auth, cb, opts) {
+    opts = opts || {};
     var got = { commands: [], shell: [], pushed: null };
     var srv = net.createServer(function (sock) {
         var buf = new Buffer(0), pushed = [];
@@ -51,7 +52,13 @@ function daemon(auth, cb) {
                     var tag = payload.slice(0, 4).toString("binary");
                     if (tag === "SEND") got.pushed = { path: payload.slice(8).toString("utf8").split(",")[0], data: new Buffer(0) };
                     else if (tag === "DATA") got.pushed.data = Buffer.concat([got.pushed.data, payload.slice(8)]);
-                    else if (tag === "DONE") sock.write(frame(CMD.WRTE, a1, a0, new Buffer("OKAY\u0000\u0000\u0000\u0000", "binary")));
+                    else if (tag === "DONE") {
+                        var reply = frame(CMD.WRTE, a1, a0, new Buffer("OKAY\u0000\u0000\u0000\u0000", "binary"));
+                        if (!opts.splitReply) { sock.write(reply); continue; }
+                        /* a reply CAN arrive in pieces: two bytes now, the rest after a pause */
+                        sock.write(reply.slice(0, 2));
+                        setTimeout(function () { try { sock.write(reply.slice(2)); } catch (e) {} }, 40);
+                    }
                 } else if (cmd === CMD.CLSE) {
                     sock.write(frame(CMD.CLSE, a1, a0));
                 }
@@ -86,6 +93,24 @@ daemon(false, function (srv, port, got) {
     });
 });
 
+/* the daemon's OKAY arrives in two chunks: the push must still finish, and the channel must be gone */
+function splitCase() {
+    daemon(false, function (srv3, port3, got3) {
+        var c = new SDB.Client("127.0.0.1", port3);
+        c.connect(function (err) {
+            ok(!err, "split: the handshake works: " + (err && err.message));
+            c.push(src, "/tmp/x.wgt", function (e) {
+                ok(!e, "split: a reply that arrives in pieces still finishes the push: " + (e && e.message));
+                ok(got3.pushed && got3.pushed.data.length === blob.length, "split: and every byte arrived (" + (got3.pushed ? got3.pushed.data.length : -1) + ")");
+                ok(Object.keys(c.channels).length === 0, "split: the channel is cleared on success, not only on an error");
+                c.close(); srv3.close();
+                if (fails) process.exit(1);
+                console.log("ok   sdb-client: handshake, shell, sync push byte-for-byte, a reply split across chunks, the channel cleared on success, and AUTH refused with a reason");
+            });
+        });
+    }, { splitReply: true });
+}
+
 function authCase() {
     daemon(true, function (srv2, port2) {
         var c = new SDB.Client("127.0.0.1", port2);
@@ -93,8 +118,7 @@ function authCase() {
             ok(!!err && err.code === "AUTH_REQUIRED", "a set that answers AUTH is reported as needing a key, not silently failed");
             ok(/Host PC IP/.test(String(err && err.message)), "and the message says what to change");
             c.close(); srv2.close();
-            if (fails) process.exit(1);
-            console.log("ok   sdb-client: handshake, shell, sync push byte-for-byte, and AUTH refused with a reason");
+            splitCase();
         });
     });
 }
