@@ -48,12 +48,15 @@ function sha256File(file, cb) {
    stream has an error handler, so a full disk is a download failure and not an uncaught exception
    that would take the bridge down. */
 var REDIRECT_MAX = 3;
+/* a release .wgt is 28-30 MB; this is far above it and still refuses anything runaway */
+var MAX_BYTES = 200 * 1024 * 1024;
 var HOSTS_OK = { "raw.githubusercontent.com": 1, "github.com": 1, "objects.githubusercontent.com": 1 };
 
 function download(url, file, cb, depth, policy) {
     policy = policy || {};
     depth = depth || 0;
     var mod = /^http:\/\//i.test(url) ? http : https, req, out = null, size = 0, done = false;
+    var cap = policy.maxBytes || MAX_BYTES;
     function finish(err, bytes) {
         if (done) return;
         done = true;
@@ -82,7 +85,15 @@ function download(url, file, cb, depth, policy) {
                 return download(next, file, cb, depth + 1, policy);
             }
             if (res.statusCode !== 200) { res.resume(); return finish(new Error("HTTP " + res.statusCode)); }
-            res.on("data", function (d) { size += d.length; });
+            var declared = parseInt(res.headers["content-length"] || "0", 10);
+            if (declared > cap) { res.resume(); return finish(new Error("the package is " + declared + " bytes, larger than the " + cap + " byte ceiling, so it was not downloaded")); }
+            res.on("data", function (d) {
+                size += d.length;
+                if (size > cap) {
+                    try { req.abort(); } catch (e9) {}
+                    finish(new Error("the download passed the " + cap + " byte ceiling and was stopped"));
+                }
+            });
             res.pipe(out);
             out.on("finish", function () { finish(null, size); });
             res.on("error", function (e) { finish(e); });
@@ -142,7 +153,13 @@ function zipNames(buf) {
 }
 
 /* version.json when the package carries one, else the widget manifest's own version; plus the app and
-   package ids, so a package for another app can never be installed over this one. */
+   package ids, so a package for another app can never be installed over this one.
+
+   WHAT "signed" MEANS HERE, and what it does not: a Tizen XML signature is NOT verified in this file.
+   Doing that properly means canonicalising the package and checking RSA-SHA256 over its references -
+   that is the TV's job at install time, and it is the check that actually refuses a substituted
+   package. This only refuses the obvious: no author-signature.xml at all, or one that is empty or
+   carries no SignatureValue. It is a pre-filter, never the guarantee. */
 function readManifest(file, cb) {
     fs.readFile(file, function (e, buf) {
         if (e) return cb(e);
@@ -157,14 +174,15 @@ function readManifest(file, cb) {
                 var mVer = /<widget[^>]*\bversion="([^"]+)"/.exec(t);
                 if (!version) version = mVer ? mVer[1] : "";
                 if (!/^\d+(\.\d+){1,3}$/.test(version)) return cb(new Error("the package does not say which version it is"));
-                /* a Tizen package carries two signature files; without them it cannot be the project-signed
-                   release, so there is no point pushing it at the TV to be told the same thing */
-                var signed = false;
-                try {
-                    var names = zipNames(buf), i;
-                    for (i = 0; i < names.length; i++) { if (names[i] === "author-signature.xml") { signed = true; break; } }
-                } catch (eS) {}
-                cb(null, { version: version, appId: mApp ? mApp[1] : "", packageId: mPkg ? mPkg[1] : "", signed: signed });
+                var out = { version: version, appId: mApp ? mApp[1] : "", packageId: mPkg ? mPkg[1] : "", signed: false };
+                var names = [];
+                try { names = zipNames(buf); } catch (eS) { return cb(null, out); }
+                if (names.indexOf("author-signature.xml") < 0) return cb(null, out);
+                readZipEntry(buf, "author-signature.xml", function (eSig, sig) {
+                    var st = eSig ? "" : sig.toString("utf8");
+                    out.signed = /<SignatureValue>/.test(st) && st.length > 200;
+                    cb(null, out);
+                });
             });
         });
     });
@@ -276,6 +294,7 @@ function install(opts, cb) {
         finished = true;
         if (client) { try { client.close(); } catch (eC) {} }
         try { fs.unlinkSync(file); } catch (eU) {}
+        try { fs.unlinkSync(file + ".part"); } catch (eU2) {}
         cb(err || null, result);
     }
 
@@ -283,19 +302,24 @@ function install(opts, cb) {
     if (!opts.appId) return end(new Error("no application id to install"));
 
     try { fs.mkdirSync(dir); } catch (e) {}
+    /* the bytes land in a .part file and only become the package once the SHA-256 matches: a half-written
+       or wrong download never sits at the path anything else might pick up */
+    var part = file + ".part";
     status("download");
-    download(opts.url, file, function (err, bytes) {
+    download(opts.url, part, function (err, bytes) {
         if (err) return end(new Error("download: " + err.message));
-        log("downloaded " + bytes + " bytes to " + file);
+        log("downloaded " + bytes + " bytes to " + part);
         status("check");
-        sha256File(file, function (e2, got) {
+        sha256File(part, function (e2, got) {
             if (e2) return end(new Error("check: " + e2.message));
             if (got !== want) return end(new Error("check: the file does not match its SHA-256 (" + got.slice(0, 12) + "\u2026)"));
+            try { fs.renameSync(part, file); } catch (eR) { return end(new Error("check: could not put the checked package in place: " + eR.message)); }
             /* before anything reaches the TV: which app and which version the package actually carries */
             status("manifest");
             readManifest(file, function (eM, man) {
                 if (eM) return end(new Error("the package cannot be read: " + eM.message));
-                if (opts.appId && man.appId && man.appId !== opts.appId) return end(new Error("the package is " + man.appId + ", not " + opts.appId + ", so nothing was installed"));
+                if (!man.appId) return end(new Error("the package does not name its application id, so nothing was installed"));
+                if (opts.appId && man.appId !== opts.appId) return end(new Error("the package is " + man.appId + ", not " + opts.appId + ", so nothing was installed"));
                 if (opts.version && man.version !== opts.version) return end(new Error("the package says version " + man.version + " but the release is " + opts.version + ", so nothing was installed"));
                 if (opts.installed && !newer(man.version, opts.installed)) return end(new Error("the package is version " + man.version + " and the installed one is " + opts.installed + ": not newer, so nothing was installed (a correctly signed older package is what a downgrade looks like)"));
                 if (!man.signed) return end(new Error("the package carries no signature, so it cannot be the signed release; nothing was installed"));

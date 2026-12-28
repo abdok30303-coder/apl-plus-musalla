@@ -50,8 +50,8 @@ function pkg(version, appId, packageId) {
         "version.json": JSON.stringify({ version: version }),
         "config.xml": '<?xml version="1.0"?>\n<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"\n        id="http://x/" version="' + version + '">\n    <tizen:application id="' + appId + '" package="' + packageId + '" required_version="6.5"/>\n</widget>\n',
         "index.html": "<html></html>",
-        "author-signature.xml": "<Signature/>",
-        "signature1.xml": "<Signature/>"
+        "author-signature.xml": "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignatureValue>" + new Array(400).join("A") + "</SignatureValue></Signature>",
+        "signature1.xml": "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignatureValue>" + new Array(400).join("A") + "</SignatureValue></Signature>"
     });
 }
 

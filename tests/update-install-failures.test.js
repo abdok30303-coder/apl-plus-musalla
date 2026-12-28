@@ -47,7 +47,7 @@ var V = "9.9.9";
 var good = zip({
     "version.json": JSON.stringify({ version: V }),
     "config.xml": '<widget version="' + V + '"><tizen:application id="APLMusalla.Home" package="APLMusalla"/></widget>',
-    "author-signature.xml": "<Signature/>", "signature1.xml": "<Signature/>", "index.html": "<html></html>"
+    "author-signature.xml": "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignatureValue>" + new Array(400).join("A") + "</SignatureValue></Signature>", "signature1.xml": "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignatureValue>" + new Array(400).join("A") + "</SignatureValue></Signature>", "index.html": "<html></html>"
 });
 var digest = crypto.createHash("sha256").update(good).digest("hex");
 var LIST = "0 APLMusalla.Home " + V + " 0\n";
