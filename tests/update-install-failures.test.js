@@ -10,6 +10,14 @@ var UPD = require(path.join(__dirname, "..", "app", "bridge", "update-install.js
 var SDB = require(path.join(__dirname, "..", "app", "bridge", "sdb-client.js"));
 
 var fails = 0;
+/* everything the test opens is tracked here, so the process can end when the last check is done */
+var OPEN = { sockets: [], servers: [] };
+function track(sock) { OPEN.sockets.push(sock); sock.on("close", function () { var i = OPEN.sockets.indexOf(sock); if (i >= 0) OPEN.sockets.splice(i, 1); }); }
+function shutdown() {
+    OPEN.servers.forEach(function (s) { try { s.close(); } catch (e) {} });
+    OPEN.sockets.forEach(function (s) { try { s.destroy(); } catch (e) {} });
+    OPEN.sockets = []; OPEN.servers = [];
+}
 function ok(c, m) { if (!c) { console.log("FAIL " + m); fails++; } }
 
 var CRC = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -57,6 +65,7 @@ function frame(cmd, a0, a1, payload) {
 function daemon(behaviour, cb) {
     var seen = [];
     var srv = net.createServer(function (sock) {
+        track(sock);
         var buf = new Buffer(0);
         sock.on("data", function (d) {
             buf = Buffer.concat([buf, d]);
@@ -88,10 +97,13 @@ function daemon(behaviour, cb) {
             }
         });
     });
+    OPEN.servers.push(srv);
     srv.listen(0, "127.0.0.1", function () { cb(srv, srv.address().port, seen); });
 }
 
 var web = http.createServer(function (q, r) { r.writeHead(200); r.end(good); });
+web.on("connection", track);
+OPEN.servers.push(web);
 web.listen(0, "127.0.0.1", function () {
     var url = "http://127.0.0.1:" + web.address().port + "/p.wgt", n = 0;
     function run(port, cb) {
@@ -122,9 +134,12 @@ web.listen(0, "127.0.0.1", function () {
                             run(p3, function (e4, r4) {
                                 ok(!e4, "86 a 1.2 s quiet install completes instead of being killed: " + (e4 && e4.message));
                                 ok(r4 && r4.confirmed === V, "86 and the TV's own list confirms the version");
-                                s3.close(); web.close();
-                                if (fails) process.exit(1);
+                                shutdown();
+                                if (fails) { process.exitCode = 1; return; }
                                 console.log("ok   update-install failures: short push, dropped connection, quiet install, idle guard off");
+                                /* a test that hangs is a broken build: if anything the test opened is still alive,
+                                   end anyway - every assertion above is already done */
+                                setTimeout(function () { process.exit(process.exitCode || 0); }, 2000).unref();
                             });
                         });
                     });
