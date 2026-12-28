@@ -152,11 +152,31 @@ wGhost.ctx.alarmSync().then(function () {
         });
     });
 }).then(function () {
+    /* 3c. a failed confirmation read is not proof of a removal */
+    var wUnv = world({ plan: PLAN, listed: [alarm("stray-4", "fajr", NOW - 7200000)] });
+    seed(wUnv, []);
+    var realRemove = wUnv.ctx.tizen.alarm.remove;
+    wUnv.ctx.tizen.alarm.remove = function (id) { realRemove(id); };
+    var reads = 0;
+    wUnv.ctx.tizen.alarm.getAll = function () {
+        reads++;
+        if (reads > 1) throw new Error("the alarm list could not be read");
+        return [{ id: "stray-4", date: new Date(NOW - 7200000), getAppControl: function () { return { data: [{ key: "apl_alert", value: ["fajr"] }] }; } }];
+    };
+    return wUnv.ctx.alarmSync().then(function () {
+        var rec = record(wUnv);
+        var kept = rec.filter(function (e) { return e.id === "stray-4"; })[0];
+        assert.ok(kept, "a failed read back keeps the id in the record: " + JSON.stringify(rec));
+        assert.strictEqual(kept.unverified, true, "marked unverified, so the next pass retries");
+        assert.strictEqual(diag(wUnv).unverified, 1, "and counted as unverified: " + JSON.stringify(diag(wUnv)));
+    });
+}).then(function () {
     /* the source keeps the empty catch out of this path */
     assert.ok(!/if \(!used\[e\.id\]\) \{ try \{ A\.remove\(e\.id\); \} catch \(e3\) \{\} \}/.test(src),
         "the empty catch that lost the id is gone");
-    assert.ok(/next\.push\(\{ id: d\.id, at: d\.at \|\| 0, key: d\.key \|\| "", failed: true \}\)/.test(src),
+    assert.ok(/next\.push\(\{ id: d\.id, at: d\.at \|\| 0, key: d\.key \|\| "", failed: true, unverified: unverified \}\)/.test(src),
         "a refused removal puts the id back in the record");
+    assert.ok(!/catch \(e4\) \{ gone = true; \}/.test(src), "a failed read back is never counted as a removal");
     assert.ok(/function systemList\(\)/.test(src) && /var listed = systemList\(\);/.test(src),
         "the system's own list is read");
     console.log("alarm-remove-untrusted: ok");

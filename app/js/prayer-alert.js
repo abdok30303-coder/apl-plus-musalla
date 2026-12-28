@@ -622,7 +622,7 @@
        added one by one, and only when something is actually in place does the rest of the old list get removed. If the
        times are not ready, or every add fails, the old alarms are left exactly where they are. */
     function alarmSyncSystem() {
-        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0, writeFails = 0, dropped = 0;
+        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0, writeFails = 0, dropped = 0, unverifiedCount = 0;
         if (!A || typeof A.add !== "function" || !global.tizen.AlarmAbsolute ||
             !global.tizen.ApplicationControl || !global.tizen.ApplicationControlData) {
             diag({ route: "alarm", skipped: "no alarm api", count: alarmList().length });
@@ -746,14 +746,23 @@
                 old.forEach(function (e) { if (e && e.id && !used[e.id]) doomed.push({ id: e.id, at: e.at, key: e.key }); });
             }
             doomed.forEach(function (d) {
-                var gone = false;
+                var gone = false, unverified = false;
                 try { A.remove(d.id); gone = true; } catch (e3) { gone = false; }
                 if (gone && typeof A.getAll === "function") {
-                    try { gone = !A.getAll().some(function (al) { return al && String(al.id) === String(d.id); }); } catch (e4) { gone = true; }
+                    try { gone = !A.getAll().some(function (al) { return al && String(al.id) === String(d.id); }); }
+                    catch (e4) {
+                        /* v8.9.374 (review): a failed confirmation read is "I do not know", never "it is gone". The old
+                           code counted the read's failure as proof of the removal and dropped the id, so an alarm that
+                           was still on the TV became untracked - the exact state that made the launcher open itself
+                           with nothing left to remove. The id is kept, marked unverified, and the next sync tries again. */
+                        gone = false;
+                        unverified = true;
+                    }
                 }
                 if (gone) { removedStale++; return; }
-                next.push({ id: d.id, at: d.at || 0, key: d.key || "", failed: true });
+                next.push({ id: d.id, at: d.at || 0, key: d.key || "", failed: true, unverified: unverified });
                 removeFailed++;
+                if (unverified) unverifiedCount++;
             });
         }
         /* record ids the screen no longer has are not carried forward: they are gone, and keeping them is what made
@@ -761,7 +770,7 @@
         old.forEach(function (e) { if (e && e.id && !used[e.id]) dropped++; });
         var wrote = writeRecord(next);
         diag({ route: "alarm", synced: Date.now(), count: next.length, added: made.length, kept: kept, failed: failed,
-               removedStale: removedStale, removeFailed: removeFailed, dropped: dropped,
+               removedStale: removedStale, removeFailed: removeFailed, dropped: dropped, unverified: unverifiedCount,
                recordWriteOk: wrote, writeFails: writeFails, listLen: L.length, days: ALARM_DAYS, error: lastAlarmError || "" });
         return Promise.resolve(next.length);
     }
