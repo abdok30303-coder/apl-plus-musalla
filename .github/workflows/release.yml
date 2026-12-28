@@ -33,10 +33,16 @@ jobs:
           python3 tools/make-bundle.py --check
           ver="${TAG#v}"
           for f in releases/salah-launcher-v${ver}.wgt; do
-            if [ -f "$f" ] && [ -f "$f.sha256" ]; then
-              want=$(cut -d' ' -f1 "$f.sha256"); got=$(sha256sum "$f" | cut -d' ' -f1)
-              [ "$want" = "$got" ] || { echo "::error::$f does not match its .sha256"; exit 1; }
-            fi
+            # v8.9.374: the hash is not optional. The updater refuses a package it cannot verify, so a release
+            # published without its .sha256 is an artifact no TV can self-update from - and the failure would happen
+            # on the TV, in front of the owner, instead of here. A missing or wrong hash fails the release; an
+            # unsigned package does not (that stays the warning below, because it still installs).
+            [ -f "$f" ] || { echo "::error::Missing $f for $TAG. Commit the package and its .sha256 together."; exit 1; }
+            [ -f "$f.sha256" ] || { echo "::error::$f has no .sha256 beside it, so nothing could verify the download. Not publishing."; exit 1; }
+            want=$(cut -d' ' -f1 "$f.sha256")
+            got=$(sha256sum "$f" | cut -d' ' -f1)
+            [ -n "$want" ] || { echo "::error::$f.sha256 is empty. Not publishing a package with no hash."; exit 1; }
+            [ "$want" = "$got" ] || { echo "::error::$f does not match its .sha256 (the file says $want, the package is $got). Not publishing."; exit 1; }
           done
       - name: Is this package signed? (a warning, never a failure)
         id: signed
@@ -76,8 +82,8 @@ jobs:
           fi
           # v8.9.146: the .sha256 goes up with the .wgt, and an existing release is still made the latest -
           # a hand-made release used to end up with the package only, and the upload path never set --latest.
-          assets="$file"
-          if [ -f "$file.sha256" ]; then assets="$file $file.sha256"; fi
+          # v8.9.374: the check above guarantees the .sha256 exists and matches, so both go up, always.
+          assets="$file $file.sha256"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" $assets --clobber
             gh release edit "$TAG" --latest
