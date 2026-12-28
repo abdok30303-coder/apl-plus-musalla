@@ -622,7 +622,7 @@
        added one by one, and only when something is actually in place does the rest of the old list get removed. If the
        times are not ready, or every add fails, the old alarms are left exactly where they are. */
     function alarmSyncSystem() {
-        var A = TZ("alarm"), made = [], kept = 0, failed = 0;
+        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0;
         if (!A || typeof A.add !== "function" || !global.tizen.AlarmAbsolute ||
             !global.tizen.ApplicationControl || !global.tizen.ApplicationControlData) {
             diag({ route: "alarm", skipped: "no alarm api", count: alarmList().length });
@@ -682,10 +682,27 @@
         if (failed) {
             old.forEach(function (e) { if (!used[e.id]) next.push(e); });
         } else {
-            old.forEach(function (e) { if (!used[e.id]) { try { A.remove(e.id); } catch (e3) {} } });
+            old.forEach(function (e) {
+                if (used[e.id]) return;
+                /* v8.9.374 (review): a removal the TV refused used to be swallowed by an empty catch, and the id was
+                   then dropped from the record. The alarm is still on the screen, it fires at its prayer time and opens
+                   the launcher, and with its id gone from the record nothing could ever find it again to remove it -
+                   one refusal made the TV open itself at that prayer for good. So the id goes back into the record,
+                   marked failed, and is counted in the diagnostic. A silent refusal is measured too, not assumed:
+                   when the screen can list its alarms, the id is looked for after the removal. */
+                var gone = false;
+                try { A.remove(e.id); gone = true; } catch (e3) { gone = false; }
+                if (gone && typeof A.getAll === "function") {
+                    try { gone = !A.getAll().some(function (al) { return al && String(al.id) === String(e.id); }); } catch (e4) { gone = true; }
+                }
+                if (gone) { removedStale++; return; }
+                next.push({ id: e.id, at: e.at, key: e.key, failed: true });
+                removeFailed++;
+            });
         }
         try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(next)); } catch (e4) {}
         diag({ route: "alarm", synced: Date.now(), count: next.length, added: made.length, kept: kept, failed: failed,
+               removedStale: removedStale, removeFailed: removeFailed,
                days: ALARM_DAYS, listLen: L.length, error: lastAlarmError || "" });
         return Promise.resolve(next.length);
     }
