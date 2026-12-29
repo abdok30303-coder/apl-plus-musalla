@@ -26,7 +26,10 @@ function world(opts) {
     var w = {
         Promise: Promise, JSON: JSON, Date: Date, String: String, Number: Number, Error: Error,
         setTimeout: function () { return 0; },
-        APL: { bgAudio: opts.available ? { available: opts.available } : null },
+        /* v8.9.375 (review, رعد): a background object without availableProbe cannot call its "false" an answer, so a
+           test that wants a measured no-root says so with availableProbe. */
+        APL: { bgAudio: opts.available ? (opts.probe ? { available: opts.available, availableProbe: opts.probe }
+                                                                 : { available: opts.available }) : null },
         localStorage: {
             getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
             setItem: function (k, v) { store[k] = String(v); },
@@ -85,7 +88,8 @@ async function main() {
 
     /* 4b. an answer that really came back "no" IS remembered as no root, so the no-root path still works */
     var w4b = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 90000000 }) },
-                      available: function () { return Promise.resolve(false); } });
+                      available: function () { return Promise.resolve(false); },
+                      probe: function () { return Promise.resolve({ ok: false, definite: true, why: "no gstreamer" }); } });
     var r4b = await w4b.daemonRoute(true);
     assert.strictEqual(r4b, false, "a measured no-daemon answer is the no-root route");
     assert.strictEqual(JSON.parse(w4b.store["apl.daemonRoute"]).root, false, "and that is what is remembered");
@@ -105,10 +109,10 @@ async function main() {
 
     /* 6. the source: v8.9.374 - the alarm sync measures the route too. Trusting the remembered answer here is what
        registered system alarms for a day and a half on a TV whose bridge had died. */
-    assert.ok(/function daemonRoute\(probe\)/.test(src), "the probe is opt-in");
-    assert.ok(/return daemonRoute\(true\)\.then/.test(src), "Settings measures the route now");
-    var alarmSync = src.slice(src.indexOf("function alarmSync()"), src.indexOf("var ALARM_DAYS"));
-    assert.ok(/daemonRoute\(true\)/.test(alarmSync), "the alert path measures the route at every start");
+    assert.ok(/function daemonVerdict\(probe\)/.test(src), "the probe is opt-in");
+    assert.ok(/return daemonVerdict\(true\)\.then/.test(src), "Settings measures the route now");
+    var alarmSync = src.slice(src.indexOf("function alarmSync()"), src.indexOf("function alarmSyncSystem()"));
+    assert.ok(/daemonVerdict\(true\)/.test(alarmSync), "the alert path measures the route at every start");
     assert.ok(/stored: storedRoute\(\)/.test(src), "the remembered answer reaches the diagnostics");
     console.log("ok   route: remembered for the moment, measured at every start, a refusal is not 'no root'");
 }

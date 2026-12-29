@@ -29,6 +29,7 @@ function scenario(exists) {
     fs.writeFileSync(path.join(dir, file), "package bytes");
     var hash = cp.execSync("sha256sum " + file, { cwd: dir, encoding: "utf8" }).trim();
     fs.writeFileSync(path.join(dir, file + ".sha256"), hash + "\n");
+    fs.writeFileSync(path.join(dir, file + ".build.json"), JSON.stringify({ version: ver, commit: "built456", tree_dirty: false, sha256: hash.split(" ")[0] }) + "\n");
     var bin = path.join(dir, "bin");
     fs.mkdirSync(bin);
     fs.writeFileSync(path.join(bin, "gh"), "#!/bin/sh\n" +
@@ -61,7 +62,7 @@ var first = scenario(false);
 assert.strictEqual(first.ok, true, "the first publish runs: " + first.out.slice(0, 300));
 var n1 = notesOf(first);
 assert.ok(/unsigned/.test(n1), "the unsigned warning is in the notes file");
-assert.ok(/Built from commit abc123/.test(n1), "and the provenance line");
+assert.ok(/Published from abc123\. Package built from built456\. Package sha256: /.test(n1), "and the line naming both commits: " + n1.slice(-200));
 assert.ok(/--notes-file/.test(ghLog(first)), "create is given the notes file");
 
 /* 2. a re-run against an existing release: the notes are written and the edit carries them */
@@ -70,7 +71,7 @@ assert.strictEqual(rerun.ok, true, "the re-run path runs: " + rerun.out.slice(0,
 var n2 = notesOf(rerun);
 assert.ok(/unsigned/.test(n2), "the re-run writes the unsigned warning too: " + n2.slice(0, 200));
 assert.ok(/If you are on an older version/.test(n2), "and the reinstall line");
-assert.ok(/Built from commit abc123/.test(n2), "and the provenance line");
+assert.ok(/Published from abc123\. Package built from built456\./.test(n2), "and the same line on a re-run");
 var log2 = ghLog(rerun);
 assert.ok(/release upload/.test(log2), "the package is uploaded");
 assert.ok(/release edit v9\.9\.9 --latest --notes-file/.test(log2), "and the notes are edited onto the existing release: " + log2);

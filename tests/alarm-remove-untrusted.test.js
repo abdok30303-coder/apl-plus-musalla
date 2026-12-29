@@ -35,7 +35,7 @@ function world(opts) {
         setTimeout: function () { return 0; },
         FILES: { fajr: "salah", dhuhr: "dhuhr", asr: "asr", maghrib: "maghrib", isha: "isha" },
         play: function () {},
-        APL: { prayer: { list: function () { return opts.plan || []; } } },
+        APL: { prayer: { list: function () { return opts.plan || []; } }, bgAudio: { available: function () { return Promise.resolve(false); }, availableProbe: function () { return Promise.resolve({ ok: false, definite: true, why: "no gstreamer" }); } } },
         sys: { pref: function () { return undefined; } }
     };
     ctx.global = ctx;

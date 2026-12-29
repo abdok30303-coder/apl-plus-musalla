@@ -294,6 +294,10 @@
     }
 
     var availOkAt = 0;
+    /* v8.9.375: whether the last answer was an ANSWER. `false` from this probe used to mean two different things - the
+       root is gone, and the question never got through - and the caller could not tell them apart, so a timeout was
+       written down as "no root" and a week of system alarms went in on it. Only an answer counts as evidence now. */
+    var availDefinite = false;
     function available(force) {
         if (preview()) return Promise.resolve(false);
         /* v8.7.35: a good answer is reused for 5 minutes, so a test alert does not wait for one more round trip to Vetro */
@@ -303,7 +307,14 @@
         if (checking) return checking;
         checking = bounded(sys.exec("command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1"), 12000, "Vetro").then(function (r) {
             checking = null;
-            if (!r || typeof r.ok !== "boolean" || r.exit_code === undefined) { availOkAt = 0; state.why = "vetro unreachable (port 8099)"; return false; }
+            if (!r || typeof r.ok !== "boolean" || r.exit_code === undefined) {
+                availOkAt = 0;
+                /* an explicit refusal is an answer; a reply that carries no verdict is not */
+                availDefinite = !!(r && r.ok === false);
+                state.why = "vetro unreachable (port 8099)";
+                return false;
+            }
+            availDefinite = true;
             if (r.ok !== true || Number(r.exit_code) !== 0) { availOkAt = 0; state.why = "no gstreamer"; return false; }
             state.why = "";
             availOkAt = Date.now();
@@ -311,10 +322,23 @@
         }, function (e) {
             checking = null;
             availOkAt = 0;
+            availDefinite = false;
             state.why = (e && e.message) || "vetro";
             return false;
         });
         return checking;
+    }
+
+    /* v8.9.375: the same question, with the evidence attached. `definite: false` means the question was never answered -
+       a timeout, a bridge that stayed silent, a reply with nothing usable in it - and a caller that is about to
+       register system alarms must not act on that: an alarm is what opens the launcher at the prayer time. */
+    function availableProbe() {
+        if (preview()) return Promise.resolve({ ok: false, definite: false, why: "preview" });
+        return available(true).then(function (ok) {
+            return { ok: !!ok, definite: !!availDefinite, why: state.why || "" };
+        }, function (e) {
+            return { ok: false, definite: false, why: String((e && e.message) || e).slice(0, 120) };
+        });
     }
 
     function daemonReady() {
@@ -856,6 +880,7 @@
     APL.bgAudio = {
         scriptPath: PERSIST_SCRIPT,
         available: available,
+        availableProbe: availableProbe,
         revive: revive,
         lastAnswered: lastAnswered,
         install: install,

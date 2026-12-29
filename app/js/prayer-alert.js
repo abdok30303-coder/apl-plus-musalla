@@ -523,13 +523,13 @@
             if (left.length) global.localStorage.setItem(ALARM_KEY, JSON.stringify(left));
             else global.localStorage.removeItem(ALARM_KEY);
         } catch (e6) {}
-        if (left.length || swept || unsure || stillCount > 0 || idsBefore.length) {
+        if (left.length || swept || unsure || stillCount > 0 || idsBefore.length || (st1.unnamed || 0) > 0) {
             diag({ alarms: { cleared: n, swept: swept, left: left.length,
                              still: unsure ? "unknown" : stillCount,
                              appControl: st1.shape ? "yes" : "unknown",
                              idsBefore: idsBefore.length, idsAfter: idsAfter.length,
                              survived: survived.length, addedMeanwhile: addedMeanwhile.length,
-                             ours: st1.ours || 0, marked: st1.marked || 0,
+                             ours: st1.ours || 0, marked: st1.marked || 0, unnamed: st1.unnamed || 0,
                              why: st1.why || (unsure ? "" : ""),
                              periods: st0.periods || [], cameBack: cameBack, at: Date.now() } });
         }
@@ -567,18 +567,26 @@
         var all;
         try { all = A.getAll(); } catch (e) { none.why = "getAll threw"; return none; }
         if (!all || typeof all.length !== "number") { none.why = "getAll gave nothing"; return none; }
-        var ids = {}, shaped = 0, marked = 0, periods = [];
+        var ids = {}, shaped = 0, marked = 0, periods = [], unnamed = 0;
         for (var i = 0; i < all.length; i++) {
             var al = all[i];
             if (al && al.id !== undefined && al.id !== null) ids[String(al.id)] = al;
+            else unnamed++;                       /* v8.9.375: an entry the screen did not name */
             if (al && typeof al.getAppControl === "function") shaped++;
             if (isAlertAlarm(al)) { marked++; periods.push(Number(al && al.period) || 0); }
         }
         var ours = 0;
         (mine || []).forEach(function (e) { if (e && e.id && ids[String(e.id)]) ours++; });
         /* an empty list is a definite answer: there is nothing on the screen, whatever shape it has */
-        return { known: true, ours: ours, marked: marked, shape: shaped > 0, empty: all.length === 0, ids: ids, periods: periods,
-                 count: Math.max(ours, shaped ? marked : 0), why: "" };
+        /* v8.9.375 (review round 2, رعد): a list that is NOT empty and carries no id at all is not an empty list. It is
+           a list this app cannot name, and every reader here works by id - the record, the removal, the retry. Read as
+           "nothing there" it deleted the record and forgot what to remove, which is the same symptom the owner
+           reports: an alarm left on the screen that opens the launcher at the prayer time. So it answers unknown, the
+           way a screen with no getAll() does, and clearAlarms keeps the record marked unverified. */
+        var known = !(all.length > 0 && Object.keys(ids).length === 0);
+        return { known: known, unnamed: unnamed, ours: ours, marked: marked, shape: shaped > 0, empty: all.length === 0,
+                 ids: ids, periods: periods, count: Math.max(ours, shaped ? marked : 0),
+                 why: known ? "" : "the list has no ids" };
     }
     /* The ones that survived removal, as the record keeps them, so a later pass can try again by id. */
     function alertsStillThere(A, mine) {
@@ -603,16 +611,59 @@
         return out;
     }
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
+    /* v8.9.375: the route has three answers, not two. "alarm" means the bridge and Vetro both answered and neither has a
+       root the daemon can run on; "unknown" means the question was never answered - the bridge object was not loaded yet
+       at 2.5 s after a start, a probe timed out, a reply carried no verdict. Registering a week of system alarms on
+       "unknown" is what the owner keeps seeing: every prayer opens the launcher over an HDMI picture and cuts it. The
+       unknown answer now registers nothing and asks again (the start-time retries and the six-hour pass do that), and
+       only after several unanswered tries - when waiting longer would cost the alert itself - does it register anyway,
+       with the reason written down. A real answer, either way, is acted on at once. */
+    var alarmUnknownCount = 0, alarmUnknownAt = 0, ALARM_UNKNOWN_TRIES = 4, ALARM_UNKNOWN_MS = 180000;
+    /* v8.9.375 (review, رعد): how close the next alert is, from the same source the alarm plan uses - the saved month
+       or the local calculation, never the network. Waiting for a measurement is only free while there is time. */
+    function nextPrayerAt() {
+        var now = Date.now(), best = 0;
+        try {
+            var L = [];
+            if (APL.prayer && typeof APL.prayer.upcoming === "function") L = APL.prayer.upcoming(1) || [];
+            else if (APL.prayer && typeof APL.prayer.list === "function") L = APL.prayer.list() || [];
+            L.forEach(function (t) {
+                if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
+                var at = t.at.getTime ? t.at.getTime() : Number(t.at);
+                if (!at || at < now + 30000) return;
+                if (!best || at < best) best = at;
+            });
+        } catch (e) {}
+        return best;
+    }
     function alarmSync() {
         if (alertsOff()) { clearAlarms(); diag({ route: "off" }); return Promise.resolve(0); }
-        return daemonRoute(true).then(function (rooted) {
-            if (rooted) {
+        return daemonVerdict(true).then(function (verdict) {
+            if (verdict === "daemon") {
                 /* the daemon already holds the times: drop any alarm left from a root-less period and register none,
                    so the TV never opens the launcher at the prayer time */
                 var cleared = clearAlarms();
+                alarmUnknownCount = 0; alarmUnknownAt = 0;
                 diag({ route: "daemon", daemonAt: Date.now(), cleared: cleared });
                 return 0;
             }
+            if (verdict === "unknown") {
+                /* v8.9.375 (review, رعد): the counter is deliberately not reset here. It counts how many times this
+                   session asked and got no answer - not how many times it registered - so a fallback registration does
+                   not make the next unanswered check look like the first one. */
+                alarmUnknownCount++;
+                if (!alarmUnknownAt) alarmUnknownAt = Date.now();
+                var waited = Date.now() - alarmUnknownAt;
+                /* v8.9.375 (review, رعد): a boot with less than the wait left before a prayer cannot afford the wait. If
+                   the next prayer is inside it, the alarm goes in now: an alert that opens the launcher beats no alert. */
+                var nextAt = nextPrayerAt(), gap = nextAt ? nextAt - Date.now() : 0;
+                var soon = gap > 0 && gap < ALARM_UNKNOWN_MS;
+                diag({ route: "unknown", routeAt: Date.now(), alarmUnknown: alarmUnknownCount, alarmUnknownFor: waited, nextPrayerIn: gap });
+                if (!soon && alarmUnknownCount < ALARM_UNKNOWN_TRIES && waited < ALARM_UNKNOWN_MS) return 0;
+                diag({ route: "alarm", routeWhy: soon ? "registered early: the next prayer is inside the wait" : "registered without a measured route", routeAt: Date.now() });
+                return alarmSyncSystem();
+            }
+            alarmUnknownCount = 0; alarmUnknownAt = 0;
             return alarmSyncSystem();
         });
     }
@@ -732,7 +783,10 @@
               delete is confirmed against the screen's own list rather than taken on trust. A delete that throws, or
               that leaves the alarm listed, keeps the id in the record marked failed, so the next sync tries again
               instead of forgetting an alarm that still fires and still opens the launcher.
-              A partial failure removes nothing, as before: nothing is ever lost to a bad run. */
+              A partial failure removes nothing, as before: nothing is ever lost to a bad run.
+              v8.9.375 (review, رعد): the sweep cannot reach another app's alarms. Tizen keeps the alarm store per
+              application - an alarm is registered under the app id that added it, and A.getAll()/A.removeAll() are
+              that app's own store - so the ids deleted here are this launcher's prayer alarms and nothing else. */
         if (failed) {
             old.forEach(function (e) { if (e && e.id && !used[e.id]) { used[e.id] = 1; next.push(e); } });
         } else {
@@ -807,7 +861,7 @@
        comes back to it, and at most once a day - so a root that really went away is still noticed. The time of the
        last real check is stored with it and shown in Settings > Alert Readiness Check. */
     var ROUTE_KEY = "apl.daemonRoute", ROUTE_TTL_MS = 6 * 3600000;
-    var routeCache = { at: 0, root: false };
+    var routeCache = { at: 0, root: false, known: false };   /* v8.9.375: `known` is whether the answer came from evidence */
     function daemonScheduleFresh() {
         var until = 0;
         try { until = Number(global.localStorage.getItem(SCHED_UNTIL_KEY) || 0); } catch (e) { return false; }
@@ -820,22 +874,25 @@
             if (!d || typeof d !== "object") return null;
             var at = Number(d.at) || 0;
             if (!at) return null;
-            return { root: d.root === true, at: at };
+            /* v8.9.375 (review, رعد): whether the answer was evidence travels with it. A "not measured" written to
+               storage and read back as a definite "no root" is the same mistake this build fixes, one restart later.
+               A record written before this field existed counts as an answer, as it did then. */
+            return { root: d.root === true, at: at, known: d.known !== false };
         } catch (e) { return null; }
     }
-    function storeRoute(root) {
-        routeCache = { at: Date.now(), root: !!root };
+    function storeRoute(root, known) {
+        routeCache = { at: Date.now(), root: !!root, known: known !== false };
         /* v8.9.374 (review): a setItem that threw was swallowed and the diagnostic still said the answer had been
            stored. It says what actually happened now: routeStoredOk is false when the TV refused the write. */
         var wrote = false;
-        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at })); wrote = true; } catch (e) { wrote = false; }
+        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at, known: routeCache.known })); wrote = true; } catch (e) { wrote = false; }
         try { diag({ routeStored: !!root, routeStoredAt: routeCache.at, routeStoredOk: wrote }); } catch (e2) {}
     }
     /* v8.9.374 (review): a successful push is proof the daemon holds the times now, so the route is written from that
        fact and the alarms the old answer registered are dropped in the same breath. Before this, a good push left the
        route on "alarm" and its week of system alarms alive until the next six-hour sync. */
     function daemonHolds() {
-        routeCache = { at: Date.now(), root: true };
+        routeCache = { at: Date.now(), root: true, known: true };
         routeProbeAt = Date.now();
         storeRoute(true);
         try { clearAlarms(); } catch (e) {}
@@ -847,52 +904,85 @@
        a bridge object that had not loaded yet at the instant of a start overwrote a good answer with "no daemon", and a
        schedule stamp that had gone stale flipped the route to the system alarm without anyone being told. */
     var routeProbeAt = 0;
-    function daemonRoute(probe) {
+    function daemonVerdict(probe) {
         var st = storedRoute();
         if (!probe && st && Date.now() - st.at < ROUTE_TTL_MS) {
             /* v8.9.374 (review): the remembered answer is not used blind. It was one boolean holding two facts - is the
                daemon there, and is its schedule fresh - and the second fact can die while the first is still true. A
                schedule that was near the 36-hour line when the answer was written must not keep counting as fresh for
                the rest of the answer's life, so freshness is judged now, at the read. */
-            if (!st.root || daemonScheduleFresh()) {
-                routeCache = { at: st.at, root: st.root };
-                return Promise.resolve(st.root);
+            if (st.known && (!st.root || daemonScheduleFresh())) {
+                routeCache = { at: st.at, root: st.root, known: true };
+                return Promise.resolve(st.root ? "daemon" : "alarm");
             }
             /* it said daemon, and the schedule it stood on is no longer fresh: measure again below */
         }
-        if (!probe && routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
-        if (!APL.bgAudio || !APL.bgAudio.available) {
-            /* the object is not loaded yet: that says nothing about the daemon, so the remembered answer stands */
-            if (st) { routeCache = { at: st.at, root: st.root }; return Promise.resolve(st.root); }
-            return Promise.resolve(false);
+        /* v8.9.375 (review, رعد): the minute-long cache holds an answer only when it was one. Without `known` here the
+           unknown answer measured above was turned back into "alarm" by the very next read in the same minute. */
+        if (!probe && routeCache.at && Date.now() - routeCache.at < ROUTE_MS && routeCache.known) return Promise.resolve(routeCache.root ? "daemon" : "alarm");
+        if (!APL.bgAudio || (!APL.bgAudio.available && !APL.bgAudio.availableProbe)) {
+            /* the object is not loaded yet: that says nothing about the daemon, so the remembered answer stands - and a
+               remembered "no" is not an answer either, so it is not turned into one (v8.9.375) */
+            if (st && st.root) { routeCache = { at: st.at, root: true, known: true }; return Promise.resolve("daemon"); }
+            return Promise.resolve("unknown");
         }
-        if (probe && routeProbeAt && Date.now() - routeProbeAt < 30000) return Promise.resolve(routeCache.root);
+        /* one probe is shared for 30 s - but only a probe that answered may be shared. Reusing a silence is how five
+           start-time syncs became five registrations of the same guess. */
+        if (probe && routeProbeAt && Date.now() - routeProbeAt < 30000 && routeCache.known) return Promise.resolve(routeCache.root ? "daemon" : "alarm");
         routeProbeAt = Date.now();
-        var p;
-        try { p = Promise.resolve(APL.bgAudio.available(true)); } catch (e) { p = Promise.resolve(false); }
-        return p.then(function (ok) {
-            if (!ok && APL.bgAudio.revive) {
-                /* the bridge may be dead rather than absent: one revive, then ask again */
-                return Promise.resolve(APL.bgAudio.revive()).then(function (r) {
-                    return (r && r.ok) ? APL.bgAudio.available(true) : false;
-                }, function () { return false; });
+        /* v8.9.375: the question carries its evidence. `definite` is false when nothing answered - a timeout, a silent
+           bridge - and that is not a "no root". */
+        function ask() {
+            if (APL.bgAudio.availableProbe) {
+                return Promise.resolve(APL.bgAudio.availableProbe()).then(function (r) {
+                    return { ok: !!(r && r.ok), definite: !!(r && r.definite) };
+                }, function () { return { ok: false, definite: false }; });
             }
-            return ok;
-        }).then(function (ok) {
-            if (!ok) { storeRoute(false); return false; }
-            if (daemonScheduleFresh()) { storeRoute(true); return true; }
-            /* reachable but holding no fresh times: push them again and keep the daemon route when the push works */
-            if (!APL.prayer || !APL.prayer.pushSchedule) { storeRoute(false); return false; }
-            return Promise.resolve(APL.prayer.pushSchedule(true)).then(function (pushed) {
-                var fresh = pushed === true || daemonScheduleFresh();
-                storeRoute(fresh);
-                return fresh;
-            }, function () { storeRoute(false); return false; });
+            /* v8.9.375 (review, رعد): this fallback is for a build whose background object has no availableProbe. Its
+               "yes" is an answer; its "false" is not, because that shape of the question could not say why. */
+            return Promise.resolve(APL.bgAudio.available(true)).then(function (ok) {
+                return { ok: !!ok, definite: !!ok };
+            }, function () { return { ok: false, definite: false }; });
+        }
+        var p;
+        try { p = ask(); } catch (e) { p = Promise.resolve({ ok: false, definite: false }); }
+        return p.then(function (a) {
+            if (a.ok || !APL.bgAudio.revive) return a;
+            /* the bridge may be dead rather than absent: one revive, then ask again. A revive that fails is not
+               evidence of anything, so the first answer - with its own evidence - is what stands. */
+            return Promise.resolve(APL.bgAudio.revive()).then(function (r) {
+                return (r && r.ok) ? ask() : a;
+            }, function () { return a; });
+        }).then(function (a) {
+            if (a.ok) {
+                if (daemonScheduleFresh()) { daemonHolds(); return "daemon"; }
+                /* reachable but holding no fresh times: push them again and keep the daemon route when the push works */
+                if (!APL.prayer || !APL.prayer.pushSchedule) { storeRoute(false, true); return "alarm"; }
+                return Promise.resolve(APL.prayer.pushSchedule(true)).then(function (pushed) {
+                    var fresh = pushed === true || daemonScheduleFresh();
+                    if (fresh) { daemonHolds(); return "daemon"; }
+                    storeRoute(false, true);
+                    return "alarm";
+                }, function () {
+                    storeRoute(false, a.definite);
+                    return a.definite ? "alarm" : "unknown";
+                });
+            }
+            if (a.definite) { storeRoute(false, true); return "alarm"; }
+            /* nothing answered: not a route, and not a reason to register anything */
+            diag({ route: "unknown", routeAt: Date.now(), routeWhy: String(a.why || "no answer").slice(0, 80) });
+            if (st && st.root) { routeCache = { at: st.at, root: true, known: true }; return "daemon"; }
+            storeRoute(false, false);   /* v8.9.375 (review, رعد): written as "not measured", never as a "no" */
+            return "unknown";
         }, function () {
-            if (st) { routeCache = { at: st.at, root: st.root }; return st.root; }
-            storeRoute(false);
-            return false;
+            if (st && st.root) { routeCache = { at: st.at, root: true, known: true }; return "daemon"; }
+            storeRoute(false, false);
+            return "unknown";
         });
+    }
+    /* The same measurement as a yes/no, for the callers that only need "is the daemon route usable now". */
+    function daemonRoute(probe) {
+        return daemonVerdict(probe).then(function (v) { return v === "daemon"; });
     }
     /* The quiet re-check. v8.9.374: at every start, not only when the remembered answer is a day old - the thing it
        remembers (whether the daemon holds the times) can change under it, and a day of being wrong is what opened the
@@ -908,7 +998,8 @@
         var t = new Date(+m[2], +m[3] - 1, +m[4], +m[5], +m[6], 0, 0).getTime();
         return Math.abs(t - at) <= 15 * 60000;
     }
-    function routeName() { return !routeCache.at ? "unknown" : (routeCache.root ? "daemon" : "alarm"); }
+    /* v8.9.375: an answer that was never given is not a route, so a cache written by a silence reads as unknown here. */
+    function routeName() { return (!routeCache.at || !routeCache.known) ? "unknown" : (routeCache.root ? "daemon" : "alarm"); }
     /* Settings asks this before showing the readiness lines, so the answer is measured now and not from a cold cache. */
     /* v8.9.323: one line to the bridge at every start, saying how this instance thinks it was started. The
        bridge runs whether the app is on screen or not, so after a start that showed nothing the record says
@@ -944,9 +1035,9 @@
     }
 
     function routeCheck() {
-        return daemonRoute(true).then(function (rooted) {
-            diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0), scheduleUntil: Number(global.localStorage.getItem(SCHED_UNTIL_KEY) || 0) });
-            return rooted ? "daemon" : "alarm";
+        return daemonVerdict(true).then(function (verdict) {
+            diag({ route: verdict, routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0), scheduleUntil: Number(global.localStorage.getItem(SCHED_UNTIL_KEY) || 0) });
+            return verdict;
         }, function () {
             /* v8.9.374 (review): "there is no root" and "I could not find out" are different answers. A failed check
                used to be recorded as the alarm route, which is the same mistake as the bridge overwrite: a failure to
@@ -1298,7 +1389,7 @@
         _sourcesPlaying: sourcesPlaying,
         bootKindText: bootKindText, alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,
-        routeCheck: routeCheck, daemonRoute: daemonRoute, daemonPlayed: daemonPlayed,
+        routeCheck: routeCheck, daemonRoute: daemonRoute, daemonVerdict: daemonVerdict, daemonPlayed: daemonPlayed,
         filesPresent: function () {
             var ok = {};
             ["fajr", "dhuhr", "asr", "maghrib", "isha"].forEach(function (k) { ok[k] = asset(FILES[k]); });

@@ -114,7 +114,7 @@ assert.strictEqual(insideWrong.ok, false, "a version.json inside the package tha
 assert.ok(/version\.json inside the package says 9\.9\.8/.test(insideWrong.out), "and say which file: " + insideWrong.out.slice(0, 200));
 
 /* 3. the notes carry the provenance */
-assert.ok(/Built from commit %s\. Package sha256: %s\./.test(yml), "the release notes carry the commit and the package hash");
+assert.ok(/Published from %s\. Package built from %s\. Package sha256: %s\./.test(yml), "the release notes carry the publishing commit, the build commit and the package hash");
 
 /* 4. v8.9.374: a stray compiled Python file must never reach the package again. 8.9.372 carries
       background/__pycache__/ez-page-receiver.cpython-310.pyc because a build ran while that folder was in the tree. */

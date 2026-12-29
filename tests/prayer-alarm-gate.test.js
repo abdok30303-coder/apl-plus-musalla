@@ -22,7 +22,7 @@ function world(opts) {
         setTimeout: function () { return 0; },
         FILES: { fajr: "salah", dhuhr: "dhuhr", asr: "asr", maghrib: "maghrib", isha: "isha" },
         play: function (k) { played.push(k); },
-        APL: { prayer: { list: function () { return opts.list || []; } } },
+        APL: { prayer: { list: function () { return opts.list || []; } }, bgAudio: { available: function () { return Promise.resolve(false); }, availableProbe: function () { return Promise.resolve({ ok: false, definite: true, why: "no gstreamer" }); } } },
         sys: { pref: function (k) { return k === "prayerAlerts" ? opts.alerts : undefined; } }
     };
     ctx.global = ctx;
