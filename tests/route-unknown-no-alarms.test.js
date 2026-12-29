@@ -40,7 +40,7 @@ var code = [
     vars("SCHED_KEY"), vars("SCHED_MARGIN_MS"), vars("ROUTE_KEY"), vars("routeCache"),
     vars("routeProbeAt"), vars("alarmUnknownCount"),
     fn("daemonScheduleFresh"), fn("storedRoute"), fn("storeRoute"), fn("daemonHolds"),
-    fn("daemonVerdict"), fn("daemonRoute"), fn("alarmSync")
+    fn("nextPrayerAt"), fn("daemonVerdict"), fn("daemonRoute"), fn("alarmSync")
 ].join("\n");
 
 function harness(opts) {
@@ -63,6 +63,7 @@ function harness(opts) {
         alarmSyncSystem: function () { log.registered++; return Promise.resolve(7); },
         alertsOff: function () { return false; },
         alarmList: function () { return [1, 2, 3]; },
+        FILES: { fajr: "salah", dhuhr: "dhuhr", asr: "asr", maghrib: "maghrib", isha: "isha" },
         console: console
     };
     vm.runInNewContext(code + "\nthis.daemonVerdict = daemonVerdict; this.daemonRoute = daemonRoute; this.alarmSync = alarmSync; this.routeCache = routeCache; this.storeRoute = storeRoute; this.storedRoute = storedRoute;", ctx);
@@ -235,6 +236,49 @@ step(function () {
     return h.daemonVerdict(false).then(function (v) {
         assert.strictEqual(v, "alarm", "a remembered measured no is the alarm route");
         assert.strictEqual(probes, 0, "and it is not re-asked: " + probes);
+    });
+});
+
+/* 12. v8.9.375 (review, رعد): the minute-long in-memory cache must not turn an unknown into "alarm" either */
+step(function () {
+    var APL = { bgAudio: {
+        available: function () { return Promise.resolve(false); },
+        availableProbe: function () { return Promise.resolve({ ok: false, definite: false }); },
+        revive: function () { return Promise.resolve({ ok: false }); }
+    } };
+    var h = harness({ APL: APL });
+    return h.daemonVerdict(true).then(function (v) {
+        assert.strictEqual(v, "unknown");
+        h.tick(5000);
+        return h.daemonVerdict(false);
+    }).then(function (v) {
+        assert.strictEqual(v, "unknown", "a read without a probe inside the minute does not answer 'alarm' from the cache: " + v);
+    });
+});
+
+/* 13. v8.9.375 (review, رعد): the fallback for a background object without availableProbe cannot call a "false" an answer */
+step(function () {
+    var APL = { bgAudio: { available: function () { return Promise.resolve(false); } } };
+    var h = harness({ APL: APL });
+    return h.daemonVerdict(true).then(function (v) {
+        assert.strictEqual(v, "unknown", "a false from the old shape of the question is not evidence: " + v);
+    });
+});
+
+/* 14. v8.9.375 (review, رعد): a boot with less than the wait left before a prayer registers at once */
+step(function () {
+    var APL = {
+        bgAudio: {
+            available: function () { return Promise.resolve(false); },
+            availableProbe: function () { return Promise.resolve({ ok: false, definite: false }); },
+            revive: function () { return Promise.resolve({ ok: false }); }
+        },
+        prayer: { upcoming: function () { return [{ key: "isha", at: new Date(1700000000000 + 40000) }]; } }
+    };
+    var h = harness({ APL: APL });
+    return h.alarmSync().then(function () {
+        assert.strictEqual(h.log.registered, 1, "the alert is not lost to a boot that had no time to wait");
+        assert.strictEqual(lastDiag(h, "routeWhy"), "registered early: the next prayer is inside the wait");
     });
 });
 

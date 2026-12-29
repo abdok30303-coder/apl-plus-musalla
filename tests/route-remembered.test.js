@@ -26,7 +26,10 @@ function world(opts) {
     var w = {
         Promise: Promise, JSON: JSON, Date: Date, String: String, Number: Number, Error: Error,
         setTimeout: function () { return 0; },
-        APL: { bgAudio: opts.available ? { available: opts.available } : null },
+        /* v8.9.375 (review, رعد): a background object without availableProbe cannot call its "false" an answer, so a
+           test that wants a measured no-root says so with availableProbe. */
+        APL: { bgAudio: opts.available ? (opts.probe ? { available: opts.available, availableProbe: opts.probe }
+                                                                 : { available: opts.available }) : null },
         localStorage: {
             getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
             setItem: function (k, v) { store[k] = String(v); },
@@ -85,7 +88,8 @@ async function main() {
 
     /* 4b. an answer that really came back "no" IS remembered as no root, so the no-root path still works */
     var w4b = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 90000000 }) },
-                      available: function () { return Promise.resolve(false); } });
+                      available: function () { return Promise.resolve(false); },
+                      probe: function () { return Promise.resolve({ ok: false, definite: true, why: "no gstreamer" }); } });
     var r4b = await w4b.daemonRoute(true);
     assert.strictEqual(r4b, false, "a measured no-daemon answer is the no-root route");
     assert.strictEqual(JSON.parse(w4b.store["apl.daemonRoute"]).root, false, "and that is what is remembered");

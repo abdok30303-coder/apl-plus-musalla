@@ -611,6 +611,23 @@
        only after several unanswered tries - when waiting longer would cost the alert itself - does it register anyway,
        with the reason written down. A real answer, either way, is acted on at once. */
     var alarmUnknownCount = 0, alarmUnknownAt = 0, ALARM_UNKNOWN_TRIES = 4, ALARM_UNKNOWN_MS = 180000;
+    /* v8.9.375 (review, رعد): how close the next alert is, from the same source the alarm plan uses - the saved month
+       or the local calculation, never the network. Waiting for a measurement is only free while there is time. */
+    function nextPrayerAt() {
+        var now = Date.now(), best = 0;
+        try {
+            var L = [];
+            if (APL.prayer && typeof APL.prayer.upcoming === "function") L = APL.prayer.upcoming(1) || [];
+            else if (APL.prayer && typeof APL.prayer.list === "function") L = APL.prayer.list() || [];
+            L.forEach(function (t) {
+                if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
+                var at = t.at.getTime ? t.at.getTime() : Number(t.at);
+                if (!at || at < now + 30000) return;
+                if (!best || at < best) best = at;
+            });
+        } catch (e) {}
+        return best;
+    }
     function alarmSync() {
         if (alertsOff()) { clearAlarms(); diag({ route: "off" }); return Promise.resolve(0); }
         return daemonVerdict(true).then(function (verdict) {
@@ -623,12 +640,19 @@
                 return 0;
             }
             if (verdict === "unknown") {
+                /* v8.9.375 (review, رعد): the counter is deliberately not reset here. It counts how many times this
+                   session asked and got no answer - not how many times it registered - so a fallback registration does
+                   not make the next unanswered check look like the first one. */
                 alarmUnknownCount++;
                 if (!alarmUnknownAt) alarmUnknownAt = Date.now();
                 var waited = Date.now() - alarmUnknownAt;
-                diag({ route: "unknown", routeAt: Date.now(), alarmUnknown: alarmUnknownCount, alarmUnknownFor: waited });
-                if (alarmUnknownCount < ALARM_UNKNOWN_TRIES && waited < ALARM_UNKNOWN_MS) return 0;
-                diag({ route: "alarm", routeWhy: "registered without a measured route", routeAt: Date.now() });
+                /* v8.9.375 (review, رعد): a boot with less than the wait left before a prayer cannot afford the wait. If
+                   the next prayer is inside it, the alarm goes in now: an alert that opens the launcher beats no alert. */
+                var nextAt = nextPrayerAt(), gap = nextAt ? nextAt - Date.now() : 0;
+                var soon = gap > 0 && gap < ALARM_UNKNOWN_MS;
+                diag({ route: "unknown", routeAt: Date.now(), alarmUnknown: alarmUnknownCount, alarmUnknownFor: waited, nextPrayerIn: gap });
+                if (!soon && alarmUnknownCount < ALARM_UNKNOWN_TRIES && waited < ALARM_UNKNOWN_MS) return 0;
+                diag({ route: "alarm", routeWhy: soon ? "registered early: the next prayer is inside the wait" : "registered without a measured route", routeAt: Date.now() });
                 return alarmSyncSystem();
             }
             alarmUnknownCount = 0; alarmUnknownAt = 0;
@@ -751,7 +775,10 @@
               delete is confirmed against the screen's own list rather than taken on trust. A delete that throws, or
               that leaves the alarm listed, keeps the id in the record marked failed, so the next sync tries again
               instead of forgetting an alarm that still fires and still opens the launcher.
-              A partial failure removes nothing, as before: nothing is ever lost to a bad run. */
+              A partial failure removes nothing, as before: nothing is ever lost to a bad run.
+              v8.9.375 (review, رعد): the sweep cannot reach another app's alarms. Tizen keeps the alarm store per
+              application - an alarm is registered under the app id that added it, and A.getAll()/A.removeAll() are
+              that app's own store - so the ids deleted here are this launcher's prayer alarms and nothing else. */
         if (failed) {
             old.forEach(function (e) { if (e && e.id && !used[e.id]) { used[e.id] = 1; next.push(e); } });
         } else {
@@ -882,7 +909,9 @@
             }
             /* it said daemon, and the schedule it stood on is no longer fresh: measure again below */
         }
-        if (!probe && routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root ? "daemon" : "alarm");
+        /* v8.9.375 (review, رعد): the minute-long cache holds an answer only when it was one. Without `known` here the
+           unknown answer measured above was turned back into "alarm" by the very next read in the same minute. */
+        if (!probe && routeCache.at && Date.now() - routeCache.at < ROUTE_MS && routeCache.known) return Promise.resolve(routeCache.root ? "daemon" : "alarm");
         if (!APL.bgAudio || (!APL.bgAudio.available && !APL.bgAudio.availableProbe)) {
             /* the object is not loaded yet: that says nothing about the daemon, so the remembered answer stands - and a
                remembered "no" is not an answer either, so it is not turned into one (v8.9.375) */
@@ -901,8 +930,10 @@
                     return { ok: !!(r && r.ok), definite: !!(r && r.definite) };
                 }, function () { return { ok: false, definite: false }; });
             }
+            /* v8.9.375 (review, رعد): this fallback is for a build whose background object has no availableProbe. Its
+               "yes" is an answer; its "false" is not, because that shape of the question could not say why. */
             return Promise.resolve(APL.bgAudio.available(true)).then(function (ok) {
-                return { ok: !!ok, definite: true };
+                return { ok: !!ok, definite: !!ok };
             }, function () { return { ok: false, definite: false }; });
         }
         var p;
