@@ -21,7 +21,7 @@ function world(opts) {
         setTimeout: function () { return 0; },
         FILES: { fajr: "salah", dhuhr: "dhuhr", asr: "asr", maghrib: "maghrib", isha: "isha" },
         play: function () {},
-        APL: { prayer: {} },
+        APL: { prayer: {}, bgAudio: { available: function () { return Promise.resolve(false); }, availableProbe: function () { return Promise.resolve({ ok: false, definite: true, why: "no gstreamer" }); } } },
         sys: { pref: function (k) { return k === "prayerAlerts" ? opts.alerts : undefined; } }
     };
     if (opts.upcoming) ctx.APL.prayer.upcoming = function (d) { ctx.askedDays = d; return opts.upcoming; };

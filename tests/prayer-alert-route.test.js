@@ -96,12 +96,14 @@ w.ctx.alarmSync().then(function (n) {
         return w3.ctx.alarmSync().then(function (n3) {
             assert.strictEqual(n3, 1, "stale schedule: the alarm path is used");
 
-            /* 4. no root at all (the owner's TV): exactly the v8.9.121 behaviour. v8.9.374: with no bridge object at
-               all there is nothing to measure, so the route is named "unknown" rather than claiming the alarm route
-               was measured - the alarm is still registered, which is what matters here. */
+            /* 4. no bridge object at all: there is nothing to measure, so the route is unknown - and v8.9.375 stops
+               registering a week of alarms on a question that was never put. That registration is what opened the
+               launcher over an HDMI picture at every prayer. The retry ladder asks again, and only a run of unanswered
+               tries registers anyway (tests/route-unknown-no-alarms.test.js). */
             var w4 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }] });
             return w4.ctx.alarmSync().then(function (n4) {
-                assert.strictEqual(n4, 1, "no root: one alarm");
+                assert.strictEqual(n4, 0, "no bridge to ask: nothing is registered");
+                assert.strictEqual(w4.added.length, 0, "no bridge to ask: no alarm is added");
                 assert.strictEqual(w4.ctx.alarmState().route, "unknown", "no bridge to ask: the route is not measured");
 
                 /* 5. one Vetro round trip a minute, not one per retry-ladder step */

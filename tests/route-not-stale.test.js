@@ -17,19 +17,20 @@ var prayer = fs.readFileSync(path.join(__dirname, "..", "app", "js", "prayer.js"
 var tree = fs.readFileSync(path.join(__dirname, "..", "app", "js", "settings-tree.js"), "utf8");
 
 /* 1. the bridge object that has not loaded yet is not evidence of anything */
-var s0 = alert.indexOf("function daemonRoute(probe) {");
-assert.ok(s0 > 0, "daemonRoute is where the test expects it");
+var s0 = alert.indexOf("function daemonVerdict(probe) {");
+assert.ok(s0 > 0, "daemonVerdict is where the test expects it");
 var fn = alert.slice(s0, alert.indexOf("\n    }\n", s0));
-var missing = fn.slice(fn.indexOf("if (!APL.bgAudio || !APL.bgAudio.available) {"), fn.indexOf("if (probe && routeProbeAt"));
+var missing = fn.slice(fn.indexOf("if (!APL.bgAudio || (!APL.bgAudio.available"), fn.indexOf("if (probe && routeProbeAt"));
 assert.ok(!/storeRoute\(false\)/.test(missing), "a bridge object that is not loaded yet must not store 'no daemon'");
-assert.ok(/if \(st\) \{ routeCache = \{ at: st\.at, root: st\.root \}; return Promise\.resolve\(st\.root\); \}/.test(missing),
-    "the remembered answer stands instead");
+assert.ok(/return Promise\.resolve\("unknown"\)/.test(missing), "and v8.9.375: it says so instead of answering 'no'");
+assert.ok(/if \(st && st\.root\) \{ routeCache = \{ at: st\.at, root: true, known: true \}; return Promise\.resolve\("daemon"\); \}/.test(missing),
+    "a remembered yes stands instead; a remembered no does not");
 
 /* 2. reachable but stale: push again, keep the daemon route when the push works */
-assert.ok(/if \(daemonScheduleFresh\(\)\) \{ storeRoute\(true\); return true; \}/.test(fn), "a fresh schedule keeps the daemon route");
+assert.ok(/if \(daemonScheduleFresh\(\)\) \{ daemonHolds\(\); return "daemon"; \}/.test(fn), "a fresh schedule keeps the daemon route, and drops the stale alarms");
 assert.ok(/APL\.prayer\.pushSchedule\(true\)/.test(fn), "a stale schedule is pushed again before the route is decided");
 assert.ok(/var fresh = pushed === true \|\| daemonScheduleFresh\(\);/.test(fn), "the route follows the push's own answer");
-assert.ok(/storeRoute\(false\); return false; \}\);\n        \}, function \(\) \{/.test(fn), "and only a failed push falls back to the alarm route");
+assert.ok(/storeRoute\(false, a\.definite\);\n                    return a\.definite \? "alarm" : "unknown";/.test(fn), "and only a failed push falls back to the alarm route - as unknown when the push never got through");
 
 /* 3. the remembered answer is re-examined at every start, and used without a probe for six hours */
 assert.ok(/ROUTE_TTL_MS = 6 \* 3600000/.test(alert), "the remembered answer is not trusted for a whole day");
@@ -39,9 +40,10 @@ assert.ok(!/ROUTE_TTL_MS/.test(rq), "it no longer skips the check because the re
 assert.ok(/routeProbeAt/.test(alert), "one probe is shared for 30 s, so five start-time syncs are not five round trips");
 
 /* 4. the alarm sync asks for the measured route */
-var as = alert.slice(alert.indexOf("function alarmSync() {"), alert.indexOf("var ALARM_DAYS = 7;"));
-assert.ok(/return daemonRoute\(true\)\.then\(function \(rooted\) \{/.test(as),
+var as = alert.slice(alert.indexOf("function alarmSync() {"), alert.indexOf("function alarmSyncSystem() {"));
+assert.ok(/return daemonVerdict\(true\)\.then\(function \(verdict\) \{/.test(as),
     "alarmSync measures the route instead of trusting the remembered one");
+assert.ok(/if \(verdict === "unknown"\) \{/.test(as), "and v8.9.375: an unanswered measurement registers nothing");
 
 /* 5. the push: visible, and it keeps trying */
 var sv = prayer.slice(prayer.indexOf("function syncToVetro(force) {"), prayer.indexOf("/* v1.2.117: local calculation"));

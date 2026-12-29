@@ -26,7 +26,7 @@ function world(opts) {
         setTimeout: function () { return 0; },
         FILES: { fajr: "fajr.mp3", dhuhr: "dhuhr.mp3", asr: "asr.mp3", maghrib: "maghrib.mp3", isha: "isha.mp3" },
         play: function (k) { played.push(k); },
-        APL: { prayer: { list: function () { return opts.list || []; } } }
+        APL: { prayer: { list: function () { return opts.list || []; } } , bgAudio: { available: function () { return Promise.resolve(false); }, availableProbe: function () { return Promise.resolve({ ok: false, definite: true, why: "no gstreamer" }); } } },
     };
     ctx.global = ctx;
     ctx.localStorage = store();
