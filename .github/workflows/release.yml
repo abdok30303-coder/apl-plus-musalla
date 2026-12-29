@@ -132,6 +132,8 @@ jobs:
 
           **The adhan that opened the screen.** The app could stop being able to hand the prayer times to the background player without telling anyone: it wrote its verdict on one sheet of paper holding two questions - is the daemon there, and is its schedule fresh - and trusted that sheet for a full day, while the freshness it judged was how often the launcher had been opened rather than whether the times were still valid. When the answer went wrong the launcher registered a system alarm, and a system alarm starts the app, so the TV opened the launcher at every prayer; when an alarm could not be removed, it opened it for good. This release fixes the sheet, the alarms booked from it, and the background player that was never revived. It is not tied to how often the TV is used any more.
 
+          **If your TV is not rooted:** your alert is unchanged. It registers its alarms within the first minute after a start if the bridge has not answered, and immediately if the next prayer falls inside that minute.
+
           **To check it on your own TV:** the alert readiness check in Settings shows the route in use. If it says the root daemon, the alert plays in the background and the launcher stays closed. If it says the system alarm, the alarm is what opens the launcher.
           NOTES
               if [ "${{ steps.signed.outputs.signed }}" = "no" ]; then
