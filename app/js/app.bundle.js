@@ -17989,13 +17989,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (left.length) global.localStorage.setItem(ALARM_KEY, JSON.stringify(left));
             else global.localStorage.removeItem(ALARM_KEY);
         } catch (e6) {}
-        if (left.length || swept || unsure || stillCount > 0 || idsBefore.length) {
+        if (left.length || swept || unsure || stillCount > 0 || idsBefore.length || (st1.unnamed || 0) > 0) {
             diag({ alarms: { cleared: n, swept: swept, left: left.length,
                              still: unsure ? "unknown" : stillCount,
                              appControl: st1.shape ? "yes" : "unknown",
                              idsBefore: idsBefore.length, idsAfter: idsAfter.length,
                              survived: survived.length, addedMeanwhile: addedMeanwhile.length,
-                             ours: st1.ours || 0, marked: st1.marked || 0,
+                             ours: st1.ours || 0, marked: st1.marked || 0, unnamed: st1.unnamed || 0,
                              why: st1.why || (unsure ? "" : ""),
                              periods: st0.periods || [], cameBack: cameBack, at: Date.now() } });
         }
@@ -18033,18 +18033,26 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var all;
         try { all = A.getAll(); } catch (e) { none.why = "getAll threw"; return none; }
         if (!all || typeof all.length !== "number") { none.why = "getAll gave nothing"; return none; }
-        var ids = {}, shaped = 0, marked = 0, periods = [];
+        var ids = {}, shaped = 0, marked = 0, periods = [], unnamed = 0;
         for (var i = 0; i < all.length; i++) {
             var al = all[i];
             if (al && al.id !== undefined && al.id !== null) ids[String(al.id)] = al;
+            else unnamed++;                       /* v8.9.375: an entry the screen did not name */
             if (al && typeof al.getAppControl === "function") shaped++;
             if (isAlertAlarm(al)) { marked++; periods.push(Number(al && al.period) || 0); }
         }
         var ours = 0;
         (mine || []).forEach(function (e) { if (e && e.id && ids[String(e.id)]) ours++; });
         /* an empty list is a definite answer: there is nothing on the screen, whatever shape it has */
-        return { known: true, ours: ours, marked: marked, shape: shaped > 0, empty: all.length === 0, ids: ids, periods: periods,
-                 count: Math.max(ours, shaped ? marked : 0), why: "" };
+        /* v8.9.375 (review round 2, رعد): a list that is NOT empty and carries no id at all is not an empty list. It is
+           a list this app cannot name, and every reader here works by id - the record, the removal, the retry. Read as
+           "nothing there" it deleted the record and forgot what to remove, which is the same symptom the owner
+           reports: an alarm left on the screen that opens the launcher at the prayer time. So it answers unknown, the
+           way a screen with no getAll() does, and clearAlarms keeps the record marked unverified. */
+        var known = !(all.length > 0 && Object.keys(ids).length === 0);
+        return { known: known, unnamed: unnamed, ours: ours, marked: marked, shape: shaped > 0, empty: all.length === 0,
+                 ids: ids, periods: periods, count: Math.max(ours, shaped ? marked : 0),
+                 why: known ? "" : "the list has no ids" };
     }
     /* The ones that survived removal, as the record keeps them, so a later pass can try again by id. */
     function alertsStillThere(A, mine) {
