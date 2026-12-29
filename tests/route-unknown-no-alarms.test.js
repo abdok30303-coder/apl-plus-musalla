@@ -65,7 +65,7 @@ function harness(opts) {
         alarmList: function () { return [1, 2, 3]; },
         console: console
     };
-    vm.runInNewContext(code + "\nthis.daemonVerdict = daemonVerdict; this.daemonRoute = daemonRoute; this.alarmSync = alarmSync; this.routeCache = routeCache;", ctx);
+    vm.runInNewContext(code + "\nthis.daemonVerdict = daemonVerdict; this.daemonRoute = daemonRoute; this.alarmSync = alarmSync; this.routeCache = routeCache; this.storeRoute = storeRoute; this.storedRoute = storedRoute;", ctx);
     ctx.tick = function (ms) { clock += ms; };
     ctx.store = store;
     ctx.log = log;
@@ -191,6 +191,50 @@ step(function () {
     var h = harness({ APL: {}, store: { "apl.daemonRoute": JSON.stringify({ root: true, at: 1700000000000 }) } });
     return h.daemonVerdict(true).then(function (v) {
         assert.strictEqual(v, "daemon", "the good remembered answer is not thrown away by a bridge that has not loaded yet");
+    });
+});
+
+/* 9. v8.9.375 (review, رعد): a "not measured" written to storage must not come back as a definite "no root" after a
+   restart. The record carries its own evidence, and a record without it is asked again instead of being believed. */
+step(function () {
+    var probes = 0;
+    var APL = { bgAudio: {
+        available: function () { probes++; return Promise.resolve(true); },
+        availableProbe: function () { probes++; return Promise.resolve({ ok: true, definite: true }); }
+    } };
+    var h = harness({ APL: APL, store: {
+        "apl.daemonRoute": JSON.stringify({ root: false, at: 1700000000000, known: false }),
+        "apl.daemonScheduleUntil": String(1700000000000 + 48 * 3600000)
+    } });
+    return h.daemonVerdict(false).then(function (v) {
+        assert.strictEqual(v, "daemon", "a stored not-measured record is measured again, not believed: " + v);
+        assert.ok(probes >= 1, "and the question was really asked");
+    });
+});
+
+/* 10. the round trip keeps the evidence: what was stored as not-measured is read back as not-measured */
+step(function () {
+    var h = harness({ APL: {} });
+    h.storeRoute(false, false);
+    var kept = JSON.parse(h.store["apl.daemonRoute"]);
+    assert.strictEqual(kept.root, false, "the route is stored");
+    assert.strictEqual(kept.known, false, "with the fact that it was never measured: " + JSON.stringify(kept));
+    assert.strictEqual(h.storedRoute().known, false, "and it reads back the same way");
+    h.storeRoute(false, true);
+    assert.strictEqual(h.storedRoute().known, true, "a measured no reads back as measured");
+});
+
+/* 11. a measured "no root" is still used without asking, exactly as before */
+step(function () {
+    var probes = 0;
+    var APL = { bgAudio: {
+        available: function () { probes++; return Promise.resolve(false); },
+        availableProbe: function () { probes++; return Promise.resolve({ ok: false, definite: true }); }
+    } };
+    var h = harness({ APL: APL, store: { "apl.daemonRoute": JSON.stringify({ root: false, at: 1700000000000, known: true }) } });
+    return h.daemonVerdict(false).then(function (v) {
+        assert.strictEqual(v, "alarm", "a remembered measured no is the alarm route");
+        assert.strictEqual(probes, 0, "and it is not re-asked: " + probes);
     });
 });
 

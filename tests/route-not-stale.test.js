@@ -83,7 +83,7 @@ assert.ok(Number(store["apl.daemonScheduleAt"]) > 0, "and stamps when the push h
 
 /* 6. v8.9.374 (review round): the remembered answer is judged at the READ, not only when it was written. One boolean
    held two facts, and the second - is the schedule still fresh - can die while the first is still true. */
-assert.ok(/if \(!st\.root \|\| daemonScheduleFresh\(\)\) \{/.test(fn), "a remembered 'daemon' is re-judged on freshness when it is read");
+assert.ok(/if \(st\.known && \(!st\.root \|\| daemonScheduleFresh\(\)\)\) \{/.test(fn), "a remembered 'daemon' is re-judged on freshness when it is read");
 assert.ok(/it said daemon, and the schedule it stood on is no longer fresh/.test(fn), "and falls through to a real measurement when it is not");
 
 /* 7. a future stamp is a broken clock, not freshness */

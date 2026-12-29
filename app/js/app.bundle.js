@@ -18305,7 +18305,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (!d || typeof d !== "object") return null;
             var at = Number(d.at) || 0;
             if (!at) return null;
-            return { root: d.root === true, at: at };
+            /* v8.9.375 (review, رعد): whether the answer was evidence travels with it. A "not measured" written to
+               storage and read back as a definite "no root" is the same mistake this build fixes, one restart later.
+               A record written before this field existed counts as an answer, as it did then. */
+            return { root: d.root === true, at: at, known: d.known !== false };
         } catch (e) { return null; }
     }
     function storeRoute(root, known) {
@@ -18313,7 +18316,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         /* v8.9.374 (review): a setItem that threw was swallowed and the diagnostic still said the answer had been
            stored. It says what actually happened now: routeStoredOk is false when the TV refused the write. */
         var wrote = false;
-        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at })); wrote = true; } catch (e) { wrote = false; }
+        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at, known: routeCache.known })); wrote = true; } catch (e) { wrote = false; }
         try { diag({ routeStored: !!root, routeStoredAt: routeCache.at, routeStoredOk: wrote }); } catch (e2) {}
     }
     /* v8.9.374 (review): a successful push is proof the daemon holds the times now, so the route is written from that
@@ -18339,7 +18342,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                daemon there, and is its schedule fresh - and the second fact can die while the first is still true. A
                schedule that was near the 36-hour line when the answer was written must not keep counting as fresh for
                the rest of the answer's life, so freshness is judged now, at the read. */
-            if (!st.root || daemonScheduleFresh()) {
+            if (st.known && (!st.root || daemonScheduleFresh())) {
                 routeCache = { at: st.at, root: st.root, known: true };
                 return Promise.resolve(st.root ? "daemon" : "alarm");
             }
@@ -18396,6 +18399,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             /* nothing answered: not a route, and not a reason to register anything */
             diag({ route: "unknown", routeAt: Date.now(), routeWhy: String(a.why || "no answer").slice(0, 80) });
             if (st && st.root) { routeCache = { at: st.at, root: true, known: true }; return "daemon"; }
+            storeRoute(false, false);   /* v8.9.375 (review, رعد): written as "not measured", never as a "no" */
             return "unknown";
         }, function () {
             if (st && st.root) { routeCache = { at: st.at, root: true, known: true }; return "daemon"; }
