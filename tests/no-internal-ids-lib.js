@@ -7,6 +7,7 @@ var fs = require("fs"), path = require("path");
 var root = path.join(__dirname, "..");
 var SELF = ["tests/no-internal-ids-lib.js", "tests/no-internal-ids-app.test.js",
             "tests/no-internal-ids-tests.test.js", "tests/no-internal-ids-rest.test.js",
+            "tests/no-internal-ids-docs.test.js",
             "tests/retire-safe.test.js"];
 var SKIP_DIRS = [".git", "node_modules", "releases", "dist", ".testres", ".testres2", "__pycache__"];
 var RX = new RegExp("tele" + "gram|financial " + "mentor|pin\\.it|reference " + "video|(?:^|[^0-9.\\-a-z#_])4\\d{7}(?![0-9.a-z])", "i");
