@@ -93,6 +93,13 @@
     function revive() {
         if (preview()) return Promise.resolve({ ok: false, why: "preview" });
         if (reviving) return reviving;
+        /* v8.9.376 (review, رعد): the attempt time was written and never read, so the launcher could launch the bridge
+           again right after the guard had. One cooldown, read by both sides. */
+        if (reviveTriedAt && Date.now() - reviveTriedAt < 45000) {
+            return bridgeAlive(3000).then(function (upNow) {
+                return upNow ? { ok: true, how: "already answering" } : { ok: false, why: "cooling after the last attempt" };
+            });
+        }
         reviving = bridgeAlive(4000).then(function (up) {
             if (up) { revivedAt = Date.now(); return { ok: true, how: "already answering" }; }
             return bounded(execCheck(runner("bridge-restart") + " 2>&1"), 30000, "bridge restart").then(function (started) {

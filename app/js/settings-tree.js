@@ -359,6 +359,18 @@
         return m[1] + ": " + (map[m[2]] || m[2]) + (m[3] ? " ·" + m[3] : "");
     }
     function runState(v) { return v === "1" ? APL.t("Running") : APL.t("Stopped"); }
+    /* v8.9.376 (review, رعد): "Stopped" for a bridge that is answering is the lie that started this whole round. The
+       guard's own beat says when the service last answered, so a service the process table cannot name is shown as what
+       it is, and a stopped one carries how long ago it last answered. */
+    function bridgeState(kv) {
+        if (kv.bridge === "1") return APL.t("Running");
+        var age = Number(kv.beat_age);
+        if (kv.beat_age !== undefined && kv.beat_age !== "" && !isNaN(age)) {
+            if (age < 180) return APL.t("Answering, but the process table does not name it");
+            return APL.t("Stopped — last answer {a} s ago", { a: arN(age) });
+        }
+        return APL.t("Stopped");
+    }
     /* v8.9.186: a count inside an Arabic sentence is written in Arabic-Indic digits (٠١٢٣…), whatever the Digits
        setting says: that setting is about clocks and figures, and a number dropped into an Arabic sentence as 0 or 24
        reads as a foreign word on the screen. A technical value (a uid, a version, a path, an IP, an error message from
@@ -412,7 +424,7 @@
             if (kv.disabled === "1") L.push(APL.t("Persistence guard: uninstalled (disabled by you)"));
             else L.push(APL.t("Persistence guard: ") + (kv.alive === "1" ? APL.t("running (process {p}, memory protection {o})", { p: kv.pid, o: kv.oom }) : APL.t("NOT running")));
             L.push(APL.t("Alert daemon:") + " " + runState(kv.keeper));
-            L.push(APL.t("Bridge service:") + " " + runState(kv.bridge));
+            L.push(APL.t("Bridge service:") + " " + bridgeState(kv));
             /* v8.9.376: the memory and the process counts, on the same screen as the guard's own state. 37 MB free and
                eleven load on a four-minute-old screen is what the owner had, and nothing on this screen said it. */
             L.push(APL.t("Memory: {m} of {t} MB free · bridge processes: {b} · daemon processes: {d}", {
@@ -1833,6 +1845,14 @@
                                 else if (al.still > 0) out += APL.t("• Alarm list: {n} of our alarms are still on the screen", { n: arN(al.still) }) + "\n";
                                 if (al.cameBack === true) out += APL.t("• Alarm list: the count came back after it was zero — an alarm was added again") + "\n";
                                 else if (al.cameBack === "unknown") out += APL.t("• Alarm list: the count was zero and this pass could not read it — not known whether an alarm came back") + "\n";
+                                /* v8.9.376 (review, رعد): the numbers that say whether an unnamed add left a hole in the
+                                   week: adds that came back without an id, how many of those were read back off the screen,
+                                   how many are gaps, and how many are taken as in place after the second try. */
+                                if (d.unnamed || d.recovered || d.gap || d.assumed) {
+                                    out += "  " + APL.t("alarm adds: unnamed {u} · read back {r} · gaps {g} · in place after two tries {a}", {
+                                        u: arN(d.unnamed || 0), r: arN(d.recovered || 0), g: arN(d.gap || 0), a: arN(d.assumed || 0)
+                                    }) + "\n";
+                                }
                                 if (al.periods && al.periods.length && al.periods.some(function (x) { return x > 0; })) out += "  " + APL.t("periods:") + " " + al.periods.join(", ") + "\n";
                                 if (adds.length) {
                                     var last = adds[adds.length - 1], whenA = "";
@@ -1845,7 +1865,9 @@
                             var alarmLine = !al ? "" :
                                 !al.api ? APL.t("✗ System Alarm API: not on this TV") :
                                 al.off ? APL.t("• System alarms: off with the alerts") :
-                                al.route === "daemon" ? APL.t("• System alarms: not needed — the root service plays the alert") :
+                                al.route === "daemon" ? (al.scheduled > 0
+                                    ? APL.t("• System alarms: not needed — the root service plays the alert ({n} registered)", { n: arN(al.scheduled) })
+                                    : APL.t("• System alarms: not needed — the root service plays the alert (none registered)")) :
                                 al.scheduled > 0 ? APL.t("✓ System alarms: ready ({n} registered)", { n: arN(al.scheduled) }) :
                                 APL.t("⚠ System alarms: available, but none is registered — no alert while another app is on the screen");
                             var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") +

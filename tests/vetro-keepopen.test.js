@@ -49,4 +49,27 @@ var f3 = path.join(tmp, "p3.json");
 var out3 = run(f3, '{"performance": {"on": true, "keepOpen": []}}');
 assert.ok(/"APLMusalla\.Home"/.test(listOf(out3)) && /"APLMusalla\.Bridge"/.test(listOf(out3)), "an empty list gets both: " + out3);
 
+/* 4. an empty list written with a space: [ ] must not become ["A", ] - that is not valid JSON */
+var f4 = path.join(tmp, "p4.json");
+var out4 = run(f4, '{"performance": {"on": true, "keepOpen": [ ]}}');
+var parsed4;
+try { parsed4 = JSON.parse(out4); } catch (e) { assert.fail("the file Vetro gets must still be JSON: " + out4); }
+assert.ok(parsed4.performance.keepOpen.indexOf("APLMusalla.Home") !== -1 && parsed4.performance.keepOpen.indexOf("APLMusalla.Bridge") !== -1,
+    "both ids on an empty list with a space: " + out4);
+
+/* 5. an array spread over lines is joined, not silently skipped */
+var f5 = path.join(tmp, "p5.json");
+var out5 = run(f5, '{\n  "performance": {\n    "on": true,\n    "keepOpen": [\n      "APLMusalla.Home"\n    ]\n  }\n}\n');
+var parsed5;
+try { parsed5 = JSON.parse(out5); } catch (e) { assert.fail("multi-line file stays JSON: " + out5); }
+assert.strictEqual(parsed5.performance.keepOpen.length, 2, "a multi-line list gets the bridge too: " + out5);
+assert.ok(parsed5.performance.keepOpen.indexOf("APLMusalla.Bridge") !== -1, "and it is the bridge: " + out5);
+
+/* 6. a lookalike id is not the id: the dot is literal, not any character */
+var f6 = path.join(tmp, "p6.json");
+var out6 = run(f6, '{"performance": {"on": true, "keepOpen": ["APLMusallaXHome"]}}');
+var parsed6 = JSON.parse(out6);
+assert.ok(parsed6.performance.keepOpen.indexOf("APLMusalla.Home") !== -1,
+    "APLMusallaXHome does not stand in for APLMusalla.Home: " + out6);
+
 console.log("vetro-keepopen: ok");

@@ -49,7 +49,7 @@ var lib = [
     "DATADIR='" + tmp + "'",
     "BRIDGEBEAT='" + tmp + "/bridge.beat'",
     "BRIDGEBEAT_ALT='" + tmp + "/alt.beat'",
-    grab("app_proc_alive"), grab("bridge_beat_alive"), grab("bridge_alive"), grab("bridge_cooled")
+    grab("app_proc_alive"), grab("bridge_beat_newest"), grab("bridge_beat_alive"), grab("bridge_alive"), grab("bridge_cooled")
 ].join("\n");
 function sh(script) {
     return child_process.execFileSync("sh", ["-c", lib + "\n" + script], { encoding: "utf8" }).trim();
@@ -85,16 +85,59 @@ assert.ok(/if bridge_alive; then/.test(daemon), "guard_check asks the beat-aware
 assert.ok(/elif bridge_cooled; then/.test(daemon), "and then the cooldown");
 assert.ok(/guard_mark_bad bridge "bridge-held why=cooldown"/.test(daemon), "a held restart says so in the log");
 assert.ok(/date \+%s > "\$DATADIR\/bridge\.tryat"/.test(daemon), "and a start is recorded when it happens");
-assert.ok(/if app_proc_alive "APLMusalla\.Bridge" \|\| bridge_beat_alive; then/.test(daemon),
-    "a restart the launcher asked for counts the beat as success too");
+assert.ok(/if app_proc_alive "APLMusalla\.Bridge" \|\| \{ \[ -n "\$bbn" \] && \[ "\$bbn" -ge "\$bt0" \]; \}; then/.test(daemon),
+    "a restart counts only a beat newer than the attempt, not any beat inside the window");
 assert.ok(/ps -ef 2>\/dev\/null \| grep -v grep \| grep -q "\$1" && return 0/.test(daemon), "ps -ef is tried before 'no'");
 assert.ok(/ps 2>\/dev\/null \| grep -v grep \| grep -q "\$1" && return 0/.test(daemon), "and so is plain ps");
 
 /* 4. the launcher's restart does not kill a bridge that is answering */
-assert.ok(/if app_proc_alive "APLMusalla\.Bridge" && ! bridge_beat_alive; then/.test(daemon),
-    "do_bridge_restart only replaces a bridge that is silent");
+assert.ok(/if ! bridge_beat_alive; then/.test(daemon),
+    "do_bridge_restart only replaces a bridge that is silent, and it asks the beat, not the process table");
 assert.ok(/DAEMON_VER="4\.35"/.test(daemon), "the daemon version moves with it");
 assert.ok(/var DAEMON_VERSION = "4\.35"/.test(eng), "and the app expects that version");
 
+
+/* v8.9.376 (review, رعد): the restart path itself, run for real. The kill used to need a process-table hit, which is
+   blind on his firmware, so a hung bridge was never killed; the log line was written before the kill; and success took
+   any beat inside the window, so an old beat reported a restart that never happened. */
+var tmp2 = fs.mkdtempSync("/tmp/restart-");
+function restartLib(killFails) {
+    return [
+        "DATADIR='" + tmp2 + "'",
+        "BRIDGEBEAT='" + tmp2 + "/b.beat'",
+        "BRIDGEBEAT_ALT='" + tmp2 + "/alt.beat'",
+        "log_msg() { :; }",
+        "guard_event() { echo \"$*\" >> '" + tmp2 + "/events'; }",
+        "sleep() { :; }",
+        "app_proc_alive() { return 1; }",
+        "oom_child() { echo \"$*\" >> '" + tmp2 + "/calls'; " + (killFails ? "[ \"$2\" = \"-k\" ] && return 1; " : "") + "return 0; }",
+        grab("bridge_beat_newest"), grab("bridge_beat_alive"), grab("do_bridge_restart")
+    ].join("\n");
+}
+function restartRun(killFails, beatAge) {
+    try { fs.unlinkSync(tmp2 + "/calls"); } catch (e) {}
+    try { fs.unlinkSync(tmp2 + "/events"); } catch (e) {}
+    var pre = beatAge === null ? "rm -f \"$BRIDGEBEAT\" \"$BRIDGEBEAT_ALT\";"
+                               : "rm -f \"$BRIDGEBEAT_ALT\"; echo $(( $(date +%s) - " + beatAge + " )) > \"$BRIDGEBEAT\";";
+    /* the command's own exit code is not the point here: with the process table blind and no beat, it ends with
+       BRIDGE_NOT_STARTED, and this test is about what it did before that */
+    try {
+        child_process.execFileSync("sh", ["-c", restartLib(killFails) + "\n" + pre + " do_bridge_restart"], { encoding: "utf8" });
+    } catch (eR) {}
+    var calls = "", events = "";
+    try { calls = fs.readFileSync(tmp2 + "/calls", "utf8"); } catch (e) {}
+    try { events = fs.readFileSync(tmp2 + "/events", "utf8"); } catch (e) {}
+    return { calls: calls, events: events };
+}
+var rA = restartRun(false, null);
+assert.ok(/-k APLMusalla\.Bridge/.test(rA.calls), "a bridge with no beat is killed even when the process table cannot name it: " + rA.calls);
+assert.ok(/bridge-killed/.test(rA.events), "and the kill is logged: " + rA.events);
+var rB = restartRun(false, 5);
+assert.ok(!/-k APLMusalla\.Bridge/.test(rB.calls), "a bridge that beat five seconds ago is not killed: " + rB.calls);
+assert.ok(!/bridge-killed/.test(rB.events), "and nothing is logged as killed");
+var rC = restartRun(true, null);
+assert.ok(!/bridge-killed/.test(rC.events), "a kill that failed is not logged as a kill: " + rC.events);
+assert.ok(/date \+%s > "\$DATADIR\/bridge\.tryat"/.test(daemon), "a restart from the launcher counts as a start for the guard's cooldown too");
+assert.ok(/if \(reviveTriedAt && Date\.now\(\) - reviveTriedAt < 45000\)/.test(eng), "and the launcher reads its own last attempt instead of only writing it");
 
 console.log("bridge-heartbeat: ok");

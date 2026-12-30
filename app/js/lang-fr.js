@@ -11,6 +11,11 @@
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+"Answering, but the process table does not name it": "Répond, mais la table des processus ne le nomme pas",
+"Stopped — last answer {a} s ago": "Arrêté — dernière réponse il y a {a} s",
+"• System alarms: not needed — the root service plays the alert ({n} registered)": "• Alarmes système : inutiles — le service root joue l'alerte ({n} enregistrée(s))",
+"• System alarms: not needed — the root service plays the alert (none registered)": "• Alarmes système : inutiles — le service root joue l'alerte (aucune enregistrée)",
+"alarm adds: unnamed {u} · read back {r} · gaps {g} · in place after two tries {a}": "ajouts d'alarmes : sans identifiant {u} · relus {r} · trous {g} · considérés en place après deux essais {a}",
  "the TV installing it itself": "le téléviseur qui l'installe lui-même",
  "No root - trying the other way: the TV installs it itself": "Pas de root - j'essaie l'autre chemin : le téléviseur l'installe lui-même",
  "the update took too long with no result": "la mise à jour a pris trop de temps sans résultat",

@@ -2005,7 +2005,9 @@ app_proc_alive() {
 # newest of them is the one that counts.
 BRIDGEBEAT="/opt/usr/home/owner/apps_rw/APLMusalla/bridge.beat"
 BRIDGEBEAT_ALT="/tmp/apl-bridge.beat"
-bridge_beat_alive() {
+# The newest of the two beats the bridge writes, or nothing at all. One function so a restart can ask whether the beat is
+# newer than the attempt it made, not merely whether some beat exists (review, رعد).
+bridge_beat_newest() {
     bb=""
     for bf in "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; do
         [ -f "$bf" ] || continue
@@ -2013,6 +2015,10 @@ bridge_beat_alive() {
         case "$bv" in ''|*[!0-9]*) continue ;; esac
         if [ -z "$bb" ]; then bb="$bv"; elif [ "$bv" -gt "$bb" ]; then bb="$bv"; fi
     done
+    printf '%s' "$bb"
+}
+bridge_beat_alive() {
+    bb=$(bridge_beat_newest)
     [ -n "$bb" ] || return 1
     bn=$(date +%s 2>/dev/null)
     case "$bn" in ''|*[!0-9]*) return 1 ;; esac
@@ -2369,17 +2375,26 @@ APLUNIT
 do_bridge_restart() {
     # v8.9.376: a bridge that answered in the last 90 s is not killed because the process table cannot name it. Only a
     # bridge the launcher says is silent (this command is its answer to "it did not answer") is replaced.
-    if app_proc_alive "APLMusalla.Bridge" && ! bridge_beat_alive; then
-        guard_event "bridge-killed why=not-answering"
-        ( oom_child /usr/bin/app_launcher -k APLMusalla.Bridge ) >/dev/null 2>&1 || true
+    bt0=$(date +%s 2>/dev/null)
+    case "$bt0" in ''|*[!0-9]*) bt0=0 ;; esac
+    # v8.9.376 (review, رعد): the kill used to need app_proc_alive, and that is blind on this firmware - so a hung bridge
+    # was never killed and the revive could not repair it. The beat is the test now, and the event is written after the
+    # kill actually ran, not before it.
+    killed=0
+    if ! bridge_beat_alive; then
+        if ( oom_child /usr/bin/app_launcher -k APLMusalla.Bridge ) >/dev/null 2>&1; then killed=1; fi
         sleep 1
     fi
+    [ "$killed" = "1" ] && guard_event "bridge-killed why=not-answering"
+    # one launch account for the guard and the launcher's revive: a start from here counts as a start there too
+    date +%s > "$DATADIR/bridge.tryat" 2>/dev/null
     ( oom_child /usr/bin/app_launcher -s APLMusalla.Bridge ) >/dev/null 2>&1 || true
     i=0
     while [ $i -lt 10 ]; do
-        # v8.9.376 (review, رعد): a firmware whose process line does not name the service would report a failed restart
-        # even after the bridge came back - a beat younger than the window is the same answer.
-        if app_proc_alive "APLMusalla.Bridge" || bridge_beat_alive; then
+        # v8.9.376 (review, رعد): success is a process the table names, or a beat NEWER than this attempt. The old check
+        # took any beat inside the window, so an old one reported a restart that never happened.
+        bbn=$(bridge_beat_newest)
+        if app_proc_alive "APLMusalla.Bridge" || { [ -n "$bbn" ] && [ "$bbn" -ge "$bt0" ]; }; then
             guard_event "bridge-restarted why=asked-by-launcher"
             echo "BRIDGE_RESTARTED"
             return 0
@@ -2542,38 +2557,49 @@ keepopen_list() {
 vetro_guard() {
     vf="${VETRO_PERF_FILE:-/opt/usr/home/owner/share/vetro-performance.json}"
     vtmp="$RUNDIR/vetro-performance.apltmp"
-    vadd=""
-    for id in APLMusalla.Home APLMusalla.Bridge; do
-        if [ -f "$vf" ]; then
-            keepopen_list "$vf" | grep -q "\"$id\"" 2>/dev/null || vadd="$vadd $id"
-        else
-            vadd="$vadd $id"
-        fi
-    done
-    [ -z "$vadd" ] && return 0
     if [ ! -f "$vf" ]; then
         printf '%s\n' '{"on":false,"keepOpen":["APLMusalla.Home","APLMusalla.Bridge"]}' > "$vf" 2>/dev/null \
             && log_msg "vetro guard: keep-open list created for the launcher and the bridge"
         return 0
     fi
     cp "$vf" "$vtmp" 2>/dev/null || return 0
-    # v8.9.376 (review): the list may be written with spaces ("keepOpen": [...]), so the shape is normalised before the
-    # insert - a literal match would have gone silent on that file and the fix would have looked done.
-    sed 's/"keepOpen"[[:space:]]*:[[:space:]]*\[/"keepOpen":[/' "$vtmp" > "$vtmp.norm" 2>/dev/null && [ -s "$vtmp.norm" ] && mv -f "$vtmp.norm" "$vtmp" 2>/dev/null
-    for id in $vadd; do
-        if grep -q '"keepOpen":\[\]' "$vtmp" 2>/dev/null; then
-            sed "s/\"keepOpen\":\[\]/\"keepOpen\":[\"$id\"]/" "$vtmp" > "$vtmp.next" 2>/dev/null
-        elif grep -q '"keepOpen":\[' "$vtmp" 2>/dev/null; then
-            sed "s/\"keepOpen\":\[/\"keepOpen\":[\"$id\",/" "$vtmp" > "$vtmp.next" 2>/dev/null
-        fi
-        [ -s "$vtmp.next" ] && mv -f "$vtmp.next" "$vtmp" 2>/dev/null
-    done
-    # overwrite Vetro's file only through a verified non-empty temp that carries BOTH ids (cat keeps the inode, owner, mode)
+    # v8.9.376 (review, رعد): the file is normalised BEFORE anything is decided about it, because every check below reads
+    # the array and a list spread over lines, an empty list written as [ ], or a space after the colon would each make a
+    # check miss - and a miss here is silent: the bridge is never added and the file looks protected.
+    #  a. an array spread over more than one line is joined.
+    sed ':a; /"keepOpen"[^]]*$/ { N; s/\n/ /; ba }' "$vtmp" > "$vtmp.j" 2>/dev/null
+    [ -s "$vtmp.j" ] && mv -f "$vtmp.j" "$vtmp" 2>/dev/null
+    #  b. an empty list written as [ ] would have become ["A", ] - not JSON.
+    sed 's/"keepOpen"[[:space:]]*:[[:space:]]*\[[[:space:]]*\]/"keepOpen":[]/' "$vtmp" > "$vtmp.e" 2>/dev/null
+    [ -s "$vtmp.e" ] && mv -f "$vtmp.e" "$vtmp" 2>/dev/null
+    #  c. a space after the colon.
+    sed 's/"keepOpen"[[:space:]]*:[[:space:]]*\[/"keepOpen":[/' "$vtmp" > "$vtmp.norm" 2>/dev/null
+    [ -s "$vtmp.norm" ] && mv -f "$vtmp.norm" "$vtmp" 2>/dev/null
+    vadd=""
     vko=$(keepopen_list "$vtmp")
-    if [ -s "$vtmp" ] && printf '%s' "$vko" | grep -q '"APLMusalla.Home"' 2>/dev/null && printf '%s' "$vko" | grep -q '"APLMusalla.Bridge"' 2>/dev/null; then
-        cat "$vtmp" > "$vf" 2>/dev/null && log_msg "vetro guard: launcher and bridge on the performance keep-open list"
+    for id in APLMusalla.Home APLMusalla.Bridge; do
+        # the id is matched literally (-F): with a plain grep the dot in APLMusalla.Home also matches any character, so
+        # APLMusallaXHome counted as the launcher and the real one was never added.
+        printf '%s' "$vko" | grep -F -q "\"$id\"" 2>/dev/null || vadd="$vadd $id"
+    done
+    if [ -n "$vadd" ]; then
+        for id in $vadd; do
+            if grep -q '"keepOpen":\[\]' "$vtmp" 2>/dev/null; then
+                sed "s/\"keepOpen\":\[\]/\"keepOpen\":[\"$id\"]/" "$vtmp" > "$vtmp.next" 2>/dev/null
+            elif grep -q '"keepOpen":\[' "$vtmp" 2>/dev/null; then
+                sed "s/\"keepOpen\":\[/\"keepOpen\":[\"$id\",/" "$vtmp" > "$vtmp.next" 2>/dev/null
+            fi
+            [ -s "$vtmp.next" ] && mv -f "$vtmp.next" "$vtmp" 2>/dev/null
+        done
+        # a comma left in front of the bracket is not valid JSON: drop it before the file is ever written
+        sed 's/,[[:space:]]*\]/]/' "$vtmp" > "$vtmp.tc" 2>/dev/null
+        [ -s "$vtmp.tc" ] && mv -f "$vtmp.tc" "$vtmp" 2>/dev/null
+        vko=$(keepopen_list "$vtmp")
+        if [ -s "$vtmp" ] && printf '%s' "$vko" | grep -F -q '"APLMusalla.Home"' 2>/dev/null && printf '%s' "$vko" | grep -F -q '"APLMusalla.Bridge"' 2>/dev/null; then
+            cat "$vtmp" > "$vf" 2>/dev/null && log_msg "vetro guard: launcher and bridge on the performance keep-open list"
+        fi
     fi
-    rm -f "$vtmp" "$vtmp.next" 2>/dev/null
+    rm -f "$vtmp" "$vtmp.next" "$vtmp.j" "$vtmp.e" "$vtmp.norm" "$vtmp.tc" 2>/dev/null
     return 0
 }
 
