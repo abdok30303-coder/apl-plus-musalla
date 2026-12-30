@@ -673,7 +673,8 @@
        added one by one, and only when something is actually in place does the rest of the old list get removed. If the
        times are not ready, or every add fails, the old alarms are left exactly where they are. */
     function alarmSyncSystem() {
-        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0, writeFails = 0, dropped = 0, unverifiedCount = 0, unnamedAdds = 0;
+        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0, writeFails = 0, dropped = 0, unverifiedCount = 0, unnamedAdds = 0, recovered = 0, gaps = 0, assumedInPlace = 0;
+        if (Date.now() - unnamedTriesAt > 1800000) { unnamedTries = {}; }
         if (!A || typeof A.add !== "function" || !global.tizen.AlarmAbsolute ||
             !global.tizen.ApplicationControl || !global.tizen.ApplicationControlData) {
             diag({ route: "alarm", skipped: "no alarm api", count: alarmList().length });
@@ -728,6 +729,19 @@
                 return t > 0 ? t : 0;
             } catch (e) { return 0; }
         }
+        /* v8.9.376 (review, رعد): the id of an alarm the platform accepted without naming it, read back from the
+           screen's own list - a listed alarm with the same prayer and minute is the one that was just added */
+        function recoverAdded(key, at, used) {
+            var all = systemList();
+            if (!all || !all.length) return "";
+            for (var i = 0; i < all.length; i++) {
+                var al = all[i];
+                var aid = al && al.id !== undefined && al.id !== null ? String(al.id) : "";
+                if (!aid || used[aid]) continue;
+                if (alertKeyOf(al) === key && Math.abs(alarmTime(al) - at) <= 60000) return aid;
+            }
+            return "";
+        }
         function systemList() {
             if (typeof A.getAll !== "function") return null;
             try { return A.getAll() || []; } catch (e) { return null; }
@@ -759,7 +773,11 @@
                     if (e.key === p.key && Math.abs(Number(e.at) - p.at) <= 60000) { have = { id: e.id, at: p.at, key: p.key }; break; }
                 }
             }
-            if (have) { used[have.id] = 1; next.push(have); kept++; return; }
+            if (have) { used[have.id] = 1; next.push(have); kept++; delete unnamedTries[p.key]; return; }
+            /* v8.9.376 (review, رعد): a prayer whose add came back unnamed twice already is taken as in place rather
+               than added a third time - the platform accepted it, this firmware simply cannot list it, and adding it
+               again would put a second alarm on the same prayer. The gap is reported, never hidden. */
+            if ((unnamedTries[p.key] || 0) >= 2) { assumedInPlace++; return; }
             try {
                 var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [p.key])];
                 var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
@@ -770,7 +788,21 @@
                    the sweep then kept every old alarm and the count came back after being zero. An add() that the platform
                    accepted without naming is not a failure: the alarm is there, the app simply cannot point at it. It is
                    counted as unnamed and the pass carries on, so the old ones are still cleaned and the new one still fires. */
-                if (!nid) { unnamedAdds++; lastAlarmError = ""; return; }
+                /* v8.9.376 (review, رعد): an empty id is neither a success nor a failure. Ask the screen what it now
+                   holds: a listed alarm with the same prayer and minute gives back the id, and the prayer is in place.
+                   Nothing listed means the week has a gap for that prayer - counted, reported, and the sweep still
+                   runs, so one silent add cannot hold the old alarms back. */
+                if (!nid) {
+                    unnamedAdds++;
+                    var got = recoverAdded(p.key, p.at, used);
+                    if (got) { next.push({ id: got, at: p.at, key: p.key }); used[got] = 1; recovered++; delete unnamedTries[p.key]; writeRecord(next); return; }
+                    gaps++;
+                    unnamedTries[p.key] = (unnamedTries[p.key] || 0) + 1;
+                    unnamedTriesAt = Date.now();
+                    lastAlarmError = "unnamed add: " + p.key;
+                    return;
+                }
+                delete unnamedTries[p.key];
                 next.push({ id: String(nid), at: p.at, key: p.key });
                 used[String(nid)] = 1;
                 made.push(nid);
@@ -781,7 +813,7 @@
            v8.9.376: an add the platform accepted without naming it still put an alarm on the screen, so it counts as
            something in place - the sweep must go on and clean the rest, which is the other half of the owner's
            "the count came back after it was zero". */
-        if (!next.length && !unnamedAdds) {
+        if (!next.length && !unnamedAdds && !assumedInPlace) {
             diag({ route: "alarm", synced: Date.now(), count: old.length, added: 0, kept: 0, failed: failed,
                    removeFailed: removeFailed, recordWriteOk: true, error: lastAlarmError || "" });
             return Promise.resolve(0);
@@ -830,12 +862,17 @@
            the old code skip an add for a prayer that had no alarm at all */
         old.forEach(function (e) { if (e && e.id && !used[e.id]) dropped++; });
         var wrote = writeRecord(next);
-        diag({ route: "alarm", synced: Date.now(), count: next.length, added: made.length, unnamed: unnamedAdds, kept: kept, failed: failed,
+        diag({ route: "alarm", synced: Date.now(), count: next.length, added: made.length, unnamed: unnamedAdds, recovered: recovered, gap: gaps, assumed: assumedInPlace, kept: kept, failed: failed,
                removedStale: removedStale, removeFailed: removeFailed, dropped: dropped, unverified: unverifiedCount,
                recordWriteOk: wrote, writeFails: writeFails, listLen: L.length, days: ALARM_DAYS, error: lastAlarmError || "" });
-        return Promise.resolve(next.length + unnamedAdds);
+        /* an unnamed add is not counted here: the count is what the screen can be held to */
+        return Promise.resolve(next.length);
     }
     var lastAlarmError = "", lastAlarmAt = 0;
+    /* v8.9.376 (review, رعد): how many times an add for a prayer came back unnamed, and when the last one was. Two
+       attempts is the limit; the map is cleared after thirty minutes so a later boot tries again. */
+    var unnamedTries = {}, unnamedTriesAt = 0;
+
     function alertsOff() { try { return !!(sys && sys.pref && sys.pref("prayerAlerts") === false); } catch (e) { return false; } }
     /* v8.9.142: switching the prayer alerts off must clear the alarms that are already registered, at that moment.
        The only clear used to be the next boot, the next return to the launcher or the six-hour tick, so a TV left on
