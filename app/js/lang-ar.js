@@ -4,6 +4,11 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+"an access error (details hidden)": "خطأ وصول (التفاصيل مخفية)",
+"a file or path error (details hidden)": "خطأ في ملف أو مسار (التفاصيل مخفية)",
+"Last game mode error": "آخر خطأ في وضع الألعاب",
+"No errors recorded": "مفيش أخطاء مسجلة",
+"What the TV said the last time Game Mode could not be set. Written on the TV, read here.": "اللي التلفزيون قاله آخر مرة وضع الألعاب ماقدرش يتظبط. بيتكتب على التلفزيون وبيتقرا هنا.",
 " (mode={m}": " (الوضع={m}",
 ", paired devices: {n}": "، الأجهزة المقترنة: {n}",
 "⚠ auto, and the TV app has not been seen yet: the door is open until it is": "⚠ الوضع auto، وتطبيق التلفزيون لسه ما اتشافش: الباب مفتوح لحد ما يتشاف",

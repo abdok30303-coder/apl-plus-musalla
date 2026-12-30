@@ -1201,6 +1201,11 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+"an access error (details hidden)": "خطأ وصول (التفاصيل مخفية)",
+"a file or path error (details hidden)": "خطأ في ملف أو مسار (التفاصيل مخفية)",
+"Last game mode error": "آخر خطأ في وضع الألعاب",
+"No errors recorded": "مفيش أخطاء مسجلة",
+"What the TV said the last time Game Mode could not be set. Written on the TV, read here.": "اللي التلفزيون قاله آخر مرة وضع الألعاب ماقدرش يتظبط. بيتكتب على التلفزيون وبيتقرا هنا.",
 " (mode={m}": " (الوضع={m}",
 ", paired devices: {n}": "، الأجهزة المقترنة: {n}",
 "⚠ auto, and the TV app has not been seen yet: the door is open until it is": "⚠ الوضع auto، وتطبيق التلفزيون لسه ما اتشافش: الباب مفتوح لحد ما يتشاف",
@@ -3150,6 +3155,11 @@ window.APL_LANG_AR_EXTRA = {
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+"an access error (details hidden)": "erreur d'accès (détails masqués)",
+"a file or path error (details hidden)": "erreur de fichier ou de chemin (détails masqués)",
+"Last game mode error": "Dernière erreur du mode Jeu",
+"No errors recorded": "Aucune erreur enregistrée",
+"What the TV said the last time Game Mode could not be set. Written on the TV, read here.": "Ce que le téléviseur a répondu la dernière fois que le mode Jeu n'a pas pu être réglé. Écrit sur le téléviseur, lu ici.",
 " (mode={m}": " (mode={m}",
 ", paired devices: {n}": ", appareils appairés : {n}",
 "⚠ auto, and the TV app has not been seen yet: the door is open until it is": "⚠ mode auto, et l'application TV n'a pas encore été vue : la porte reste ouverte",
@@ -12033,6 +12043,7 @@ window.APL_CATALOG = [
         noVetro: function () { return noVetro; },
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
+        gameError: storedGameError,
         lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot, vetroShards: vetroShards,
         vetroPairingState: vetroPairingState,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,

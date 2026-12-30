@@ -11,6 +11,11 @@
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+"an access error (details hidden)": "erreur d'accès (détails masqués)",
+"a file or path error (details hidden)": "erreur de fichier ou de chemin (détails masqués)",
+"Last game mode error": "Dernière erreur du mode Jeu",
+"No errors recorded": "Aucune erreur enregistrée",
+"What the TV said the last time Game Mode could not be set. Written on the TV, read here.": "Ce que le téléviseur a répondu la dernière fois que le mode Jeu n'a pas pu être réglé. Écrit sur le téléviseur, lu ici.",
 " (mode={m}": " (mode={m}",
 ", paired devices: {n}": ", appareils appairés : {n}",
 "⚠ auto, and the TV app has not been seen yet: the door is open until it is": "⚠ mode auto, et l'application TV n'a pas encore été vue : la porte reste ouverte",

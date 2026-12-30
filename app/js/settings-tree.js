@@ -1947,6 +1947,23 @@
                 /* v8.9.378 (main, 30 Dec): Vetro's shards on the diagnostic screen - read only, and the line says where
                    they are turned off. The launcher never writes them: a switch Vetro does not read is the very thing this
                    inventory removes. */
+                /* v8.9.378 (main, 30 Dec): the game-mode error record is written on every failure and had no reader on
+                   any screen - a record nobody reads is the same fault as a button that does nothing. One line, on the
+                   screen that already exists: when it happened and what the TV said. */
+                info(APL.t("Last game mode error"), function () {
+                    var e = APL.sys && APL.sys.gameError ? APL.sys.gameError() : null;
+                    if (!e) return APL.t("No errors recorded");
+                    var when = "";
+                    try { when = new Date(Number(e.at) || 0).toTimeString().slice(0, 8); } catch (e2) {}
+                    /* v8.9.378 (review, رعد): the reason is shown, the path is not. A record that could carry a token, a
+                       key or a device name is shown as its kind, never raw. */
+                    var raw = String(e.why || e.message || e.err || "");
+                    var why = /token|secret|passw|hash|key=|bearer/i.test(raw) ? APL.t("an access error (details hidden)")
+                            : /(^|\s)\//.test(raw) || /\/[\w.\-]+/.test(raw) ? APL.t("a file or path error (details hidden)")
+                            : raw.slice(0, 80);
+                    return (when ? when + " · " : "") + why;
+                }, APL.t("What the TV said the last time Game Mode could not be set. Written on the TV, read here.")),
+
                 /* v8.9.378 (main, 30 Dec): the pairing state on the diagnostic screen, from Vetro's own answer. Read
                    only, and "could not read it" when the answer does not carry it - never a guess. */
                 vetro(action(APL.t("Vetro pairing"), function () {
