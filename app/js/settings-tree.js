@@ -1938,6 +1938,20 @@
                     }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
                 }, APL.t("Asks this TV's own network address, with one read-only request, whether Vetro's command port answers without a pairing token. Nothing is executed."), "info")),
 
+                /* v8.9.378 (main, 30 Dec): Vetro's shards on the diagnostic screen - read only, and the line says where
+                   they are turned off. The launcher never writes them: a switch Vetro does not read is the very thing this
+                   inventory removes. */
+                vetro(action(APL.t("Vetro shards"), function () {
+                    APL.toast(APL.t("Reading Vetro's shards…"), true);
+                    APL.sys.vetroShards().then(function (r) {
+                        var line = !r || !r.known ? APL.t("• Vetro shards: not read from here — Vetro did not answer with its list.")
+                                 : r.on.length ? APL.t("• Active Vetro shards: {n} ({list})", { n: arN(r.on.length), list: r.on.join(", ") })
+                                 : APL.t("• Vetro shards: none active");
+                        APL.alert({ title: APL.t("Vetro shards"), message: line + "\n" + APL.t("They are turned off from Vetro's panel, not from here."),
+                                    buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Shows which Vetro shards are running, read only. They are turned off from Vetro's panel; this launcher never changes them."), "info")),
+
                 vetro(action(APL.t("Audio Diagnostic Report"), function () {
                     if (APL.bgAudio && APL.bgAudio.diagnostic) {
                         APL.bgAudio.diagnostic().then(function (text) {

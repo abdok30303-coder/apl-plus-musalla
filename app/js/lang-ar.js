@@ -4,6 +4,13 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+"Vetro shards": "شاردات فيترو",
+"Reading Vetro's shards…": "بيقرا شاردات فيترو…",
+"• Vetro shards: not read from here — Vetro did not answer with its list.": "• شاردات فيترو: مش مقروءة من هنا — فيترو مردّتش بقائمتها.",
+"• Active Vetro shards: {n} ({list})": "• شاردات فيترو الشغالة: {n} ({list})",
+"• Vetro shards: none active": "• شاردات فيترو: مفيش ولا واحد شغال",
+"They are turned off from Vetro's panel, not from here.": "بتتقفل من لوحة فيترو، مش من هنا.",
+"Shows which Vetro shards are running, read only. They are turned off from Vetro's panel; this launcher never changes them.": "بيوضّح أنهي شاردات فيترو شغالة، للقراءة بس. بتتقفل من لوحة فيترو؛ اللانشر ده مايغيّرهاش أبدًا.",
 "The online wallpaper downloader is not loaded in this build": "برنامج تنزيل الخلفيات أونلاين مش محمّل في النسخة دي",
 "Location detection is not loaded in this build": "تحديد الموقع مش محمّل في النسخة دي",
 "Change the App Order": "ترتيب التطبيقات",

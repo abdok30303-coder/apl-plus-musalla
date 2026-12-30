@@ -11,6 +11,13 @@
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+"Vetro shards": "Modules de Vetro",
+"Reading Vetro's shards…": "Lecture des modules de Vetro…",
+"• Vetro shards: not read from here — Vetro did not answer with its list.": "• Modules de Vetro : non lus d'ici — Vetro n'a pas répondu avec sa liste.",
+"• Active Vetro shards: {n} ({list})": "• Modules de Vetro actifs : {n} ({list})",
+"• Vetro shards: none active": "• Modules de Vetro : aucun actif",
+"They are turned off from Vetro's panel, not from here.": "Ils se désactivent depuis le panneau de Vetro, pas d'ici.",
+"Shows which Vetro shards are running, read only. They are turned off from Vetro's panel; this launcher never changes them.": "Montre quels modules de Vetro tournent, en lecture seule. Ils se désactivent depuis le panneau de Vetro ; ce lanceur ne les modifie jamais.",
 "The online wallpaper downloader is not loaded in this build": "Le téléchargeur de fonds d'écran en ligne n'est pas chargé dans cette version",
 "Location detection is not loaded in this build": "La détection de position n'est pas chargée dans cette version",
 "Change the App Order": "Ordre des applications",

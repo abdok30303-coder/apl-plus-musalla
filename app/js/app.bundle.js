@@ -1201,6 +1201,13 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+"Vetro shards": "شاردات فيترو",
+"Reading Vetro's shards…": "بيقرا شاردات فيترو…",
+"• Vetro shards: not read from here — Vetro did not answer with its list.": "• شاردات فيترو: مش مقروءة من هنا — فيترو مردّتش بقائمتها.",
+"• Active Vetro shards: {n} ({list})": "• شاردات فيترو الشغالة: {n} ({list})",
+"• Vetro shards: none active": "• شاردات فيترو: مفيش ولا واحد شغال",
+"They are turned off from Vetro's panel, not from here.": "بتتقفل من لوحة فيترو، مش من هنا.",
+"Shows which Vetro shards are running, read only. They are turned off from Vetro's panel; this launcher never changes them.": "بيوضّح أنهي شاردات فيترو شغالة، للقراءة بس. بتتقفل من لوحة فيترو؛ اللانشر ده مايغيّرهاش أبدًا.",
 "The online wallpaper downloader is not loaded in this build": "برنامج تنزيل الخلفيات أونلاين مش محمّل في النسخة دي",
 "Location detection is not loaded in this build": "تحديد الموقع مش محمّل في النسخة دي",
 "Change the App Order": "ترتيب التطبيقات",
@@ -3132,6 +3139,13 @@ window.APL_LANG_AR_EXTRA = {
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+"Vetro shards": "Modules de Vetro",
+"Reading Vetro's shards…": "Lecture des modules de Vetro…",
+"• Vetro shards: not read from here — Vetro did not answer with its list.": "• Modules de Vetro : non lus d'ici — Vetro n'a pas répondu avec sa liste.",
+"• Active Vetro shards: {n} ({list})": "• Modules de Vetro actifs : {n} ({list})",
+"• Vetro shards: none active": "• Modules de Vetro : aucun actif",
+"They are turned off from Vetro's panel, not from here.": "Ils se désactivent depuis le panneau de Vetro, pas d'ici.",
+"Shows which Vetro shards are running, read only. They are turned off from Vetro's panel; this launcher never changes them.": "Montre quels modules de Vetro tournent, en lecture seule. Ils se désactivent depuis le panneau de Vetro ; ce lanceur ne les modifie jamais.",
 "The online wallpaper downloader is not loaded in this build": "Le téléchargeur de fonds d'écran en ligne n'est pas chargé dans cette version",
 "Location detection is not loaded in this build": "La détection de position n'est pas chargée dans cette version",
 "Change the App Order": "Ordre des applications",
@@ -11747,6 +11761,30 @@ window.APL_CATALOG = [
         return vetroPost("/leftovers", { action: "clear" });
     }
 
+    /* v8.9.378 (main, 30 Dec): Vetro's shards, READ ONLY. The launcher never writes a shard's state: if Vetro does not
+       read the change, a switch that promises it is exactly the button this inventory is removing. The list comes from
+       whatever read-only answer Vetro gives (/shards, or a shards field in /status); nothing that answers leaves it
+       unknown, and unknown is said as it is. */
+    function vetroShards() {
+        function pick(o) {
+            if (!o || typeof o !== "object") return null;
+            var list = o.shards || o.plugins || (o.app && o.app.shards);
+            if (!list || !list.length) return null;
+            var on = [], i, x;
+            for (i = 0; i < list.length; i++) {
+                x = list[i];
+                if (!x) continue;
+                var name = String(x.id || x.name || "");
+                if (!name) continue;
+                if (x.enabled === true || x.enabled === "true" || x.running === true) on.push(name);
+            }
+            return { known: true, on: on, total: list.length };
+        }
+        return vetroGet("/shards").then(pick, function () {
+            return vetroGet("/status").then(pick, function () { return { known: false, on: [], total: 0 }; });
+        }).then(function (r) { return r || { known: false, on: [], total: 0 }; },
+                function () { return { known: false, on: [], total: 0 }; });
+    }
     function getTelemetryMonitor() {
         if (PREVIEW) {
             return Promise.resolve({
@@ -11934,7 +11972,7 @@ window.APL_CATALOG = [
         noVetro: function () { return noVetro; },
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
-        lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot,
+        lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot, vetroShards: vetroShards,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
         vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
         vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,

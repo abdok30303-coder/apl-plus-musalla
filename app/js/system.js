@@ -3007,6 +3007,30 @@
         return vetroPost("/leftovers", { action: "clear" });
     }
 
+    /* v8.9.378 (main, 30 Dec): Vetro's shards, READ ONLY. The launcher never writes a shard's state: if Vetro does not
+       read the change, a switch that promises it is exactly the button this inventory is removing. The list comes from
+       whatever read-only answer Vetro gives (/shards, or a shards field in /status); nothing that answers leaves it
+       unknown, and unknown is said as it is. */
+    function vetroShards() {
+        function pick(o) {
+            if (!o || typeof o !== "object") return null;
+            var list = o.shards || o.plugins || (o.app && o.app.shards);
+            if (!list || !list.length) return null;
+            var on = [], i, x;
+            for (i = 0; i < list.length; i++) {
+                x = list[i];
+                if (!x) continue;
+                var name = String(x.id || x.name || "");
+                if (!name) continue;
+                if (x.enabled === true || x.enabled === "true" || x.running === true) on.push(name);
+            }
+            return { known: true, on: on, total: list.length };
+        }
+        return vetroGet("/shards").then(pick, function () {
+            return vetroGet("/status").then(pick, function () { return { known: false, on: [], total: 0 }; });
+        }).then(function (r) { return r || { known: false, on: [], total: 0 }; },
+                function () { return { known: false, on: [], total: 0 }; });
+    }
     function getTelemetryMonitor() {
         if (PREVIEW) {
             return Promise.resolve({
@@ -3194,7 +3218,7 @@
         noVetro: function () { return noVetro; },
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
-        lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot,
+        lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot, vetroShards: vetroShards,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
         vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
         vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,
