@@ -413,6 +413,13 @@
             else L.push(APL.t("Persistence guard: ") + (kv.alive === "1" ? APL.t("running (process {p}, memory protection {o})", { p: kv.pid, o: kv.oom }) : APL.t("NOT running")));
             L.push(APL.t("Alert daemon:") + " " + runState(kv.keeper));
             L.push(APL.t("Bridge service:") + " " + runState(kv.bridge));
+            /* v8.9.376: the memory and the process counts, on the same screen as the guard's own state. 37 MB free and
+               eleven load on a four-minute-old screen is what the owner had, and nothing on this screen said it. */
+            L.push(APL.t("Memory: {m} MB free · bridge processes: {b} · daemon processes: {d}", {
+                m: String(kv.mem_mb === undefined ? "?" : kv.mem_mb),
+                b: String(kv.bridge_procs === undefined ? "?" : kv.bridge_procs),
+                d: String(kv.daemon_procs === undefined ? "?" : kv.daemon_procs)
+            }));
             L.push(APL.t("Launcher app:") + " " + runState(kv.launcher));
             L.push(APL.t("Starts again after a TV restart:") + " " + (kv.boot_unit === "installed" ? APL.t("registered") : APL.t("not registered")));
             L.push("");

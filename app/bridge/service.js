@@ -306,7 +306,7 @@ var heartbeatFailures = 0;
 /* v7.0.7: an HTTP answer from Vetro only proves Vetro took the command. The daemon itself proves it ran by printing
    its state (do_tick ends with do_status: PLAYING / PAUSED / STARTING / STOPPED). Reported, never used for recovery. */
 var lastDaemonOkAt = 0, daemonState = "";
-var BRIDGE_VERSION = "8.7.7";      // v1.2.108 (was 1.2.107): must equal version.json (tools/make-bundle.py checks it)
+var BRIDGE_VERSION = "8.7.8";   /* v8.9.376: the heartbeat file */      // v1.2.108 (was 1.2.107): must equal version.json (tools/make-bundle.py checks it)
 var startedAt = Date.now();
 var vetroUp = false, vetroLastOkAt = 0, vetroLastLatencyMs = 0, vetroFailStreak = 0, replyDrops = 0, lastRefusal = "";
 var portWatchTimer = null, portWatchTicks = 0;
@@ -1481,8 +1481,26 @@ function ezPost(title, message, iconPath, hide, done, sound, phoneMode, notifica
 
 /* Nothing may ever close this socket without an answer: the phone reports that as
    "unexpected end of stream", which says nothing about the cause (his 8.9.295 report). */
+/* v8.9.376 (owner, 30 Dec 2026): the guard asked `ps -eo args` whether this service was running, and on his firmware
+   the answer was "missing" while the service was answering every request - so the guard started it again every 20 s,
+   each start killed the live one, and the root calls it was carrying came back empty ("Root silence: 2 times"). A
+   service that answers can say so itself: every request it serves writes the time to a file the guard reads. Writes are
+   throttled, and a write that fails changes nothing - the file is evidence, not a dependency. */
+var BEAT_PATH = "/opt/usr/home/owner/apps_rw/APLMusalla/bridge.beat";
+var BEAT_ALT = "/tmp/apl-bridge.beat";
+var beatAt = 0;
+function beat() {
+    var n = Date.now();
+    if (n - beatAt < 5000) return;
+    beatAt = n;
+    var v = String(Math.floor(n / 1000));
+    try { fs.writeFileSync(BEAT_PATH, v); } catch (e) {}
+    try { fs.writeFileSync(BEAT_ALT, v); } catch (e2) {}
+}
+
 function ezHandle(req, res) {
     try {
+        try { beat(); } catch (eBeat) {}
         try { res.on("error", function () {}); } catch (e0) {}
         try { req.on("error", function () {}); } catch (e1) {}
         try { req.__ezBody = ""; } catch (eB0) {}

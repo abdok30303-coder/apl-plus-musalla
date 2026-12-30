@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.34"   # v8.9.369: rules live in the remap loop alone
+DAEMON_VER="4.35"   # v8.9.376: the guard reads the bridge's own heartbeat before calling it dead
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -1989,7 +1989,39 @@ app_proc_alive() {
     # Bridge service only: the nodejs runtime can carry the id anywhere down its
     # command line, so a loose args match is right here. The launcher UI must NOT
     # use this (see app_ui_alive).
-    ps -eo args 2>/dev/null | grep -v grep | grep -q "$1"
+    # v8.9.376: `-eo args` is not on every firmware, and on the owner's 1722 the service's line does not carry the id at
+    # all. Both plain forms are tried before this answers "no", so one unsupported option is not read as a dead service.
+    ps -eo args 2>/dev/null | grep -v grep | grep -q "$1" && return 0
+    ps -ef 2>/dev/null | grep -v grep | grep -q "$1" && return 0
+    ps 2>/dev/null | grep -v grep | grep -q "$1" && return 0
+    return 1
+}
+
+# v8.9.376 (owner, 30 Dec 2026): the bridge writes the time it last answered to this file (app/bridge/service.js). The
+# guard reads it before deciding the service is dead, so a firmware whose process line does not name the service can no
+# longer produce a start/kill loop every 20 s - the loop is what made the root calls come back empty at the prayer time.
+BRIDGEBEAT="$DATADIR/bridge.beat"
+bridge_beat_alive() {
+    [ -f "$BRIDGEBEAT" ] || return 1
+    bb=$(cat "$BRIDGEBEAT" 2>/dev/null)
+    case "$bb" in ''|*[!0-9]*) return 1 ;; esac
+    bn=$(date +%s 2>/dev/null)
+    case "$bn" in ''|*[!0-9]*) return 1 ;; esac
+    [ $((bn - bb)) -lt 90 ]
+}
+# The service is there when the process table says so OR when it answered in the last 90 s.
+bridge_alive() {
+    app_proc_alive "APLMusalla.Bridge" && return 0
+    bridge_beat_alive
+}
+# Even a genuine miss may not restart faster than this: a service needs a few seconds to register, and starting it again
+# while it is coming up kills it (v8.9.376).
+bridge_cooled() {
+    bt=$(cat "$DATADIR/bridge.tryat" 2>/dev/null)
+    case "$bt" in ''|*[!0-9]*) return 1 ;; esac
+    bn=$(date +%s 2>/dev/null)
+    case "$bn" in ''|*[!0-9]*) return 1 ;; esac
+    [ $((bn - bt)) -lt 45 ]
 }
 
 app_ui_alive() {
@@ -2216,9 +2248,14 @@ guard_check() {
     else
         guard_mark_ok keeper "keeper-back"
     fi
-    if app_proc_alive "APLMusalla.Bridge"; then
+    if bridge_alive; then
         guard_mark_ok bridge "bridge-back"
+    elif bridge_cooled; then
+        # v8.9.376: a start that is younger than the cooldown has not had its chance yet. Restarting it now is what
+        # killed the bridge on the owner's screen every 20 s, and with it the root call it was carrying.
+        guard_mark_bad bridge "bridge-held why=cooldown"
     else
+        date +%s > "$DATADIR/bridge.tryat" 2>/dev/null || true
         guard_event "launch by=bridge-restart target=APLMusalla.Bridge fg=$(foreground_app_read 2>/dev/null | cut -c1-40)"
         ( oom_child app_launcher -s APLMusalla.Bridge ) >/dev/null 2>&1 || true
         guard_mark_bad bridge "bridge-restarted why=missing"
@@ -2319,7 +2356,9 @@ APLUNIT
 # every prayer fell back to the system alarm, which opens the launcher to play the adhan. This is the command the
 # launcher calls (js/background-engine.js revive()) when the bridge does not answer a bounded question.
 do_bridge_restart() {
-    if app_proc_alive "APLMusalla.Bridge"; then
+    # v8.9.376: a bridge that answered in the last 90 s is not killed because the process table cannot name it. Only a
+    # bridge the launcher says is silent (this command is its answer to "it did not answer") is replaced.
+    if app_proc_alive "APLMusalla.Bridge" && ! bridge_beat_alive; then
         guard_event "bridge-killed why=not-answering"
         ( oom_child /usr/bin/app_launcher -k APLMusalla.Bridge ) >/dev/null 2>&1 || true
         sleep 1
@@ -2345,14 +2384,24 @@ do_guard_status() {
     goom="none"
     if [ "$galive" = "1" ]; then goom=$(cat "/proc/$gp/oom_score_adj" 2>/dev/null || echo "?"); fi
     kalive=0; keeper_alive && kalive=1
-    balive=0; app_proc_alive "APLMusalla.Bridge" && balive=1
+    balive=0; bridge_alive && balive=1
+    bbeat=0; bridge_beat_alive && bbeat=1
     lalive=0; app_ui_alive && lalive=1
     off=0; [ -f "$GUARDOFF" ] && off=1
     unit=missing; [ -f "$GUARDUNIT" ] && unit=installed
     beat=$(cat "$GUARDBEAT" 2>/dev/null); now=$(date +%s 2>/dev/null)
     age=-1
     case "$beat" in ''|*[!0-9]*) ;; *) case "$now" in ''|*[!0-9]*) ;; *) age=$((now - beat)) ;; esac ;; esac
-    echo "GUARD_STATUS alive=$galive pid=${gp:-none} oom=$goom keeper=$kalive bridge=$balive launcher=$lalive disabled=$off boot_unit=$unit beat_age=$age"
+    # v8.9.376 (owner's screen, 30 Dec 2026): 37 MB free of 1782 after four minutes, load 11, and the guard was starting
+    # the bridge every 20 s. The numbers that show it are on the same line now, so the screen answers "what is eating the
+    # memory" without a shell: how much is left, and how many of our processes are alive.
+    mem=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)
+    case "$mem" in ''|*[!0-9]*) mem=-1 ;; esac
+    bprocs=$(ps -eo args 2>/dev/null | grep -v grep | grep -c "APLMusalla[.]Bridge")
+    case "$bprocs" in ''|*[!0-9]*) bprocs=-1 ;; esac
+    gprocs=$(ps -eo args 2>/dev/null | grep -v grep | grep -c "bg-daemon[.]sh")
+    case "$gprocs" in ''|*[!0-9]*) gprocs=-1 ;; esac
+    echo "GUARD_STATUS alive=$galive pid=${gp:-none} oom=$goom keeper=$kalive bridge=$balive launcher=$lalive disabled=$off boot_unit=$unit beat_age=$age beat_ok=$bbeat mem_mb=$mem bridge_procs=$bprocs daemon_procs=$gprocs"
     echo "GUARD_EVENTS_BEGIN"
     tail -n 10 "$GUARDSTATE" 2>/dev/null
     echo "GUARD_EVENTS_END"

@@ -688,6 +688,7 @@ window.APL_LANG_AR_EXTRA = {
     "running (process {p}, memory protection {o})": "شغال (عملية {p}، حماية الذاكرة {o})",
     "NOT running": "مش شغال",
     "Alert daemon:": "ديمون التنبيهات:",
+    "Memory: {m} MB free · bridge processes: {b} · daemon processes: {d}": "الذاكرة: {m} ميجا متاحة · عمليات الجسر: {b} · عمليات الديمون: {d}",
     "Bridge service:": "خدمة الجسر:",
     "Launcher app:": "تطبيق اللانشر:",
     "Starts again after a TV restart:": "بيرجع يشتغل بعد ريستارت التلفزيون:",

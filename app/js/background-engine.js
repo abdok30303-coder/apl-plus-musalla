@@ -15,7 +15,7 @@
     var PERSIST_SCRIPT = PERSIST_DIR + "/bg-daemon.sh";
     var RUN_SCRIPT = "/run/apl-bg/bg-daemon.sh";
     var DATA_DIR = PERSIST_DIR + "/bg";
-    var DAEMON_VERSION = "4.34";   /* v8.9.366: must move with DAEMON_VER in daemon.sh */
+    var DAEMON_VERSION = "4.35";   /* v8.9.366: must move with DAEMON_VER in daemon.sh */
 
     var installed = false, installing = null, checking = null, queues = {};
     var soundsChecked = false, soundsSyncing = null, soundsFallbackTried = false;
@@ -298,6 +298,31 @@
        root is gone, and the question never got through - and the caller could not tell them apart, so a timeout was
        written down as "no root" and a week of system alarms went in on it. Only an answer counts as evidence now. */
     var availDefinite = false;
+    /* v8.9.376 (owner, 30 Dec 2026): this check asked "does the reply carry ok:true and an exit_code?" and read every
+       other shape as "no root". On his screen Vetro answers /exec and the commands really run - Game Mode is a busctl
+       call through the same relay and it works - but the reply does not carry the two fields the check demanded, so the
+       launcher wrote down "no root", fell to the system alarm, and the alarm opened the launcher at every prayer. The
+       command's own output is the proof now: the probe prints a token and asks for the player, and the answer is read
+       from whatever field the reply puts it in. A reply with no readable body is still not an answer. */
+    var PROBE_TOKEN = "APLROOTPROOF";
+    var PROBE_CMD = "echo " + PROBE_TOKEN + "; { command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1; } || echo NOGST";
+    function probeText(r) {
+        if (!r || typeof r !== "object") return "";
+        var parts = [];
+        ["output", "result", "stdout", "out"].forEach(function (k) { if (typeof r[k] === "string") parts.push(r[k]); });
+        return parts.join("\n");
+    }
+    /* What one /exec answer proves: did the command run at all, and is there a player to run it with. */
+    function readRootProbe(r) {
+        if (!r || typeof r !== "object" || r.sent) return { answer: false, ran: false, player: false, why: "no readable answer" };
+        var text = probeText(r);
+        var ran = text.indexOf(PROBE_TOKEN) !== -1;
+        if (!ran && r.ok === false) return { answer: true, ran: false, player: false, why: String(r.error || r.stderr || "the command did not run").slice(0, 120) };
+        if (!ran && r.exit_code !== undefined) ran = Number(r.exit_code) === 0;
+        if (!ran) return { answer: false, ran: false, player: false, why: "an answer with no verdict" };
+        var player = text.indexOf("NOGST") === -1;
+        return { answer: true, ran: true, player: player, why: player ? "" : "no gstreamer" };
+    }
     function available(force) {
         if (preview()) return Promise.resolve(false);
         /* v8.7.35: a good answer is reused for 5 minutes, so a test alert does not wait for one more round trip to Vetro */
@@ -305,17 +330,16 @@
            already died, which is half of why a dead bridge turned every adhan into a full-screen launch. */
         if (!force && availOkAt && Date.now() - availOkAt < 300000) return Promise.resolve(true);
         if (checking) return checking;
-        checking = bounded(sys.exec("command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1"), 12000, "Vetro").then(function (r) {
+        checking = bounded(sys.exec(PROBE_CMD), 12000, "Vetro").then(function (r) {
             checking = null;
-            if (!r || typeof r.ok !== "boolean" || r.exit_code === undefined) {
+            var proof = readRootProbe(r);
+            /* v8.9.376: an explicit refusal is an answer; a reply with nothing readable in it is not */
+            availDefinite = !!proof.answer;
+            if (!proof.ran || !proof.player) {
                 availOkAt = 0;
-                /* an explicit refusal is an answer; a reply that carries no verdict is not */
-                availDefinite = !!(r && r.ok === false);
-                state.why = "vetro unreachable (port 8099)";
+                state.why = proof.why || "no gstreamer";
                 return false;
             }
-            availDefinite = true;
-            if (r.ok !== true || Number(r.exit_code) !== 0) { availOkAt = 0; state.why = "no gstreamer"; return false; }
             state.why = "";
             availOkAt = Date.now();
             return true;
@@ -881,6 +905,7 @@
         scriptPath: PERSIST_SCRIPT,
         available: available,
         availableProbe: availableProbe,
+        readRootProbe: readRootProbe,   /* v8.9.376: the probe's own verdict, so a test can hold it */
         revive: revive,
         lastAnswered: lastAnswered,
         install: install,
