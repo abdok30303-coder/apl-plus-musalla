@@ -3131,6 +3131,27 @@
     onPref("disableVoice", function (v) { disableVoiceAll(v); });
     onPref("dnsAdBlock", function (v) { applyDnsAdblock(v); });
 
+    /* v8.9.377 (inventory, main): those seven were applied only when the switch was touched, so after a reboot the TV
+       showed them on and did nothing - a promise it did not keep. Each is applied once at start with the value it holds,
+       and again a minute later, because Vetro is not up yet when the launcher starts. A setting never set is left alone:
+       the TV keeps its own state. */
+    function applyVetroPrefsAtBoot() {
+        var map = {
+            blockFirmwareUpdate: blockFirmwareUpdates, keepRemovedApps: setKeepRemovedApps,
+            disableAmbient: disableAmbientMode, disableAirPlay: disableAirPlay,
+            disableHbbtv: disableHbbTV, disableVoice: disableVoiceAll, dnsAdBlock: applyDnsAdblock
+        };
+        Object.keys(map).forEach(function (k) {
+            var v = pref(k);
+            if (v === undefined || v === null) return;
+            try { map[k](!!v); } catch (e) {}
+        });
+    }
+    try {
+        setTimeout(function () { try { applyVetroPrefsAtBoot(); } catch (e) {} }, 20000);
+        setTimeout(function () { try { applyVetroPrefsAtBoot(); } catch (e) {} }, 90000);
+    } catch (e) {}
+
     global.APL = global.APL || {};
     global.APL.sound = sound;
     global.APL.handleRemapKey = handleRemapKey;
@@ -3149,7 +3170,7 @@
         noVetro: function () { return noVetro; },
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
-        lanExecProbe: lanExecProbe,
+        lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
         vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
         vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,
