@@ -3009,6 +3009,32 @@
        read the change, a switch that promises it is exactly the button this inventory is removing. The list comes from
        whatever read-only answer Vetro gives (/shards, or a shards field in /status); nothing that answers leaves it
        unknown, and unknown is said as it is. */
+    /* v8.9.378 (main, 30 Dec): the pairing state, read from Vetro's own status answer - never guessed, never written.
+       With pairing off, any device on the same network has root on this TV; the owner should be able to see that state
+       from the launcher without running anything. If the answer does not carry it, the line says so. */
+    function vetroPairingState() {
+        return vetroGet("/status").then(function (o) {
+            if (!o || typeof o !== "object") return { known: false, on: null, devices: null };
+            function pick(k) {
+                var v = o[k];
+                if (v === undefined && o.app && typeof o.app === "object") v = o.app[k];
+                if (v === undefined && o.auth && typeof o.auth === "object") v = o.auth[k];
+                return v;
+            }
+            var pairing = pick("pairing"), token = pick("token"), devices = pick("devices");
+            /* v8.9.378: 0 paired devices is a real answer, so it must not fall through to the next field name */
+            if (devices === undefined) devices = pick("paired");
+            if (devices === undefined) devices = pick("clients");
+            var on = null;
+            if (pairing === true || pairing === "on" || pairing === "enabled") on = true;
+            else if (pairing === false || pairing === "off" || pairing === "disabled") on = false;
+            else if (typeof token === "string" ? token.length > 0 : token === true) on = true;
+            var n = null;
+            if (typeof devices === "number") n = devices;
+            else if (devices && typeof devices.length === "number") n = devices.length;
+            return { known: on !== null, on: on, devices: n };
+        }, function () { return { known: false, on: null, devices: null }; });
+    }
     function vetroShards() {
         function pick(o) {
             if (!o || typeof o !== "object") return null;
@@ -3217,6 +3243,7 @@
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
         lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot, vetroShards: vetroShards,
+        vetroPairingState: vetroPairingState,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
         vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
         vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,

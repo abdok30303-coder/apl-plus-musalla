@@ -4,6 +4,14 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+"Bridge heartbeat: none": "مفيش نبضة",
+"Vetro pairing": "اقتران فيترو",
+"Reading the pairing state…": "بيقرا حالة الاقتران…",
+"• Pairing: could not read the state from Vetro": "• الاقتران: مش قادر أقرا الحالة من فيترو",
+"• Pairing: on": "• الاقتران: مفعّل",
+"• Pairing: off": "• الاقتران: مقفول",
+" · paired devices: {n}": " · الأجهزة المقترنة: {n}",
+"Shows whether Vetro asks for a pairing token, read only. With pairing off, any device on the same network has root on this TV.": "بيوضّح إذا كان فيترو بيطلب توكن اقتران، للقراءة بس. لو الاقتران مقفول، أي جهاز على نفس الشبكة عنده root على التلفزيون.",
 "Vetro shards": "شاردات فيترو",
 "Reading Vetro's shards…": "بيقرا شاردات فيترو…",
 "• Vetro shards: not read from here — Vetro did not answer with its list.": "• شاردات فيترو: مش مقروءة من هنا — فيترو مردّتش بقائمتها.",

@@ -11,6 +11,14 @@
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+"Bridge heartbeat: none": "Aucun battement",
+"Vetro pairing": "Appairage Vetro",
+"Reading the pairing state…": "Lecture de l'état d'appairage…",
+"• Pairing: could not read the state from Vetro": "• Appairage : impossible de lire l'état depuis Vetro",
+"• Pairing: on": "• Appairage : activé",
+"• Pairing: off": "• Appairage : désactivé",
+" · paired devices: {n}": " · appareils appairés : {n}",
+"Shows whether Vetro asks for a pairing token, read only. With pairing off, any device on the same network has root on this TV.": "Montre si Vetro demande un jeton d'appairage, en lecture seule. Sans appairage, tout appareil du même réseau a root sur ce téléviseur.",
 "Vetro shards": "Modules de Vetro",
 "Reading Vetro's shards…": "Lecture des modules de Vetro…",
 "• Vetro shards: not read from here — Vetro did not answer with its list.": "• Modules de Vetro : non lus d'ici — Vetro n'a pas répondu avec sa liste.",
@@ -2938,7 +2946,6 @@ window.APL_LANG_FR = {
  " min": " min",
  "Recitation timer is off": "Le minuteur de récitation est désactivé",
  "Recitation keeps playing in the background": "La récitation continue en arrière-plan",
- "Recitation stops when you leave the page": "La récitation s'arrête quand vous quittez la page",
  "Memorisation finished": "Mémorisation terminée",
  "Repeat mode: ": "Mode de répétition: ",
  "Memorise: repeat a block of verses": "Mémoriser: répéter un bloc de versets",

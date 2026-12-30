@@ -2459,6 +2459,10 @@ do_guard_status() {
     beat=$(cat "$GUARDBEAT" 2>/dev/null); now=$(date +%s 2>/dev/null)
     age=-1
     case "$beat" in ''|*[!0-9]*) ;; *) case "$now" in ''|*[!0-9]*) ;; *) age=$((now - beat)) ;; esac ;; esac
+    # v8.9.378 (review, رعد): beat_age above is the GUARD's own beat. The screen called it the bridge's heartbeat, so it
+    # showed a number that was always small even with the bridge dead for an hour. The bridge's own age is its own field.
+    bbn=$(bridge_beat_newest); bage=-1
+    case "$bbn" in ''|*[!0-9]*) ;; *) case "$now" in ''|*[!0-9]*) ;; *) bage=$((now - bbn)) ;; esac ;; esac
     # v8.9.376 (owner's screen, 30 Dec 2026): 37 MB free of 1782 after four minutes, load 11, and the guard was starting
     # the bridge every 20 s. The numbers that show it are on the same line now, so the screen answers "what is eating the
     # memory" without a shell: how much is left, and how many of our processes are alive.
@@ -2473,7 +2477,7 @@ do_guard_status() {
     case "$bprocs" in ''|*[!0-9]*) bprocs=-1 ;; esac
     gprocs=$(ps -eo args 2>/dev/null | grep -v grep | grep -c "bg-daemon[.]sh")
     case "$gprocs" in ''|*[!0-9]*) gprocs=-1 ;; esac
-    echo "GUARD_STATUS alive=$galive pid=${gp:-none} oom=$goom keeper=$kalive bridge=$balive launcher=$lalive disabled=$off boot_unit=$unit beat_age=$age beat_ok=$bbeat mem_mb=$mem mem_total_mb=$memt bridge_procs=$bprocs daemon_procs=$gprocs top_procs=$top"
+    echo "GUARD_STATUS alive=$galive pid=${gp:-none} oom=$goom keeper=$kalive bridge=$balive launcher=$lalive disabled=$off boot_unit=$unit beat_age=$age bridge_beat_age=$bage beat_ok=$bbeat mem_mb=$mem mem_total_mb=$memt bridge_procs=$bprocs daemon_procs=$gprocs top_procs=$top"
     echo "GUARD_EVENTS_BEGIN"
     tail -n 10 "$GUARDSTATE" 2>/dev/null
     echo "GUARD_EVENTS_END"

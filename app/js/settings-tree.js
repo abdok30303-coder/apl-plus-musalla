@@ -436,7 +436,13 @@
             if (kv.top_procs) L.push(APL.t("Largest processes (KB:name):") + " " + String(kv.top_procs));
             /* v8.9.376 (review, رعد): the bridge's own heartbeat as the guard reads it. Without it "the probe is blind"
                cannot be measured from the screen: beat_age is the seconds since the bridge last wrote its beat. */
-            L.push(APL.t("Bridge heartbeat: {a} s ago", { a: String(kv.beat_age === undefined ? "?" : kv.beat_age) }));
+            /* v8.9.378 (review, رعد): this line took its number from the guard's own beat, so it was always small - even
+               with the bridge dead for an hour. It reads the bridge's own age now, and says "none" when there is none. */
+            if (kv.bridge_beat_age === undefined || kv.bridge_beat_age === "" || kv.bridge_beat_age === "-1") {
+                L.push(APL.t("Bridge heartbeat: none"));
+            } else {
+                L.push(APL.t("Bridge heartbeat: {a} s ago", { a: String(kv.bridge_beat_age) }));
+            }
             L.push(APL.t("Launcher app:") + " " + runState(kv.launcher));
             L.push(APL.t("Starts again after a TV restart:") + " " + (kv.boot_unit === "installed" ? APL.t("registered") : APL.t("not registered")));
             L.push("");
@@ -1941,6 +1947,18 @@
                 /* v8.9.378 (main, 30 Dec): Vetro's shards on the diagnostic screen - read only, and the line says where
                    they are turned off. The launcher never writes them: a switch Vetro does not read is the very thing this
                    inventory removes. */
+                /* v8.9.378 (main, 30 Dec): the pairing state on the diagnostic screen, from Vetro's own answer. Read
+                   only, and "could not read it" when the answer does not carry it - never a guess. */
+                vetro(action(APL.t("Vetro pairing"), function () {
+                    APL.toast(APL.t("Reading the pairing state…"), true);
+                    APL.sys.vetroPairingState().then(function (p) {
+                        var line = !p || !p.known ? APL.t("• Pairing: could not read the state from Vetro")
+                                 : (p.on ? APL.t("• Pairing: on") : APL.t("• Pairing: off")) +
+                                   (p.devices === null || p.devices === undefined ? "" : APL.t(" · paired devices: {n}", { n: arN(p.devices) }));
+                        APL.alert({ title: APL.t("Vetro pairing"), message: line, buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Shows whether Vetro asks for a pairing token, read only. With pairing off, any device on the same network has root on this TV."), "info")),
+
                 vetro(action(APL.t("Vetro shards"), function () {
                     APL.toast(APL.t("Reading Vetro's shards…"), true);
                     APL.sys.vetroShards().then(function (r) {
