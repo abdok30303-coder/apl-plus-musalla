@@ -28,6 +28,7 @@ assert.ok(/if \(st === 401 \|\| st === 403\) \{ end\("protected", "token require
 assert.ok(/end\("open", "plain port open to unpaired devices", st, pol\)/.test(fn), "only Vetro's own policy can say the plain port is open");
 assert.ok(/if \(!pol\) \{ end\("unknown", "the status answer carries no policy field", st, null\); return; \}/.test(fn),
     "a 200 with no policy field is not measured, never open");
+assert.ok(!/pick\("token"\)/.test(fn), "and a token value is never read");
 assert.ok(/end\("unknown", "the status answer does not say", st, pol\)/.test(fn), "a policy that says neither is not measured");
 assert.ok(/xhr\.onerror = function \(\) \{ end\("closed"/.test(fn), "no answer is closed");
 assert.ok(/lanExecProbe: lanExecProbe/.test(sys), "and it is on the API");

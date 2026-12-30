@@ -9844,7 +9844,7 @@ window.APL_CATALOG = [
     function vetroUrl(path) { return vetroUrlOn(vetroHost || "127.0.0.1", path); }
     /* v8.9.377 (main, 30 Dec, after review): the exposure line is built on what Vetro's own status says, never on the
        fact that /status answered - /status is open by design, so "it answered" proves nothing about the command port.
-       The policy fields (trusted / plain / shortcut / pairing / token) are read from that answer:
+       The policy fields (trusted / plain / shortcut / pairing) are read from that answer - a token value never is:
          - a plain port open to unpaired devices  -> "available to any device on your network", which is what Vetro's own
            policy says, and nothing more (no claim about what can be run);
          - trusted only                          -> "protected by pairing";
@@ -9875,9 +9875,10 @@ window.APL_CATALOG = [
                     if (v === undefined && o.app && typeof o.app === "object") v = o.app[k];
                     return v;
                 };
-                var trusted = pick("trusted"), plain = pick("plain"), pairing = pick("pairing"), token = pick("token");
-                if (trusted === undefined && plain === undefined && pairing === undefined && token === undefined) return null;
-                return { trusted: trusted, plain: plain, pairing: pairing, token: token };
+                /* v8.9.378 (security, main): the token is not read, not even to decide the verdict - only the policy flags */
+                var trusted = pick("trusted"), plain = pick("plain"), pairing = pick("pairing");
+                if (trusted === undefined && plain === undefined && pairing === undefined) return null;
+                return { trusted: trusted, plain: plain, pairing: pairing };
             }
             try {
                 xhr = new XMLHttpRequest();
@@ -9890,7 +9891,7 @@ window.APL_CATALOG = [
                     if (st === 401 || st === 403) { end("protected", "token required", st, null); return; }
                     if (!pol) { end("unknown", "the status answer carries no policy field", st, null); return; }
                     var plainOpen = pol.plain === true || pol.plain === "OK" || pol.plain === "open";
-                    var paired = pol.pairing === true || pol.pairing === "on" || pol.token === true;
+                    var paired = pol.pairing === true || pol.pairing === "on";
                     if (plainOpen && !paired) { end("open", "plain port open to unpaired devices", st, pol); return; }
                     if (pol.trusted === true || pol.trusted === "OK" || paired) { end("protected", "trusted only", st, pol); return; }
                     end("unknown", "the status answer does not say", st, pol);
@@ -11778,9 +11779,11 @@ window.APL_CATALOG = [
        read the change, a switch that promises it is exactly the button this inventory is removing. The list comes from
        whatever read-only answer Vetro gives (/shards, or a shards field in /status); nothing that answers leaves it
        unknown, and unknown is said as it is. */
-    /* v8.9.378 (main, 30 Dec): the pairing state, read from Vetro's own status answer - never guessed, never written.
-       With pairing off, any device on the same network has root on this TV; the owner should be able to see that state
-       from the launcher without running anything. If the answer does not carry it, the line says so. */
+    /* v8.9.378 (main, 30 Dec): the pairing state, read from Vetro's own status answer. READ ONLY, and only the state and
+       the count: a token value, a key or a paired device's identity is never read, never kept, never shown, never logged
+       and never sent - not even to decide the state. If the answer carries a token instead of a pairing flag, this says
+       "could not read" rather than looking at it. With pairing off, any device on the same network has root on this TV,
+       and the owner should be able to see that from the launcher without running anything. */
     function vetroPairingState() {
         return vetroGet("/status").then(function (o) {
             if (!o || typeof o !== "object") return { known: false, on: null, devices: null };
@@ -11790,17 +11793,14 @@ window.APL_CATALOG = [
                 if (v === undefined && o.auth && typeof o.auth === "object") v = o.auth[k];
                 return v;
             }
-            var pairing = pick("pairing"), token = pick("token"), devices = pick("devices");
-            /* v8.9.378: 0 paired devices is a real answer, so it must not fall through to the next field name */
-            if (devices === undefined) devices = pick("paired");
-            if (devices === undefined) devices = pick("clients");
-            var on = null;
+            var pairing = pick("pairing"), on = null;
             if (pairing === true || pairing === "on" || pairing === "enabled") on = true;
             else if (pairing === false || pairing === "off" || pairing === "disabled") on = false;
-            else if (typeof token === "string" ? token.length > 0 : token === true) on = true;
+            var devices = pick("devices");
+            if (devices === undefined) devices = pick("paired");
             var n = null;
             if (typeof devices === "number") n = devices;
-            else if (devices && typeof devices.length === "number") n = devices.length;
+            else if (devices && typeof devices.length === "number") n = devices.length;   /* the count only, never the list */
             return { known: on !== null, on: on, devices: n };
         }, function () { return { known: false, on: null, devices: null }; });
     }

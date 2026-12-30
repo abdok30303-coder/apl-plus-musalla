@@ -17,6 +17,8 @@ var depth = 0, i = sys.indexOf("{", a);
 for (; i < sys.length; i++) { if (sys[i] === "{") depth++; else if (sys[i] === "}") { depth--; if (!depth) break; } }
 var fn = sys.slice(a, i + 1);
 assert.ok(!/vetroPost|setPref/.test(fn), "read only");
+/* v8.9.378 (security, main): a token value is never read - not even to decide the state */
+assert.ok(!/pick\("token"\)/.test(fn) && !/\.token\b/.test(fn), "no token value is read anywhere in it");
 assert.ok(/vetroGet\("\/status"\)/.test(fn), "it asks Vetro's status");
 
 function run(answer) {
@@ -33,6 +35,11 @@ run(function () { return Promise.resolve({ pairing: false, devices: 0 }); }).the
 }).then(function (p2) {
     assert.strictEqual(p2.on, true, "pairing on");
     assert.strictEqual(p2.devices, 2, "and the paired list counted");
+    return run(function () { return Promise.resolve({ token: "SECRET-VALUE", devices: 3 }); });
+}).then(function (pT) {
+    assert.strictEqual(pT.known, false, "a token with no pairing flag is not read to decide the state");
+    assert.strictEqual(pT.on, null, "and no state is invented from it");
+    assert.strictEqual(pT.devices, 3, "the count is still just a count");
     return run(function () { return Promise.resolve({ app: { version: "0.7.9" } }); });
 }).then(function (p3) {
     assert.strictEqual(p3.known, false, "an answer without the field is not known");
