@@ -35,14 +35,16 @@ function world(opts) {
                 /* the platform accepts the alarm and names none - the owner's "no alarm id" */
                 add: function (alarm, id, ac) {
                     added.push({ alarm: alarm, ac: ac });
-                    if (opts.listable) { live.push({ id: "new-" + added.length, alarm: alarm, ac: ac }); }
+                    /* the alarm the platform accepted without naming it is on the screen; whether the list shows it is
+                       what these tests vary */
+                    live.push({ id: "new-" + added.length, alarm: alarm, ac: ac });
                     return undefined;
                 },
                 remove: function (id) { removed.push(String(id)); },
                 getAll: function () {
                     var base = [{ id: "old-1", getAppControl: function () { return { data: [{ key: "apl_alert", value: ["isha"] }] }; } }]
                         .filter(function (x) { return removed.indexOf(x.id) === -1; });
-                    return base.concat(live.filter(function (x) { return removed.indexOf(x.id) === -1; }).map(function (x) {
+                    return base.concat((opts.listable ? live : []).filter(function (x) { return removed.indexOf(x.id) === -1; }).map(function (x) {
                         return { id: x.id, date: x.alarm.date, getAppControl: function () { return x.ac; }, getDate: function () { return x.alarm.date; } };
                     }));
                 }
@@ -55,7 +57,7 @@ function world(opts) {
     ctx.localStorage = { getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; },
                          setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; } };
     vm.runInNewContext(code, ctx);
-    return { ctx: ctx, added: added, removed: removed, store: m };
+    return { ctx: ctx, added: added, removed: removed, store: m, opts: opts };
 }
 var at = function (mins) { return new Date(Date.now() + mins * 60000); };
 function seed(w) { w.ctx.localStorage.setItem("apl.alarmIds", JSON.stringify([{ id: "old-1", at: 1, key: "isha" }])); }
@@ -83,7 +85,8 @@ w.ctx.alarmSyncSystem().then(function (n) {
         assert.ok(w.added.length <= 2, "one prayer is not added a third time: " + w.added.length);
         assert.ok(adds >= 1, "the gap was retried: " + adds);
         var d = diagOf(w);
-        assert.strictEqual(d.assumed, 1, "and the third pass takes it as in place, reported: " + JSON.stringify(d));
+        assert.strictEqual(d.assumed, 0, "with nothing on the screen it is not taken as in place: " + JSON.stringify(d));
+        assert.ok(d.gap >= 1, "it is a gap, and the next pass tries again: " + JSON.stringify(d));
 
         /* 3: the same unnamed add, but this time the screen lists it - the id comes back and it counts */
         var w2 = world({ list: [{ key: "isha", at: at(60) }], listable: true });
@@ -95,7 +98,25 @@ w.ctx.alarmSyncSystem().then(function (n) {
             assert.strictEqual(n2, 1, "the prayer is in place and counted: " + n2);
             var rec = JSON.parse(w2.store["apl.alarmIds"] || "[]");
             assert.ok(rec.some(function (e) { return /^new-/.test(e.id); }), "the record carries the id the screen gave: " + JSON.stringify(rec));
-            console.log("alarm-add-unnamed: ok");
+            /* 5. the pass after two unnamed tries is a gap, not a dead end: it is reported and the next pass adds
+               again, instead of the prayer waiting half an hour for the counter to clear (review, رعد). */
+            var w3 = world({ list: [{ key: "isha", at: at(60) }] });
+            seed(w3);
+            return w3.ctx.alarmSyncSystem().then(function () {
+                return w3.ctx.alarmSyncSystem();
+            }).then(function () {
+                var afterTwo = w3.added.length;
+                return w3.ctx.alarmSyncSystem().then(function () {
+                    var d3 = diagOf(w3);
+                    assert.strictEqual(w3.added.length, afterTwo, "the third pass does not add a third time: " + w3.added.length);
+                    assert.ok(d3.gap >= 1, "it is a gap, reported: " + JSON.stringify(d3));
+                    assert.strictEqual(d3.assumed, 0, "and not taken as in place: " + JSON.stringify(d3));
+                    return w3.ctx.alarmSyncSystem().then(function () {
+                        assert.ok(w3.added.length > afterTwo, "the next pass tries again: " + w3.added.length);
+                        console.log("alarm-add-unnamed: ok");
+                    });
+                });
+            });
         });
     });
 }).catch(function (e) { console.error(e && e.stack || e); process.exit(1); });

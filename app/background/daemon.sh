@@ -2007,10 +2007,22 @@ BRIDGEBEAT="/opt/usr/home/owner/apps_rw/APLMusalla/bridge.beat"
 BRIDGEBEAT_ALT="/tmp/apl-bridge.beat"
 # The newest of the two beats the bridge writes, or nothing at all. One function so a restart can ask whether the beat is
 # newer than the attempt it made, not merely whether some beat exists (review, رعد).
+# v8.9.376 (review, رعد): a beat file is evidence only when it is the service's own file. Any app can write
+# /tmp/apl-bridge.beat with a fresh time, and the guard would then call a dead bridge alive and never restart it - no
+# adhan. The file's owner is checked (the app's uid 5001, or root), and /tmp is a fallback for the case where the
+# service's own folder does not exist at all - it is never the first answer.
+beat_owned() {
+    [ -f "$1" ] || return 1
+    buid=$(stat -c %u "$1" 2>/dev/null)
+    if [ -z "$buid" ]; then [ -O "$1" ]; return $?; fi   # no stat on this firmware: the effective owner is the answer
+    [ "$buid" = "0" ] && return 0
+    [ "$buid" = "5001" ] && return 0
+    return 1
+}
 bridge_beat_newest() {
     bb=""
     for bf in "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; do
-        [ -f "$bf" ] || continue
+        beat_owned "$bf" || continue
         bv=$(cat "$bf" 2>/dev/null)
         case "$bv" in ''|*[!0-9]*) continue ;; esac
         if [ -z "$bb" ]; then bb="$bv"; elif [ "$bv" -gt "$bb" ]; then bb="$bv"; fi

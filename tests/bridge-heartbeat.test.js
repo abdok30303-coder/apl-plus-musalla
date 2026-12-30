@@ -47,9 +47,10 @@ assert.ok(/function startHeartbeat\(\) \{[\s\S]{0,500}?try \{ beat\(\); \}/.test
 
 var lib = [
     "DATADIR='" + tmp + "'",
+    "stat() { echo 5001; }",
     "BRIDGEBEAT='" + tmp + "/bridge.beat'",
     "BRIDGEBEAT_ALT='" + tmp + "/alt.beat'",
-    grab("app_proc_alive"), grab("bridge_beat_newest"), grab("bridge_beat_alive"), grab("bridge_alive"), grab("bridge_cooled")
+    grab("app_proc_alive"), grab("beat_owned"), grab("bridge_beat_newest"), grab("bridge_beat_alive"), grab("bridge_alive"), grab("bridge_cooled")
 ].join("\n");
 function sh(script) {
     return child_process.execFileSync("sh", ["-c", lib + "\n" + script], { encoding: "utf8" }).trim();
@@ -104,6 +105,7 @@ var tmp2 = fs.mkdtempSync("/tmp/restart-");
 function restartLib(killFails) {
     return [
         "DATADIR='" + tmp2 + "'",
+        "stat() { echo 5001; }",
         "BRIDGEBEAT='" + tmp2 + "/b.beat'",
         "BRIDGEBEAT_ALT='" + tmp2 + "/alt.beat'",
         "log_msg() { :; }",
@@ -111,7 +113,7 @@ function restartLib(killFails) {
         "sleep() { :; }",
         "app_proc_alive() { return 1; }",
         "oom_child() { echo \"$*\" >> '" + tmp2 + "/calls'; " + (killFails ? "[ \"$2\" = \"-k\" ] && return 1; " : "") + "return 0; }",
-        grab("bridge_beat_newest"), grab("bridge_beat_alive"), grab("do_bridge_restart")
+        grab("beat_owned"), grab("bridge_beat_newest"), grab("bridge_beat_alive"), grab("do_bridge_restart")
     ].join("\n");
 }
 function restartRun(killFails, beatAge) {
@@ -139,5 +141,12 @@ var rC = restartRun(true, null);
 assert.ok(!/bridge-killed/.test(rC.events), "a kill that failed is not logged as a kill: " + rC.events);
 assert.ok(/date \+%s > "\$DATADIR\/bridge\.tryat"/.test(daemon), "a restart from the launcher counts as a start for the guard's cooldown too");
 assert.ok(/if \(reviveTriedAt && Date\.now\(\) - reviveTriedAt < 45000\)/.test(eng), "and the launcher reads its own last attempt instead of only writing it");
+
+/* v8.9.376 (review, رعد): a beat file is evidence only when the service (or root) owns it. Any app can write a fresh
+   time into /tmp/apl-bridge.beat, and the guard would then call a dead bridge alive and never restart it. */
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(date +%s) > "$BRIDGEBEAT"; stat() { echo 4242; }; bridge_beat_alive && echo yes || echo no'), "no",
+    "a beat file owned by another app is not evidence");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(date +%s) > "$BRIDGEBEAT"; stat() { echo 5001; }; bridge_beat_alive && echo yes || echo no'), "yes",
+    "the service's own file is evidence");
 
 console.log("bridge-heartbeat: ok");

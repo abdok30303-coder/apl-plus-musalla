@@ -777,7 +777,24 @@
             /* v8.9.376 (review, رعد): a prayer whose add came back unnamed twice already is taken as in place rather
                than added a third time - the platform accepted it, this firmware simply cannot list it, and adding it
                again would put a second alarm on the same prayer. The gap is reported, never hidden. */
-            if ((unnamedTries[p.key] || 0) >= 2) { assumedInPlace++; return; }
+            if ((unnamedTries[p.key] || 0) >= 2) {
+                /* v8.9.376 (review, رعد): an alarm taken as in place was not marked as used, and the sweep below deletes
+                   every listed alarm that is not used - so the prayer this pass was protecting lost its alarm and was
+                   not added again until the counter was cleared half an hour later. Its id on the screen is registered
+                   here so the sweep leaves it alone; with no id on the screen it is a gap, retried on the next pass. */
+                var keptId = recoverAdded(p.key, p.at, used);
+                if (keptId) {
+                    used[keptId] = 1;
+                    next.push({ id: keptId, at: p.at, key: p.key });
+                    assumedInPlace++;
+                    delete unnamedTries[p.key];
+                    return;
+                }
+                gaps++;
+                unnamedTries[p.key] = 1;   /* one more add on the next pass, never a half-hour hole */
+                lastAlarmError = "no alarm on the screen for " + p.key;
+                return;
+            }
             try {
                 var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [p.key])];
                 var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
