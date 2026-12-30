@@ -2029,6 +2029,27 @@ bridge_beat_newest() {
     done
     printf '%s' "$bb"
 }
+# v8.9.376 (design, main): the restart decision is not the same question as the screen. A beat older than 35 s means
+# the service is not answering (two missed 15 s beats), and the guard acts on that; the screen keeps the 180 s window so
+# a slow box is never called dead on the TV. Both read the same file.
+bridge_beat_fresh() {
+    bb=$(bridge_beat_newest)
+    [ -n "$bb" ] || return 1
+    bn=$(date +%s 2>/dev/null)
+    case "$bn" in ''|*[!0-9]*) return 1 ;; esac
+    [ $((bn - bb)) -lt 35 ]
+}
+# The question the guard asks before restarting: a fresh beat is life; a process that exists and has never beaten is
+# left alone (this firmware may not write the file); anything else is dead or hung.
+bridge_alive_fast() {
+    bridge_beat_fresh && return 0
+    if app_proc_alive "APLMusalla.Bridge"; then
+        bb=$(bridge_beat_newest)
+        [ -z "$bb" ] && return 0
+        return 1
+    fi
+    return 1
+}
 bridge_beat_alive() {
     bb=$(bridge_beat_newest)
     [ -n "$bb" ] || return 1
@@ -2277,7 +2298,7 @@ guard_check() {
     else
         guard_mark_ok keeper "keeper-back"
     fi
-    if bridge_alive; then
+    if bridge_alive_fast; then
         guard_mark_ok bridge "bridge-back"
     elif bridge_cooled; then
         # v8.9.376: a start that is younger than the cooldown has not had its chance yet. Restarting it now is what
@@ -2305,7 +2326,8 @@ guard_loop() {
     while [ ! -f "$GUARDOFF" ] && ! app_uninstalled; do
         date +%s > "$GUARDBEAT" 2>/dev/null || true
         guard_check
-        sleep 20
+        # v8.9.376 (design): 15 s, so a dead bridge is seen inside one beat and comes back in under a minute
+        sleep 15
     done
     guard_event "guard-stopped"
     rm -f "$GUARDPID" "$GUARDBEAT"
@@ -2393,7 +2415,7 @@ do_bridge_restart() {
     # was never killed and the revive could not repair it. The beat is the test now, and the event is written after the
     # kill actually ran, not before it.
     killed=0
-    if ! bridge_beat_alive; then
+    if ! bridge_beat_fresh; then
         if ( oom_child /usr/bin/app_launcher -k APLMusalla.Bridge ) >/dev/null 2>&1; then killed=1; fi
         sleep 1
     fi
