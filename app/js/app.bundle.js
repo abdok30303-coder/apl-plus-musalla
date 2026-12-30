@@ -13389,9 +13389,7 @@ window.APL_CATALOG = [
         return global.APL_CITY ? global.APL_CITY(key) : { key: "cairo", ar: "القاهرة", en: "Cairo", lat: 30.0444, lon: 31.2357 };
     }
 
-    function userChoseWeather() {
-        try { return Object.prototype.hasOwnProperty.call(JSON.parse(global.localStorage.getItem("apl.prefs") || "{}"), "weatherPlace"); } catch (e) { return false; }
-    }
+    /* v8.9.378 (inventory, main): userChoseWeather had no caller and no reference anywhere - removed. */
     function unitF() { return sys.pref("weatherUnit") === "F"; }
     function unitParams() { return unitF() ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : ""; }
 
@@ -14522,9 +14520,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return chain.then(function () { return lines.filter(function (x) { return x !== ""; }).join("\n"); });
     }
 
-    function bootstrapDiagnostic(reason) {
-        return binaryReport("APL_AUDIO_DIAGNOSTIC_BOOTSTRAP", reason);
-    }
+    /* v8.9.378 (inventory, main): bootstrapDiagnostic had no caller and no reference anywhere - removed. */
 
     function safeArg(s) {
         return "'" + String(s || "").replace(/'/g, "%27") + "'";
@@ -15828,7 +15824,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        stops the radio when another app or an HDMI input comes in front. */
     function bgOK() { return sys.pref("radioBackground") !== false; }
     var hoTimer = null;   /* v8.9.378: handedOff was written once and never read - it went with the handoff functions */
-    function hoOK() { return false; }   /* v8.9.108 (review 7/27): no background-player handoff exists, so its Settings row was removed rather than promise it */
+    /* v8.9.378 (inventory, main): hoOK had no caller and no reference anywhere - removed. */
+/* v8.9.108 (review 7/27): no background-player handoff exists, so its Settings row was removed rather than promise it */
     function stopHoWatch() { if (hoTimer) { clearInterval(hoTimer); hoTimer = null; } }
     /* v8.9.378 (inventory, main): startHoWatch, doHandoff and endHandoff were left from a handoff feature that was removed.
        Nothing called them, one was empty and one always returned false. A function with no caller goes. */
@@ -18258,27 +18255,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                  why: known ? "" : "the list has no ids" };
     }
     /* The ones that survived removal, as the record keeps them, so a later pass can try again by id. */
-    function alertsStillThere(A, mine) {
-        var out = [], seen = {};
-        if (!A || typeof A.getAll !== "function") return out;
-        try {
-            var ids = {};
-            A.getAll().forEach(function (al) { if (al && al.id !== undefined && al.id !== null) ids[String(al.id)] = al; });
-            (mine || []).forEach(function (e) {
-                if (e && e.id && ids[String(e.id)] && !seen[String(e.id)]) {
-                    seen[String(e.id)] = 1;
-                    out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || "") });
-                }
-            });
-            A.getAll().forEach(function (al) {
-                if (isAlertAlarm(al) && al && al.id !== undefined && al.id !== null && !seen[String(al.id)]) {
-                    seen[String(al.id)] = 1;
-                    out.push({ id: String(al.id), at: 0, key: "" });
-                }
-            });
-        } catch (e) {}
-        return out;
-    }
+    /* v8.9.378 (inventory, main): alertsStillThere had no caller and no reference anywhere - removed. */
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     /* v8.9.375: the route has three answers, not two. "alarm" means the bridge and Vetro both answered and neither has a
        root the daemon can run on; "unknown" means the question was never answered - the bridge object was not loaded yet
@@ -20328,12 +20305,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function curCity() { try { return (APL.prayer && APL.prayer.city) ? APL.prayer.city() : null; } catch (e) { return null; } }
 
     /* Did the viewer pick a city before automatic mode existed? (only a saved preference counts, not the default) */
-    function userChoseCity() {
-        try {
-            var p = JSON.parse(global.localStorage.getItem("apl.prefs") || "{}");
-            return Object.prototype.hasOwnProperty.call(p, "prayerCity") || Object.prototype.hasOwnProperty.call(p, "customPlace");
-        } catch (e) { return false; }
-    }
+    /* v8.9.378 (inventory, main): userChoseCity had no caller and no reference anywhere - removed. */
 
     /* ---------- small maths ---------- */
     function km(lat1, lon1, lat2, lon2) {
@@ -25162,18 +25134,7 @@ window.APL_KEYS = {
         return card;
     }
 
-    function timesStrip() {
-        var strip = el("div", "ptimes");
-        var list = p().list();
-        var nx = p().next();
-        list.forEach(function (t) {
-            var cls = "ptime" + (t.past ? " is-past" : "") + (nx && nx.key === t.key && nx.today ? " is-next" : "");
-            var card = el("div", cls,
-                '<span class="ptime__name">' + t.name + (t.past ? '<span class="ptime__past" aria-hidden="true">\u2713</span>' : "") + '</span><span class="ptime__time num">' + timeText(t.time) + "</span>");
-            strip.appendChild(card);
-        });
-        return strip;
-    }
+    /* v8.9.378 (inventory, main): timesStrip had no caller and no reference anywhere - removed. */
 
     function card(label, value, note, onClick, badge) {
         var c = el("div", "aplx-card",
@@ -25447,21 +25408,7 @@ window.APL_KEYS = {
 
     /* ---------- v8.7.69: Tasbih, one dhikr at a time from the morning or evening adhkar ---------- */
     var tsIdx = 0;
-    function openTasbih() {
-        if (!root) buildDom();
-        mainReturn = focusIndex;
-        var h = new Date().getHours();
-        if (adhkarTab !== "afterprayer" && adhkarTab !== "sleep" && adhkarTab !== "dua") adhkarTab = (h >= 4 && h < 15) ? "morning" : "evening";
-        /* v8.7.70: come back the same day and it resumes in the list you left, at the dhikr you left (count included) */
-        tsIdx = 0;
-        if (tsRec.date === adhkarKey() && tsRec.tab && ADH_TABS.indexOf(tsRec.tab) >= 0) {
-            adhkarTab = tsRec.tab;
-            tsIdx = Math.max(0, Number(tsRec.pos && tsRec.pos[tsRec.tab]) || 0);
-        }
-        mode = "tasbih";
-        focusIndex = 0;
-        render();
-    }
+    /* v8.9.378 (inventory, main): openTasbih had no caller and no reference anywhere - removed. */
     /* v8.7.70: big print for the Tasbih screen. The Arabic and English texts start large and step down only as far as needed to fit the window (never below 24px) */
     function tsFit(box) {
         var side = box.querySelector(".ts__side"), ta = box.querySelector(".ts__text"), te = box.querySelector(".ts__en");
@@ -41449,7 +41396,7 @@ window.APL_DEVICES = [
         try { var a = JSON.parse(global.localStorage.getItem(BMKEY) || "[]"); if (!Array.isArray(a)) return []; return a.filter(function (n) { return typeof n === "number" && n >= 0 && n < TOTAL && n === Math.floor(n); }); } catch (e) { return []; }
     }
     function bmSave(a) { try { global.localStorage.setItem(BMKEY, JSON.stringify(a)); } catch (e) {} }
-    function bmHas(n) { return bmLoad().indexOf(n) >= 0; }
+    /* v8.9.378 (inventory, main): bmHas had no caller and no reference anywhere - removed. */
     function toggleBookmark() {
         var nowT = Date.now();
         if (nowT - lastBm < 500 || !data) return;      /* the remote repeats a held key */
@@ -43386,11 +43333,7 @@ window.APL_DEVICES = [
         var st = btnBg.querySelector(".qa-tah-s");
         if (st) st.textContent = on ? T("مفعّل", "On") : T("معطّل", "Off");
     }
-    function toggleBgPlay() {
-        sys.setPref("quran_bg_playback", sys.pref("quran_bg_playback") !== true);
-        paintBgBtn();
-        if (APL.toast) APL.toast(sys.pref("quran_bg_playback") === true ? T("التلاوة هتكمل في الخلفية", "Recitation keeps playing in the background") : T("التلاوة هتقف لما تخرج من الصفحة", "Recitation stops when you leave the page"), true);
-    }
+    /* v8.9.378 (inventory, main): toggleBgPlay had no caller and no reference anywhere - removed. */
 
     /* Initialize Audio element */
     function initAudio() {
@@ -46492,7 +46435,7 @@ window.APL_DEVICES = [
             } catch (e) { finish({ answered: false, at: "", reason: "throw" }, true); }
         });
     }
-    function pairAskOverLocal() { return pairAskProbe().then(function (r) { return r.at; }); }
+    /* v8.9.378 (inventory, main): pairAskOverLocal had no caller and no reference anywhere - removed. */
 
     /* The bridge reads this file every 15 s, so a change here takes effect on its own. */
     function apply(force) {

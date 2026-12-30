@@ -508,7 +508,7 @@
         }, function (e) { return APL.t("No answer") + (e && e.message ? " (" + e.message + ")" : ""); });
     }
     /* v8.7.21: world support for the prayer times and the weather. */
-    function weatherOptions() { return [["same", APL.t("Same as prayer city")]].concat(cityOptions()); }
+    /* v8.9.378 (inventory, main): weatherOptions had no caller and no reference anywhere - removed. */
     function methodOptions() {
         var list = [["auto", APL.t("Automatic (by country)")]];
         (global.APL_METHODS || []).forEach(function (m) { list.push([m.id, APL.lang === "ar" ? m.ar : m.en]); });

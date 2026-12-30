@@ -1385,10 +1385,7 @@
             });
         });
     }
-    function quranRecs(done) {
-        if (QURAN.recs) { done(true); return; }
-        getLocal("data/quran/reciters.json", function (ok, d) { if (ok && d) { QURAN.recs = d; } done(!!QURAN.recs); });
-    }
+    /* v8.9.378 (inventory, main): quranRecs had no caller and no reference anywhere - removed. */
     /* a file from the package, not from the network */
     function getLocal(path, cb) {
         var x = new XMLHttpRequest(), done = false;

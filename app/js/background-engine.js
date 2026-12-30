@@ -459,9 +459,7 @@
         return chain.then(function () { return lines.filter(function (x) { return x !== ""; }).join("\n"); });
     }
 
-    function bootstrapDiagnostic(reason) {
-        return binaryReport("APL_AUDIO_DIAGNOSTIC_BOOTSTRAP", reason);
-    }
+    /* v8.9.378 (inventory, main): bootstrapDiagnostic had no caller and no reference anywhere - removed. */
 
     function safeArg(s) {
         return "'" + String(s || "").replace(/'/g, "%27") + "'";

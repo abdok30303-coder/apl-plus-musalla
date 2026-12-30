@@ -589,27 +589,7 @@
                  why: known ? "" : "the list has no ids" };
     }
     /* The ones that survived removal, as the record keeps them, so a later pass can try again by id. */
-    function alertsStillThere(A, mine) {
-        var out = [], seen = {};
-        if (!A || typeof A.getAll !== "function") return out;
-        try {
-            var ids = {};
-            A.getAll().forEach(function (al) { if (al && al.id !== undefined && al.id !== null) ids[String(al.id)] = al; });
-            (mine || []).forEach(function (e) {
-                if (e && e.id && ids[String(e.id)] && !seen[String(e.id)]) {
-                    seen[String(e.id)] = 1;
-                    out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || "") });
-                }
-            });
-            A.getAll().forEach(function (al) {
-                if (isAlertAlarm(al) && al && al.id !== undefined && al.id !== null && !seen[String(al.id)]) {
-                    seen[String(al.id)] = 1;
-                    out.push({ id: String(al.id), at: 0, key: "" });
-                }
-            });
-        } catch (e) {}
-        return out;
-    }
+    /* v8.9.378 (inventory, main): alertsStillThere had no caller and no reference anywhere - removed. */
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     /* v8.9.375: the route has three answers, not two. "alarm" means the bridge and Vetro both answered and neither has a
        root the daemon can run on; "unknown" means the question was never answered - the bridge object was not loaded yet

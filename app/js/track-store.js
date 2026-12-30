@@ -36,7 +36,7 @@ A.trackStore.migrated=!!old;save(s);return s;}
    A completed window (200 prayers) never restarts by itself; the user can also restart from the menu. */
 function diff(a,b){return Math.round((parse(b)-parse(a))/86400000);}
 function deriveAnchor(s,today){var ks=recordedDates(s);if(!ks.length)return today;var min=s.cutoff&&s.cutoff>plus(today,-39)?s.cutoff:plus(today,-39),i;for(i=0;i<ks.length;i++){if(ks[i]>=min&&ks[i]<=today)return ks[i];}return today;}
-function lastRecord(s){var ks=recordedDates(s);return ks.length?ks[ks.length-1]:null;}
+    /* v8.9.378 (inventory, main): lastRecord had no caller and no reference anywhere - removed. */
 function recordedDates(s){var ks=[],d,r,p,has;for(d in s.days){if(!Object.prototype.hasOwnProperty.call(s.days,d))continue;r=s.days[d];has=false;for(p in r){if(Object.prototype.hasOwnProperty.call(r,p)){has=true;break;}}if(has)ks.push(d);}ks.sort();return ks;}
 function view(today){today=today||todayIso();var s=load(),start=s.anchor,changed=false,i,d,p,r,key,v;
 var ks=recordedDates(s),last=ks.length?ks[ks.length-1]:null,done0=0;
