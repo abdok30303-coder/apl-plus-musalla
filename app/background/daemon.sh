@@ -2016,7 +2016,9 @@ bridge_beat_alive() {
     [ -n "$bb" ] || return 1
     bn=$(date +%s 2>/dev/null)
     case "$bn" in ''|*[!0-9]*) return 1 ;; esac
-    [ $((bn - bb)) -lt 90 ]
+    # v8.9.376 (review, رعد): the beat is written once a minute and the box runs at load 11, so a 90 s window left 30 s of
+    # slack and one late tick read as dead. Three beats of slack: 180 s.
+    [ $((bn - bb)) -lt 180 ]
 }
 # The service is there when the process table says so OR when it answered in the last 90 s.
 bridge_alive() {
@@ -2375,7 +2377,9 @@ do_bridge_restart() {
     ( oom_child /usr/bin/app_launcher -s APLMusalla.Bridge ) >/dev/null 2>&1 || true
     i=0
     while [ $i -lt 10 ]; do
-        if app_proc_alive "APLMusalla.Bridge"; then
+        # v8.9.376 (review, رعد): a firmware whose process line does not name the service would report a failed restart
+        # even after the bridge came back - a beat younger than the window is the same answer.
+        if app_proc_alive "APLMusalla.Bridge" || bridge_beat_alive; then
             guard_event "bridge-restarted why=asked-by-launcher"
             echo "BRIDGE_RESTARTED"
             return 0
@@ -2530,13 +2534,18 @@ do_airplay_status() {
 # protected and the bridge - the thing every root call goes through - was not, so the performance mode closed it, the
 # guard started it again 20 s later, and that loop is what produced "why=missing", the root silence and the slow answers.
 # The old version returned as soon as the launcher was listed, so the bridge could never be added afterwards.
+# v8.9.376 (review, رعد): the ids are matched inside the keepOpen array itself. A grep over the whole file would count an
+# id that Vetro writes somewhere else (its own launcher entry, a history field) as already on the list and skip the insert.
+keepopen_list() {
+    sed -n 's/.*"keepOpen"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' "$1" 2>/dev/null | head -n 1
+}
 vetro_guard() {
-    vf="/opt/usr/home/owner/share/vetro-performance.json"
+    vf="${VETRO_PERF_FILE:-/opt/usr/home/owner/share/vetro-performance.json}"
     vtmp="$RUNDIR/vetro-performance.apltmp"
     vadd=""
     for id in APLMusalla.Home APLMusalla.Bridge; do
         if [ -f "$vf" ]; then
-            grep -q "\"$id\"" "$vf" 2>/dev/null || vadd="$vadd $id"
+            keepopen_list "$vf" | grep -q "\"$id\"" 2>/dev/null || vadd="$vadd $id"
         else
             vadd="$vadd $id"
         fi
@@ -2560,7 +2569,8 @@ vetro_guard() {
         [ -s "$vtmp.next" ] && mv -f "$vtmp.next" "$vtmp" 2>/dev/null
     done
     # overwrite Vetro's file only through a verified non-empty temp that carries BOTH ids (cat keeps the inode, owner, mode)
-    if [ -s "$vtmp" ] && grep -q '"APLMusalla.Home"' "$vtmp" 2>/dev/null && grep -q '"APLMusalla.Bridge"' "$vtmp" 2>/dev/null; then
+    vko=$(keepopen_list "$vtmp")
+    if [ -s "$vtmp" ] && printf '%s' "$vko" | grep -q '"APLMusalla.Home"' 2>/dev/null && printf '%s' "$vko" | grep -q '"APLMusalla.Bridge"' 2>/dev/null; then
         cat "$vtmp" > "$vf" 2>/dev/null && log_msg "vetro guard: launcher and bridge on the performance keep-open list"
     fi
     rm -f "$vtmp" "$vtmp.next" 2>/dev/null

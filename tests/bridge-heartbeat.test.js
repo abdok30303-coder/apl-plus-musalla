@@ -58,8 +58,10 @@ var now = Math.floor(Date.now() / 1000);
 
 assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 5 )) > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "yes",
     "a beat five seconds old is alive");
-assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 400 )) > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "no",
-    "a beat seven minutes old is not");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 150 )) > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "yes",
+    "two and a half minutes is still alive: three beats of slack on a loaded box");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 200 )) > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "no",
+    "past three beats it is not");
 assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; bridge_beat_alive && echo yes || echo no'), "no", "no file is not alive");
 assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 400 )) > "$BRIDGEBEAT"; echo $(date +%s) > "$BRIDGEBEAT_ALT"; bridge_beat_alive && echo yes || echo no'), "yes",
     "the newest of the two beats is the one that counts");
@@ -83,6 +85,8 @@ assert.ok(/if bridge_alive; then/.test(daemon), "guard_check asks the beat-aware
 assert.ok(/elif bridge_cooled; then/.test(daemon), "and then the cooldown");
 assert.ok(/guard_mark_bad bridge "bridge-held why=cooldown"/.test(daemon), "a held restart says so in the log");
 assert.ok(/date \+%s > "\$DATADIR\/bridge\.tryat"/.test(daemon), "and a start is recorded when it happens");
+assert.ok(/if app_proc_alive "APLMusalla\.Bridge" \|\| bridge_beat_alive; then/.test(daemon),
+    "a restart the launcher asked for counts the beat as success too");
 assert.ok(/ps -ef 2>\/dev\/null \| grep -v grep \| grep -q "\$1" && return 0/.test(daemon), "ps -ef is tried before 'no'");
 assert.ok(/ps 2>\/dev\/null \| grep -v grep \| grep -q "\$1" && return 0/.test(daemon), "and so is plain ps");
 
