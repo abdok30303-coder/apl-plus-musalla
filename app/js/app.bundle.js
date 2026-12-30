@@ -15767,7 +15767,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         retryCount = 0;
         why = "";
         stopHoWatch();
-        handedOff = false;
         var abort = abortAttempt;
         abortAttempt = null;
         closeAvPlay();
@@ -15828,12 +15827,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        going in the background whatever it said. It reads it now: on (the default) keeps today's behaviour, off
        stops the radio when another app or an HDMI input comes in front. */
     function bgOK() { return sys.pref("radioBackground") !== false; }
-    var hoTimer = null, handedOff = false;
+    var hoTimer = null;   /* v8.9.378: handedOff was written once and never read - it went with the handoff functions */
     function hoOK() { return false; }   /* v8.9.108 (review 7/27): no background-player handoff exists, so its Settings row was removed rather than promise it */
     function stopHoWatch() { if (hoTimer) { clearInterval(hoTimer); hoTimer = null; } }
-    function startHoWatch() {}
-    function doHandoff() {}
-    function endHandoff() { return false; }
+    /* v8.9.378 (inventory, main): startHoWatch, doHandoff and endHandoff were left from a handoff feature that was removed.
+       Nothing called them, one was empty and one always returned false. A function with no caller goes. */
 
     function backInFront() {
         stopHoWatch();
