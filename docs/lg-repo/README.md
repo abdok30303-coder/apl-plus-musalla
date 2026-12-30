@@ -24,6 +24,11 @@ lists the app, installs the `.ipk` from the GitHub release and offers updates wh
 That writes the manifest with the real sha256 and size, and puts the package in `apps.json`. Without
 `--ipk` it writes an empty index (the repository exists and lists nothing yet).
 
+**Update this folder in place, never replace it.** The script writes `apps.json`, `manifest.json` and
+`icons/` and nothing else: `description.html` and `README.md` are hand-written and `apps.json` points
+`fullDescriptionUrl` at `description.html`, so deleting the folder and dropping the script's output in
+its place publishes a live 404. The script refuses to run when either file is missing.
+
 The `.ipk` itself is a release asset on the tag `lg-v<version>`, named
 `salah-launcher-lg-v<version>.ipk`, published with `make_latest: false` so the Samsung release stays the
 latest one on the repository.
