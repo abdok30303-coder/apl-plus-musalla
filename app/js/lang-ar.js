@@ -6,7 +6,7 @@
 window.APL_LANG_AR = {
 "Network exposure check": "فحص الانكشاف على الشبكة",
 "Checking the network address…": "بيفحص عنوان الشبكة…",
-"⚠ Vetro's command port answers from the network without a token: {u}": "⚠ بورت أوامر فيترو بيرد من الشبكة من غير توكن: {u}",
+"⚠ Vetro's port is open on your network — any device on the same Wi-Fi can run root commands on this TV. Turn on pairing in Vetro's settings, or close the port.": "⚠ بورت فيترو مفتوح على شبكتك — أي جهاز على نفس الواي فاي يقدر ينفّذ أوامر root على التلفزيون. فعّل pairing في إعدادات فيترو أو اقفل البورت.",
 "✓ Vetro's command port is protected: it asks for a token ({s})": "✓ بورت أوامر فيترو محمي: بيطلب توكن ({s})",
 "✓ Vetro's command port does not answer from the network": "✓ بورت أوامر فيترو مش بيرد من الشبكة",
 "• Could not check: {w}": "• مش قادر أفحص: {w}",

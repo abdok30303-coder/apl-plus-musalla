@@ -1203,7 +1203,7 @@
 window.APL_LANG_AR = {
 "Network exposure check": "فحص الانكشاف على الشبكة",
 "Checking the network address…": "بيفحص عنوان الشبكة…",
-"⚠ Vetro's command port answers from the network without a token: {u}": "⚠ بورت أوامر فيترو بيرد من الشبكة من غير توكن: {u}",
+"⚠ Vetro's port is open on your network — any device on the same Wi-Fi can run root commands on this TV. Turn on pairing in Vetro's settings, or close the port.": "⚠ بورت فيترو مفتوح على شبكتك — أي جهاز على نفس الواي فاي يقدر ينفّذ أوامر root على التلفزيون. فعّل pairing في إعدادات فيترو أو اقفل البورت.",
 "✓ Vetro's command port is protected: it asks for a token ({s})": "✓ بورت أوامر فيترو محمي: بيطلب توكن ({s})",
 "✓ Vetro's command port does not answer from the network": "✓ بورت أوامر فيترو مش بيرد من الشبكة",
 "• Could not check: {w}": "• مش قادر أفحص: {w}",
@@ -3129,7 +3129,7 @@ window.APL_LANG_AR_EXTRA = {
 window.APL_LANG_FR = {
 "Network exposure check": "Vérification de l'exposition réseau",
 "Checking the network address…": "Vérification de l'adresse réseau…",
-"⚠ Vetro's command port answers from the network without a token: {u}": "⚠ Le port de commande de Vetro répond depuis le réseau sans jeton : {u}",
+"⚠ Vetro's port is open on your network — any device on the same Wi-Fi can run root commands on this TV. Turn on pairing in Vetro's settings, or close the port.": "⚠ Le port de Vetro est ouvert sur votre réseau — tout appareil sur le même Wi-Fi peut exécuter des commandes root sur ce téléviseur. Activez l'appairage dans les réglages de Vetro, ou fermez le port.",
 "✓ Vetro's command port is protected: it asks for a token ({s})": "✓ Le port de commande de Vetro est protégé : il demande un jeton ({s})",
 "✓ Vetro's command port does not answer from the network": "✓ Le port de commande de Vetro ne répond pas depuis le réseau",
 "• Could not check: {w}": "• Vérification impossible : {w}",

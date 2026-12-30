@@ -30,5 +30,8 @@ assert.ok(/end\("unknown", "no read-only answer to judge", st\)/.test(fn), "no r
 assert.ok(/xhr\.onerror = function \(\) \{ end\("closed"/.test(fn), "no answer is closed");
 assert.ok(/lanExecProbe: lanExecProbe/.test(sys), "and it is on the API");
 assert.ok(/APL\.sys\.lanExecProbe\(\)/.test(tree), "and a settings action runs it");
+/* v8.9.377 (main): the open line says what it means and what to do, not only that there is a risk */
+assert.ok(/any device on the same Wi-Fi can run root commands on this TV/.test(tree), "the open line says what it means");
+assert.ok(/Turn on pairing in Vetro's settings, or close the port\./.test(tree), "and what to do about it");
 
 console.log("security-lan-exec: ok");

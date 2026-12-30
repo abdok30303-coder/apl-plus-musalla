@@ -1923,7 +1923,9 @@
                 vetro(action(APL.t("Network exposure check"), function () {
                     APL.toast(APL.t("Checking the network address…"), true);
                     APL.sys.lanExecProbe().then(function (r) {
-                        var line = r.verdict === "open" ? APL.t("⚠ Vetro's command port answers from the network without a token: {u}", { u: String(r.url || "") })
+                        /* v8.9.377 (main): a warning without what to do about it is noise. The open line says what it
+                           means and what to do, in one sentence each. */
+                        var line = r.verdict === "open" ? APL.t("⚠ Vetro's port is open on your network — any device on the same Wi-Fi can run root commands on this TV. Turn on pairing in Vetro's settings, or close the port.")
                                  : r.verdict === "protected" ? APL.t("✓ Vetro's command port is protected: it asks for a token ({s})", { s: String(r.status || "") })
                                  : r.verdict === "closed" ? APL.t("✓ Vetro's command port does not answer from the network")
                                  : APL.t("• Could not check: {w}", { w: String(r.why || "") });
