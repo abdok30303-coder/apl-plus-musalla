@@ -441,6 +441,8 @@ window.APL_LANG_FR = {
  "running (process {p}, memory protection {o})": "en cours d'exécution (processus {p}, protection mémoire {o})",
  "NOT running": "PAS en cours d'exécution",
  "Alert daemon:": "Démon d'alertes :",
+ "Memory: {m} of {t} MB free · bridge processes: {b} · daemon processes: {d}": "Mémoire : {m} sur {t} Mo libres · processus du pont : {b} · processus du démon : {d}",
+ "Largest processes (KB:name):": "Plus gros processus (Ko:nom) :",
  "Bridge service:": "Service de pont :",
  "Launcher app:": "Application du lanceur :",
  "Starts again after a TV restart:": "Redémarre après un redémarrage du téléviseur :",

@@ -415,11 +415,13 @@
             L.push(APL.t("Bridge service:") + " " + runState(kv.bridge));
             /* v8.9.376: the memory and the process counts, on the same screen as the guard's own state. 37 MB free and
                eleven load on a four-minute-old screen is what the owner had, and nothing on this screen said it. */
-            L.push(APL.t("Memory: {m} MB free · bridge processes: {b} · daemon processes: {d}", {
+            L.push(APL.t("Memory: {m} of {t} MB free · bridge processes: {b} · daemon processes: {d}", {
                 m: String(kv.mem_mb === undefined ? "?" : kv.mem_mb),
+                t: String(kv.mem_total_mb === undefined ? "?" : kv.mem_total_mb),
                 b: String(kv.bridge_procs === undefined ? "?" : kv.bridge_procs),
                 d: String(kv.daemon_procs === undefined ? "?" : kv.daemon_procs)
             }));
+            if (kv.top_procs) L.push(APL.t("Largest processes (KB:name):") + " " + String(kv.top_procs));
             L.push(APL.t("Launcher app:") + " " + runState(kv.launcher));
             L.push(APL.t("Starts again after a TV restart:") + " " + (kv.boot_unit === "installed" ? APL.t("registered") : APL.t("not registered")));
             L.push("");

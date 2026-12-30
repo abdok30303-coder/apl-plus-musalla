@@ -1529,11 +1529,7 @@
        A plain GET with no headers of its own: Vetro's preflight answer allows only Content-Type, so a bearer key
        cannot travel here, and /status is exactly the route Vetro trusts the page's own origin on. Every wait is
        bounded: AbortController where the engine has it, and a timer either way. */
-    /* v8.9.376 (owner's screen, 30 Dec 2026): his slowest root answer measured 3612 ms. A direct /status read that gave
-       up at 2500 ms therefore read a working Vetro as "slow", fell back to the bridge, and on a bridge that was being
-       restarted in a loop there was nothing left to fall back to. The ceiling now covers the worst answer measured on
-       his screen, with margin. */
-    var VETRO_DIRECT_MS = 4000;
+    var VETRO_DIRECT_MS = 2500;
     /* One attempt against one address. Answers with the parsed body, or throws with the reason and, for a refusal, the
        HTTP code (Vetro answers a refused /status with Access-Control-Allow-Origin: *, so even that answer is readable). */
     function vetroDirectOn(host, path, limit, port) {

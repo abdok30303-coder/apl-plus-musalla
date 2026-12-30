@@ -1,14 +1,14 @@
 /* v8.9.121: Vetro installed with "Root Not Connected": a root command must fail at once and quietly, not wait 25 s. */
 var assert = require("assert"), fs = require("fs"), vm = require("vm"), path = require("path");
 var sys = fs.readFileSync(path.join(__dirname, "..", "app", "js", "system.js"), "utf8");
-var a = sys.indexOf("var rootOk = true, rootChecked = 0;");
+var a = sys.indexOf("var rootOk = true, rootChecked = 0, rootProvedAt = 0;");
 var b = sys.indexOf("    function vetroAlive() {");
 assert(a > 0 && b > a, "rootDown block found");
 var c = sys.indexOf("    function tvExec(cmd) {");
 var d = sys.indexOf("/* v8.9.121: the TV's web engine leaves");
 assert(c > 0 && d > c, "tvExec found");
 var code = sys.slice(a, b) + "\n" + sys.slice(c, d) +
-    "\nthis.setRoot = function (ok, at) { rootOk = ok; rootChecked = at; }; this.tvExec = tvExec;";
+    "\nthis.setRoot = function (ok, at) { rootOk = ok; rootChecked = at; rootProvedAt = 0; }; this.tvExec = tvExec;";
 
 var calls = 0, now = 1000000;
 var ctx = {

@@ -2397,11 +2397,16 @@ do_guard_status() {
     # memory" without a shell: how much is left, and how many of our processes are alive.
     mem=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)
     case "$mem" in ''|*[!0-9]*) mem=-1 ;; esac
+    memt=$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)
+    case "$memt" in ''|*[!0-9]*) memt=-1 ;; esac
+    # the three largest resident processes, as "rss:name", so the screen says who is holding the memory
+    top=$(ps -eo pid,rss,args 2>/dev/null | awk 'NR > 1 && $2 + 0 > 0 { print $2, $3 }' | sort -rn | head -3 | awk '{ printf "%s:%s,", $1, $2 }' 2>/dev/null)
+    top=${top%,}
     bprocs=$(ps -eo args 2>/dev/null | grep -v grep | grep -c "APLMusalla[.]Bridge")
     case "$bprocs" in ''|*[!0-9]*) bprocs=-1 ;; esac
     gprocs=$(ps -eo args 2>/dev/null | grep -v grep | grep -c "bg-daemon[.]sh")
     case "$gprocs" in ''|*[!0-9]*) gprocs=-1 ;; esac
-    echo "GUARD_STATUS alive=$galive pid=${gp:-none} oom=$goom keeper=$kalive bridge=$balive launcher=$lalive disabled=$off boot_unit=$unit beat_age=$age beat_ok=$bbeat mem_mb=$mem bridge_procs=$bprocs daemon_procs=$gprocs"
+    echo "GUARD_STATUS alive=$galive pid=${gp:-none} oom=$goom keeper=$kalive bridge=$balive launcher=$lalive disabled=$off boot_unit=$unit beat_age=$age beat_ok=$bbeat mem_mb=$mem mem_total_mb=$memt bridge_procs=$bprocs daemon_procs=$gprocs top_procs=$top"
     echo "GUARD_EVENTS_BEGIN"
     tail -n 10 "$GUARDSTATE" 2>/dev/null
     echo "GUARD_EVENTS_END"
@@ -2510,29 +2515,43 @@ do_airplay_status() {
 
 # ---------------------------------------------------------------- commands
 
-# Keep the launcher on Vetro's Extra-performance keep-open list, so that mode's
-# 15-minute background cleanup never closes it (his ask: always on, no switch).
-# The file is Vetro's own saved state; the merge keeps every other entry.
+# Keep the launcher AND the bridge on Vetro's Extra-performance keep-open list, so that mode's background cleanup never
+# closes them (his ask: always on, no switch). The file is Vetro's own saved state; the merge keeps every other entry.
+# v8.9.376 (the owner's own vetro-performance.json, 30 Dec 2026): the list held ["APLMusalla.Home"] only. The launcher was
+# protected and the bridge - the thing every root call goes through - was not, so the performance mode closed it, the
+# guard started it again 20 s later, and that loop is what produced "why=missing", the root silence and the slow answers.
+# The old version returned as soon as the launcher was listed, so the bridge could never be added afterwards.
 vetro_guard() {
     vf="/opt/usr/home/owner/share/vetro-performance.json"
     vtmp="$RUNDIR/vetro-performance.apltmp"
-    if [ -f "$vf" ]; then
-        grep -q '"APLMusalla.Home"' "$vf" 2>/dev/null && return 0
-        if grep -q '"keepOpen":\[\]' "$vf" 2>/dev/null; then
-            sed 's/"keepOpen":\[\]/"keepOpen":["APLMusalla.Home"]/' "$vf" > "$vtmp" 2>/dev/null
-        elif grep -q '"keepOpen":\[' "$vf" 2>/dev/null; then
-            sed 's/"keepOpen":\[/"keepOpen":["APLMusalla.Home",/' "$vf" > "$vtmp" 2>/dev/null
+    vadd=""
+    for id in APLMusalla.Home APLMusalla.Bridge; do
+        if [ -f "$vf" ]; then
+            grep -q "\"$id\"" "$vf" 2>/dev/null || vadd="$vadd $id"
         else
-            return 0
+            vadd="$vadd $id"
         fi
-        # overwrite Vetro's file only through a verified non-empty temp (cat keeps the inode, owner and mode)
-        if [ -s "$vtmp" ] && grep -q '"APLMusalla.Home"' "$vtmp" 2>/dev/null; then
-            cat "$vtmp" > "$vf" 2>/dev/null && log_msg "vetro guard: launcher added to the performance keep-open list"
-        fi
-        rm -f "$vtmp" 2>/dev/null
-    else
-        printf '%s\n' '{"on":false,"keepOpen":["APLMusalla.Home"]}' > "$vf" 2>/dev/null && log_msg "vetro guard: keep-open list created for the launcher"
+    done
+    [ -z "$vadd" ] && return 0
+    if [ ! -f "$vf" ]; then
+        printf '%s\n' '{"on":false,"keepOpen":["APLMusalla.Home","APLMusalla.Bridge"]}' > "$vf" 2>/dev/null \
+            && log_msg "vetro guard: keep-open list created for the launcher and the bridge"
+        return 0
     fi
+    cp "$vf" "$vtmp" 2>/dev/null || return 0
+    for id in $vadd; do
+        if grep -q '"keepOpen":\[\]' "$vtmp" 2>/dev/null; then
+            sed "s/\"keepOpen\":\[\]/\"keepOpen\":[\"$id\"]/" "$vtmp" > "$vtmp.next" 2>/dev/null
+        elif grep -q '"keepOpen":\[' "$vtmp" 2>/dev/null; then
+            sed "s/\"keepOpen\":\[/\"keepOpen\":[\"$id\",/" "$vtmp" > "$vtmp.next" 2>/dev/null
+        fi
+        [ -s "$vtmp.next" ] && mv -f "$vtmp.next" "$vtmp" 2>/dev/null
+    done
+    # overwrite Vetro's file only through a verified non-empty temp that carries BOTH ids (cat keeps the inode, owner, mode)
+    if [ -s "$vtmp" ] && grep -q '"APLMusalla.Home"' "$vtmp" 2>/dev/null && grep -q '"APLMusalla.Bridge"' "$vtmp" 2>/dev/null; then
+        cat "$vtmp" > "$vf" 2>/dev/null && log_msg "vetro guard: launcher and bridge on the performance keep-open list"
+    fi
+    rm -f "$vtmp" "$vtmp.next" 2>/dev/null
     return 0
 }
 

@@ -673,7 +673,7 @@
        added one by one, and only when something is actually in place does the rest of the old list get removed. If the
        times are not ready, or every add fails, the old alarms are left exactly where they are. */
     function alarmSyncSystem() {
-        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0, writeFails = 0, dropped = 0, unverifiedCount = 0;
+        var A = TZ("alarm"), made = [], kept = 0, failed = 0, removedStale = 0, removeFailed = 0, writeFails = 0, dropped = 0, unverifiedCount = 0, unnamedAdds = 0;
         if (!A || typeof A.add !== "function" || !global.tizen.AlarmAbsolute ||
             !global.tizen.ApplicationControl || !global.tizen.ApplicationControlData) {
             diag({ route: "alarm", skipped: "no alarm api", count: alarmList().length });
@@ -766,15 +766,22 @@
                 var nid = A.add(new global.tizen.AlarmAbsolute(new Date(p.at)), id, ac);
                 /* v8.9.318: every add() is written down with its time and its caller */
                 noteAlarmAdd(p.key, nid, "alarmSyncSystem");
-                if (!nid) throw new Error("no alarm id");
+                /* v8.9.376 (owner's screen, 30 Dec 2026): "no alarm id" was thrown here, and a throw counts as a failed add -
+                   the sweep then kept every old alarm and the count came back after being zero. An add() that the platform
+                   accepted without naming is not a failure: the alarm is there, the app simply cannot point at it. It is
+                   counted as unnamed and the pass carries on, so the old ones are still cleaned and the new one still fires. */
+                if (!nid) { unnamedAdds++; lastAlarmError = ""; return; }
                 next.push({ id: String(nid), at: p.at, key: p.key });
                 used[String(nid)] = 1;
                 made.push(nid);
                 writeRecord(next);
             } catch (e2) { failed++; lastAlarmError = (e2 && e2.message) || "add failed"; }
         });
-        /* nothing in place at all: the old alarms stay exactly as they are, and nothing is removed */
-        if (!next.length) {
+        /* nothing in place at all: the old alarms stay exactly as they are, and nothing is removed.
+           v8.9.376: an add the platform accepted without naming it still put an alarm on the screen, so it counts as
+           something in place - the sweep must go on and clean the rest, which is the other half of the owner's
+           "the count came back after it was zero". */
+        if (!next.length && !unnamedAdds) {
             diag({ route: "alarm", synced: Date.now(), count: old.length, added: 0, kept: 0, failed: failed,
                    removeFailed: removeFailed, recordWriteOk: true, error: lastAlarmError || "" });
             return Promise.resolve(0);
@@ -823,10 +830,10 @@
            the old code skip an add for a prayer that had no alarm at all */
         old.forEach(function (e) { if (e && e.id && !used[e.id]) dropped++; });
         var wrote = writeRecord(next);
-        diag({ route: "alarm", synced: Date.now(), count: next.length, added: made.length, kept: kept, failed: failed,
+        diag({ route: "alarm", synced: Date.now(), count: next.length, added: made.length, unnamed: unnamedAdds, kept: kept, failed: failed,
                removedStale: removedStale, removeFailed: removeFailed, dropped: dropped, unverified: unverifiedCount,
                recordWriteOk: wrote, writeFails: writeFails, listLen: L.length, days: ALARM_DAYS, error: lastAlarmError || "" });
-        return Promise.resolve(next.length);
+        return Promise.resolve(next.length + unnamedAdds);
     }
     var lastAlarmError = "", lastAlarmAt = 0;
     function alertsOff() { try { return !!(sys && sys.pref && sys.pref("prayerAlerts") === false); } catch (e) { return false; } }

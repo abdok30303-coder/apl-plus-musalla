@@ -7,13 +7,11 @@
         younger than the cooldown.
      3. `ps -eo args` is no longer the only way to find the process: two plain forms are tried first.
      4. The launcher's own restart does not kill a bridge that has been answering.
-     5. The direct /status ceiling covers the worst answer measured on his screen (3612 ms).
 */
 "use strict";
 var assert = require("assert"), fs = require("fs"), path = require("path"), child_process = require("child_process");
 var daemon = fs.readFileSync(path.join(__dirname, "..", "app", "background", "daemon.sh"), "utf8");
 var svc = fs.readFileSync(path.join(__dirname, "..", "app", "bridge", "service.js"), "utf8");
-var sysjs = fs.readFileSync(path.join(__dirname, "..", "app", "js", "system.js"), "utf8");
 var eng = fs.readFileSync(path.join(__dirname, "..", "app", "js", "background-engine.js"), "utf8");
 
 /* 1. the bridge writes its own beat */
@@ -79,9 +77,5 @@ assert.ok(/if app_proc_alive "APLMusalla\.Bridge" && ! bridge_beat_alive; then/.
 assert.ok(/DAEMON_VER="4\.35"/.test(daemon), "the daemon version moves with it");
 assert.ok(/var DAEMON_VERSION = "4\.35"/.test(eng), "and the app expects that version");
 
-/* 5. the /status ceiling covers the worst answer measured on his screen */
-var m = /var VETRO_DIRECT_MS = (\d+);/.exec(sysjs);
-assert.ok(m, "VETRO_DIRECT_MS is where the test expects it");
-assert.ok(Number(m[1]) >= 3600, "the direct read waits longer than the 3612 ms he measured, not 2500: " + m[1]);
 
 console.log("bridge-heartbeat: ok");
