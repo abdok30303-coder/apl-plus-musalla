@@ -2000,11 +2000,20 @@ app_proc_alive() {
 # v8.9.376 (owner, 30 Dec 2026): the bridge writes the time it last answered to this file (app/bridge/service.js). The
 # guard reads it before deciding the service is dead, so a firmware whose process line does not name the service can no
 # longer produce a start/kill loop every 20 s - the loop is what made the root calls come back empty at the prayer time.
-BRIDGEBEAT="$DATADIR/bridge.beat"
+# v8.9.376 (review, رعد): the bridge writes its beat where the APP can write - its own apps_rw folder - and this guard
+# used to read a path under $DATADIR that the bridge never writes. Both of the bridge's own paths are read here, and the
+# newest of them is the one that counts.
+BRIDGEBEAT="/opt/usr/home/owner/apps_rw/APLMusalla/bridge.beat"
+BRIDGEBEAT_ALT="/tmp/apl-bridge.beat"
 bridge_beat_alive() {
-    [ -f "$BRIDGEBEAT" ] || return 1
-    bb=$(cat "$BRIDGEBEAT" 2>/dev/null)
-    case "$bb" in ''|*[!0-9]*) return 1 ;; esac
+    bb=""
+    for bf in "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; do
+        [ -f "$bf" ] || continue
+        bv=$(cat "$bf" 2>/dev/null)
+        case "$bv" in ''|*[!0-9]*) continue ;; esac
+        if [ -z "$bb" ]; then bb="$bv"; elif [ "$bv" -gt "$bb" ]; then bb="$bv"; fi
+    done
+    [ -n "$bb" ] || return 1
     bn=$(date +%s 2>/dev/null)
     case "$bn" in ''|*[!0-9]*) return 1 ;; esac
     [ $((bn - bb)) -lt 90 ]
@@ -2539,6 +2548,9 @@ vetro_guard() {
         return 0
     fi
     cp "$vf" "$vtmp" 2>/dev/null || return 0
+    # v8.9.376 (review): the list may be written with spaces ("keepOpen": [...]), so the shape is normalised before the
+    # insert - a literal match would have gone silent on that file and the fix would have looked done.
+    sed 's/"keepOpen"[[:space:]]*:[[:space:]]*\[/"keepOpen":[/' "$vtmp" > "$vtmp.norm" 2>/dev/null && [ -s "$vtmp.norm" ] && mv -f "$vtmp.norm" "$vtmp" 2>/dev/null
     for id in $vadd; do
         if grep -q '"keepOpen":\[\]' "$vtmp" 2>/dev/null; then
             sed "s/\"keepOpen\":\[\]/\"keepOpen\":[\"$id\"]/" "$vtmp" > "$vtmp.next" 2>/dev/null

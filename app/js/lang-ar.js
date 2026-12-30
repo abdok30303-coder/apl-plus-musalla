@@ -689,6 +689,7 @@ window.APL_LANG_AR_EXTRA = {
     "NOT running": "مش شغال",
     "Alert daemon:": "ديمون التنبيهات:",
     "Memory: {m} of {t} MB free · bridge processes: {b} · daemon processes: {d}": "الذاكرة: {m} من {t} ميجا متاحة · عمليات الجسر: {b} · عمليات الديمون: {d}",
+    "Bridge heartbeat: {a} s ago": "نبضة الجسر: آخر نبضة قبل {a} ثانية",
     "Largest processes (KB:name):": "أكبر العمليات (كيلوبايت:الاسم):",
     "Bridge service:": "خدمة الجسر:",
     "Launcher app:": "تطبيق اللانشر:",

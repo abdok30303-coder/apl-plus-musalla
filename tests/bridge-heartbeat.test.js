@@ -33,9 +33,22 @@ function grab(name) {
     }
     return daemon.slice(at, i + 1);
 }
+/* v8.9.376 (review, رعد): this test used to write the beat to a path of its own making, so it passed while the guard
+   read a path the bridge never writes. The guard's paths are read from the file and compared with the bridge's own. */
+var beatPath = (/^BRIDGEBEAT="([^"]+)"/m.exec(daemon) || [])[1] || "";
+var beatAlt = (/^BRIDGEBEAT_ALT="([^"]+)"/m.exec(daemon) || [])[1] || "";
+var svcBeat = (/var BEAT_PATH = "([^"]+)"/.exec(svc) || [])[1] || "";
+var svcAlt = (/var BEAT_ALT = "([^"]+)"/.exec(svc) || [])[1] || "";
+assert.strictEqual(beatPath, svcBeat, "the guard reads the file the bridge writes: " + beatPath + " vs " + svcBeat);
+assert.strictEqual(beatAlt, svcAlt, "and the fallback is the same file too: " + beatAlt + " vs " + svcAlt);
+/* the beat must exist on a TV that never calls the bridge: the tick writes it, not only a request */
+assert.ok(/function backgroundTick\(\) \{\n    try \{ beat\(\); \}/.test(svc), "the 60 s tick writes the beat with no request");
+assert.ok(/function startHeartbeat\(\) \{[\s\S]{0,500}?try \{ beat\(\); \}/.test(svc), "and the service writes it when it starts");
+
 var lib = [
     "DATADIR='" + tmp + "'",
-    "BRIDGEBEAT=\"$DATADIR/bridge.beat\"",
+    "BRIDGEBEAT='" + tmp + "/bridge.beat'",
+    "BRIDGEBEAT_ALT='" + tmp + "/alt.beat'",
     grab("app_proc_alive"), grab("bridge_beat_alive"), grab("bridge_alive"), grab("bridge_cooled")
 ].join("\n");
 function sh(script) {
@@ -43,19 +56,21 @@ function sh(script) {
 }
 var now = Math.floor(Date.now() / 1000);
 
-assert.strictEqual(sh('echo $(( $(date +%s) - 5 )) > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "yes",
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 5 )) > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "yes",
     "a beat five seconds old is alive");
-assert.strictEqual(sh('echo $(( $(date +%s) - 400 )) > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "no",
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 400 )) > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "no",
     "a beat seven minutes old is not");
-assert.strictEqual(sh('rm -f "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "no", "no file is not alive");
-assert.strictEqual(sh('echo "junk" > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "no", "an unreadable beat is not alive");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; bridge_beat_alive && echo yes || echo no'), "no", "no file is not alive");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 400 )) > "$BRIDGEBEAT"; echo $(date +%s) > "$BRIDGEBEAT_ALT"; bridge_beat_alive && echo yes || echo no'), "yes",
+    "the newest of the two beats is the one that counts");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo "junk" > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "no", "an unreadable beat is not alive");
 
 /* the process table cannot name the service on his firmware: the beat alone still says alive.
    app_proc_alive is overridden here because this harness's own sh command line carries the string the matcher looks
    for, so the real one would always "find" the service - the override is the firmware that cannot. */
-assert.strictEqual(sh('echo $(date +%s) > "$BRIDGEBEAT"; app_proc_alive() { return 1; }; bridge_alive && echo yes || echo no'), "yes",
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT_ALT"; echo $(date +%s) > "$BRIDGEBEAT"; app_proc_alive() { return 1; }; bridge_alive && echo yes || echo no'), "yes",
     "a bridge that answered is alive even when ps cannot find it");
-assert.strictEqual(sh('rm -f "$BRIDGEBEAT"; app_proc_alive() { return 1; }; bridge_alive && echo yes || echo no'), "no",
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; app_proc_alive() { return 1; }; bridge_alive && echo yes || echo no'), "no",
     "and with no beat it is still called missing, so a real outage is still repaired");
 
 assert.strictEqual(sh('echo $(( $(date +%s) - 5 )) > "$DATADIR/bridge.tryat"; bridge_cooled && echo yes || echo no'), "yes",

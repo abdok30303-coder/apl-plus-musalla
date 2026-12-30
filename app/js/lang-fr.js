@@ -442,6 +442,7 @@ window.APL_LANG_FR = {
  "NOT running": "PAS en cours d'exécution",
  "Alert daemon:": "Démon d'alertes :",
  "Memory: {m} of {t} MB free · bridge processes: {b} · daemon processes: {d}": "Mémoire : {m} sur {t} Mo libres · processus du pont : {b} · processus du démon : {d}",
+ "Bridge heartbeat: {a} s ago": "Battement du pont : il y a {a} s",
  "Largest processes (KB:name):": "Plus gros processus (Ko:nom) :",
  "Bridge service:": "Service de pont :",
  "Launcher app:": "Application du lanceur :",

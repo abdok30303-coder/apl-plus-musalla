@@ -422,6 +422,9 @@
                 d: String(kv.daemon_procs === undefined ? "?" : kv.daemon_procs)
             }));
             if (kv.top_procs) L.push(APL.t("Largest processes (KB:name):") + " " + String(kv.top_procs));
+            /* v8.9.376 (review, رعد): the bridge's own heartbeat as the guard reads it. Without it "the probe is blind"
+               cannot be measured from the screen: beat_age is the seconds since the bridge last wrote its beat. */
+            L.push(APL.t("Bridge heartbeat: {a} s ago", { a: String(kv.beat_age === undefined ? "?" : kv.beat_age) }));
             L.push(APL.t("Launcher app:") + " " + runState(kv.launcher));
             L.push(APL.t("Starts again after a TV restart:") + " " + (kv.boot_unit === "installed" ? APL.t("registered") : APL.t("not registered")));
             L.push("");

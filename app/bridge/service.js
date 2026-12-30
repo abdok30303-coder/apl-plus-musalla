@@ -962,6 +962,7 @@ function heartbeatCommand(persist, tmpPath, roots, logPath) {
 /* Independent root heartbeat. The daemon owns a detached keeper and a 10-second
  * radio supervisor, so this is a light second recovery path, not a polling loop. */
 function backgroundTick() {
+    try { beat(); } catch (eBeatTick) {}
     /* A message port that could not open at start (the platform was not ready yet) is retried here,
        once a minute, so the launcher never stays cut off from the bridge until the next restart. */
     openPorts();
@@ -1056,6 +1057,9 @@ function tryRecoverVetro() {
 }
 
 function startHeartbeat() {
+    /* v8.9.376 (review, رعد): the beat has to be written even when no request arrives - a TV with no camera and no
+       caller would otherwise never write it, and the guard would go on believing the service is dead. */
+    try { beat(); } catch (eB0) {}
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     setTimeout(backgroundTick, 1000);
     heartbeatTimer = setInterval(backgroundTick, HEARTBEAT_MS);
