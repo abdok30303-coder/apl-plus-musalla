@@ -18,8 +18,14 @@ module.exports = function scan(roots, label, floor) {
             var p = path.join(d, f), rel = path.relative(root, p).split(path.sep).join("/"), st = fs.statSync(p);
             if (st.isDirectory()) { if (SKIP_DIRS.indexOf(f) < 0) walk(p); return; }
             if (SELF.indexOf(rel) >= 0 || st.size > 8e6 || !/\.(js|css|md|sh|html|xml|json|yml|yaml|py|txt)$/i.test(f)) return;
-            n++; var lines = fs.readFileSync(p, "utf8").split("\n");
-            for (var i = 0; i < lines.length; i++) { var m = lines[i].match(RX); if (m) bad.push(rel + ":" + (i + 1)); }
+            n++; var text = fs.readFileSync(p, "utf8"), m;
+            /* one pass over the whole file instead of splitting it into lines: the preview tree is 47 MB of generated
+               JS and splitting it cost more than the scan itself. A hit still reports its line number. */
+            var g = new RegExp(RX.source, "gi");
+            while ((m = g.exec(text))) {
+                bad.push(rel + ":" + (text.slice(0, m.index).split("\n").length));
+                if (m.index === g.lastIndex) g.lastIndex++;
+            }
         });
     }
     roots.forEach(function (r) { var p = path.join(root, r); if (fs.existsSync(p)) { if (fs.statSync(p).isDirectory()) walk(p); else { n++; } } });

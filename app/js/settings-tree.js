@@ -441,10 +441,14 @@
                cannot be measured from the screen: beat_age is the seconds since the bridge last wrote its beat. */
             /* v8.9.378 (review, رعد): this line took its number from the guard's own beat, so it was always small - even
                with the bridge dead for an hour. It reads the bridge's own age now, and says "none" when there is none. */
-            if (kv.bridge_beat_age === undefined || kv.bridge_beat_age === "" || kv.bridge_beat_age === "-1") {
-                L.push(APL.t("Bridge heartbeat: none"));
-            } else {
-                L.push(APL.t("Bridge heartbeat: {a} s ago", { a: String(kv.bridge_beat_age) }));
+            /* v8.9.379 (LG): the bridge does not ship in the LG package, so this line would always read "none" - an
+               empty row that promises a feature. On webOS it is not built at all. */
+            if (!global.IS_WEBOS) {
+                if (kv.bridge_beat_age === undefined || kv.bridge_beat_age === "" || kv.bridge_beat_age === "-1") {
+                    L.push(APL.t("Bridge heartbeat: none"));
+                } else {
+                    L.push(APL.t("Bridge heartbeat: {a} s ago", { a: String(kv.bridge_beat_age) }));
+                }
             }
             L.push(APL.t("Launcher app:") + " " + runState(kv.launcher));
             L.push(APL.t("Starts again after a TV restart:") + " " + (kv.boot_unit === "installed" ? APL.t("registered") : APL.t("not registered")));
@@ -762,7 +766,10 @@
         /* v8.9.306 (LG): camera notifications are a receiver process started through root and the bridge service, plus
            Samsung's own notification card to draw over another app. webOS gives an app none of those, so the whole
            menu is not built on LG instead of offering rows that can only fail. */
-        "Camera notifications", "\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627"
+        "Camera notifications", "\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627",
+        /* v8.9.379 (LG): the game-mode error record is written on the TV by the bridge, which does not ship in the LG
+           package. The row would open on "No errors recorded" forever - a feature that is not there, shown as a row. */
+        "Last game mode error", "\u0622\u062e\u0631 \u062e\u0637\u0623 \u0641\u064a \u0648\u0636\u0639 \u0627\u0644\u0623\u0644\u0639\u0627\u0628"
     ];
     function lgPrune(node) {
         if (Array.isArray(node)) {
