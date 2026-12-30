@@ -50,7 +50,7 @@ var lib = [
     "stat() { echo 5001; }",
     "BRIDGEBEAT='" + tmp + "/bridge.beat'",
     "BRIDGEBEAT_ALT='" + tmp + "/alt.beat'",
-    grab("app_proc_alive"), grab("beat_owned"), grab("bridge_beat_newest"), grab("bridge_beat_alive"), grab("bridge_alive"), grab("bridge_cooled")
+    grab("app_proc_alive"), grab("beat_owned"), grab("bridge_beat_newest"), grab("bridge_beat_fresh"), grab("bridge_alive_fast"), grab("bridge_beat_alive"), grab("bridge_alive"), grab("bridge_cooled")
 ].join("\n");
 function sh(script) {
     return child_process.execFileSync("sh", ["-c", lib + "\n" + script], { encoding: "utf8" }).trim();
@@ -82,7 +82,7 @@ assert.strictEqual(sh('echo $(( $(date +%s) - 60 )) > "$DATADIR/bridge.tryat"; b
     "a start a minute ago may be retried");
 
 /* the guard uses both, in that order, and records why it held */
-assert.ok(/if bridge_alive; then/.test(daemon), "guard_check asks the beat-aware question");
+assert.ok(/if bridge_alive_fast; then/.test(daemon), "guard_check asks the fast beat-aware question");
 assert.ok(/elif bridge_cooled; then/.test(daemon), "and then the cooldown");
 assert.ok(/guard_mark_bad bridge "bridge-held why=cooldown"/.test(daemon), "a held restart says so in the log");
 assert.ok(/date \+%s > "\$DATADIR\/bridge\.tryat"/.test(daemon), "and a start is recorded when it happens");
@@ -92,10 +92,10 @@ assert.ok(/ps -ef 2>\/dev\/null \| grep -v grep \| grep -q "\$1" && return 0/.te
 assert.ok(/ps 2>\/dev\/null \| grep -v grep \| grep -q "\$1" && return 0/.test(daemon), "and so is plain ps");
 
 /* 4. the launcher's restart does not kill a bridge that is answering */
-assert.ok(/if ! bridge_beat_alive; then/.test(daemon),
+assert.ok(/if ! bridge_beat_fresh; then/.test(daemon),
     "do_bridge_restart only replaces a bridge that is silent, and it asks the beat, not the process table");
-assert.ok(/DAEMON_VER="4\.35"/.test(daemon), "the daemon version moves with it");
-assert.ok(/var DAEMON_VERSION = "4\.35"/.test(eng), "and the app expects that version");
+assert.ok(/DAEMON_VER="4\.37"/.test(daemon), "the daemon version moves with it");
+assert.ok(/var DAEMON_VERSION = "4\.37"/.test(eng), "and the app expects that version");
 
 
 /* v8.9.376 (review, رعد): the restart path itself, run for real. The kill used to need a process-table hit, which is
@@ -113,7 +113,7 @@ function restartLib(killFails) {
         "sleep() { :; }",
         "app_proc_alive() { return 1; }",
         "oom_child() { echo \"$*\" >> '" + tmp2 + "/calls'; " + (killFails ? "[ \"$2\" = \"-k\" ] && return 1; " : "") + "return 0; }",
-        grab("beat_owned"), grab("bridge_beat_newest"), grab("bridge_beat_alive"), grab("do_bridge_restart")
+        grab("beat_owned"), grab("bridge_beat_newest"), grab("bridge_beat_fresh"), grab("bridge_beat_alive"), grab("do_bridge_restart")
     ].join("\n");
 }
 function restartRun(killFails, beatAge) {
@@ -148,5 +148,27 @@ assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(date +%s) >
     "a beat file owned by another app is not evidence");
 assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(date +%s) > "$BRIDGEBEAT"; stat() { echo 5001; }; bridge_beat_alive && echo yes || echo no'), "yes",
     "the service's own file is evidence");
+
+/* v8.9.376 (design, main): the restart decision runs on a 35 s window, the screen keeps 180 s, and the beat is written
+   every 15 s so the guard is never blind for a minute. */
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 30 )) > "$BRIDGEBEAT"; bridge_beat_fresh && echo yes || echo no'), "yes",
+    "a beat thirty seconds old is fresh");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 40 )) > "$BRIDGEBEAT"; bridge_beat_fresh && echo yes || echo no'), "no",
+    "forty seconds is not: the guard restarts on that");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(( $(date +%s) - 40 )) > "$BRIDGEBEAT"; bridge_beat_alive && echo yes || echo no'), "yes",
+    "and the screen still calls it alive at forty seconds");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; app_proc_alive() { return 0; }; bridge_alive_fast && echo yes || echo no'), "yes",
+    "a process with no beat ever is left alone: this firmware may not write one");
+assert.ok(/var BEAT_MS = 15 \* 1000/.test(svc), "the service beats every fifteen seconds");
+assert.ok(/function startBeatTimer\(\)/.test(svc) && /try \{ startBeatTimer\(\); \}/.test(svc), "and that timer is started with the service");
+assert.ok(/sleep 15/.test(daemon), "the guard loop runs every fifteen seconds");
+
+/* v8.9.377 (review, Muse 2): a firmware with no stat cannot tell the owner, and -O would compare with root while the
+   service's file belongs to 5001 - the live bridge would read as dead and the loop would come back. Without stat only the
+   service's own folder counts, never /tmp. */
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(date +%s) > "$BRIDGEBEAT"; stat() { :; }; bridge_beat_alive && echo yes || echo no'), "yes",
+    "without stat the service's own file still counts");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(date +%s) > "$BRIDGEBEAT_ALT"; stat() { :; }; bridge_beat_alive && echo yes || echo no'), "no",
+    "and /tmp alone does not");
 
 console.log("bridge-heartbeat: ok");

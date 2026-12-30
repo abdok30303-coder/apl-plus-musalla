@@ -767,7 +767,7 @@
         try { var a = JSON.parse(global.localStorage.getItem(BMKEY) || "[]"); if (!Array.isArray(a)) return []; return a.filter(function (n) { return typeof n === "number" && n >= 0 && n < TOTAL && n === Math.floor(n); }); } catch (e) { return []; }
     }
     function bmSave(a) { try { global.localStorage.setItem(BMKEY, JSON.stringify(a)); } catch (e) {} }
-    function bmHas(n) { return bmLoad().indexOf(n) >= 0; }
+    /* v8.9.378 (inventory, main): bmHas had no caller and no reference anywhere - removed. */
     function toggleBookmark() {
         var nowT = Date.now();
         if (nowT - lastBm < 500 || !data) return;      /* the remote repeats a held key */

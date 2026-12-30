@@ -253,14 +253,7 @@
     }
     function restart(node, cls) { if (!node) return; node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
     /* the first words of a hadith, for the list: enough to know which one it is, never the whole text */
-    function snip(t, n) {
-        var s = String(t || "").replace(/\s+/g, " ").trim();
-        if (s.length <= n) return s;
-        s = s.slice(0, n);
-        var sp = s.lastIndexOf(" ");
-        if (sp > n * 0.6) s = s.slice(0, sp);
-        return s + "\u2026";
-    }
+    /* v8.9.378 (inventory, main): snip had no caller and no reference anywhere - removed. */
 
     /* ---------------- the hadiths of a door ---------------- */
     function paintList() {

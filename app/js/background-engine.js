@@ -15,7 +15,7 @@
     var PERSIST_SCRIPT = PERSIST_DIR + "/bg-daemon.sh";
     var RUN_SCRIPT = "/run/apl-bg/bg-daemon.sh";
     var DATA_DIR = PERSIST_DIR + "/bg";
-    var DAEMON_VERSION = "4.35";   /* v8.9.366: must move with DAEMON_VER in daemon.sh */
+    var DAEMON_VERSION = "4.37";   /* v8.9.366: must move with DAEMON_VER in daemon.sh */
 
     var installed = false, installing = null, checking = null, queues = {};
     var soundsChecked = false, soundsSyncing = null, soundsFallbackTried = false;
@@ -459,9 +459,7 @@
         return chain.then(function () { return lines.filter(function (x) { return x !== ""; }).join("\n"); });
     }
 
-    function bootstrapDiagnostic(reason) {
-        return binaryReport("APL_AUDIO_DIAGNOSTIC_BOOTSTRAP", reason);
-    }
+    /* v8.9.378 (inventory, main): bootstrapDiagnostic had no caller and no reference anywhere - removed. */
 
     function safeArg(s) {
         return "'" + String(s || "").replace(/'/g, "%27") + "'";

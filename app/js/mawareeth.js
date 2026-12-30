@@ -361,22 +361,7 @@
         foot.textContent = ar() ? "▲▼ للتنقل · OK · رجوع · CH: تخطي" : TX("▲▼ move · OK · Back · CH: Skip");
     }
     function qAdvance() { var j = qNext(st.qi); if (j < 0) show(5); else { st.qi = j; show(1); } }
-    function drawHeirs() {
-        st.kind = "heirs";
-        var list = el("div", "mw-list"); body.appendChild(list);
-        GROUPS.forEach(function (g) {
-            var ks = g[2].filter(function (k) { return !(k === "husband" && st.male) && !(k === "wife" && !st.male); });
-            if (!ks.length) return;
-            list.appendChild(el("div", "mw-grp", esc(LT(g, 0, 1))));
-            ks.forEach(function (k) {
-                var r = el("div", "mw-row"); r.setAttribute("data-k", k);
-                r.innerHTML = "<div>" + esc(nm(k)) + (sub(k) ? "<small>" + esc(sub(k)) + "</small>" : "") + '</div><div class="mw-cnt">- ' + dg(st.c[k] || 0) + " +</div>";
-                st.items.push(r); list.appendChild(r);
-            });
-        });
-        var nx = el("div", "mw-btn", esc(T("next"))); nx.style.marginTop = "14px"; nx.style.padding = "16px"; nx.style.fontSize = "34px"; st.items.push(nx); list.appendChild(nx);
-        foot.textContent = T("keys");
-    }
+    /* v8.9.378 (inventory, main): drawHeirs had no caller and no reference anywhere - removed. */
     function refreshCount(r) { var k = r.getAttribute("data-k"); r.querySelector(".mw-cnt").textContent = "- " + dg(st.c[k] || 0) + " +"; }
     function selected() { return heirKeys().filter(function (k) { return st.c[k] > 0; }); }
     function drawReview() {

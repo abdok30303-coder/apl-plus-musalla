@@ -12,7 +12,7 @@
 # v8.9.357: the app decides whether to replace an installed daemon by this string alone, and 8.9.354
 # already reported 4.23 - so a TV upgrading from the published build kept the OLD daemon and none of the
 # guard changes below ever ran. The version moves whenever the daemon body changes.
-DAEMON_VER="4.35"   # v8.9.376: the guard reads the bridge's own heartbeat before calling it dead
+DAEMON_VER="4.37"   # v8.9.376: the guard reads the bridge's own heartbeat before calling it dead
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -2014,7 +2014,12 @@ BRIDGEBEAT_ALT="/tmp/apl-bridge.beat"
 beat_owned() {
     [ -f "$1" ] || return 1
     buid=$(stat -c %u "$1" 2>/dev/null)
-    if [ -z "$buid" ]; then [ -O "$1" ]; return $?; fi   # no stat on this firmware: the effective owner is the answer
+    if [ -z "$buid" ]; then
+        # v8.9.377 (review, Muse 2): no stat on this firmware. The effective owner is root here, and the service's file is
+        # owned by 5001 - so -O would call a live bridge dead and bring the loop back. Without an owner to read, only the
+        # service's own folder counts as evidence, and /tmp does not: liveness is kept and the spoofing door stays shut.
+        case "$1" in "$BRIDGEBEAT") [ -f "$1" ]; return $? ;; *) return 1 ;; esac
+    fi
     [ "$buid" = "0" ] && return 0
     [ "$buid" = "5001" ] && return 0
     return 1
@@ -2028,6 +2033,27 @@ bridge_beat_newest() {
         if [ -z "$bb" ]; then bb="$bv"; elif [ "$bv" -gt "$bb" ]; then bb="$bv"; fi
     done
     printf '%s' "$bb"
+}
+# v8.9.376 (design, main): the restart decision is not the same question as the screen. A beat older than 35 s means
+# the service is not answering (two missed 15 s beats), and the guard acts on that; the screen keeps the 180 s window so
+# a slow box is never called dead on the TV. Both read the same file.
+bridge_beat_fresh() {
+    bb=$(bridge_beat_newest)
+    [ -n "$bb" ] || return 1
+    bn=$(date +%s 2>/dev/null)
+    case "$bn" in ''|*[!0-9]*) return 1 ;; esac
+    [ $((bn - bb)) -lt 35 ]
+}
+# The question the guard asks before restarting: a fresh beat is life; a process that exists and has never beaten is
+# left alone (this firmware may not write the file); anything else is dead or hung.
+bridge_alive_fast() {
+    bridge_beat_fresh && return 0
+    if app_proc_alive "APLMusalla.Bridge"; then
+        bb=$(bridge_beat_newest)
+        [ -z "$bb" ] && return 0
+        return 1
+    fi
+    return 1
 }
 bridge_beat_alive() {
     bb=$(bridge_beat_newest)
@@ -2277,7 +2303,7 @@ guard_check() {
     else
         guard_mark_ok keeper "keeper-back"
     fi
-    if bridge_alive; then
+    if bridge_alive_fast; then
         guard_mark_ok bridge "bridge-back"
     elif bridge_cooled; then
         # v8.9.376: a start that is younger than the cooldown has not had its chance yet. Restarting it now is what
@@ -2305,7 +2331,8 @@ guard_loop() {
     while [ ! -f "$GUARDOFF" ] && ! app_uninstalled; do
         date +%s > "$GUARDBEAT" 2>/dev/null || true
         guard_check
-        sleep 20
+        # v8.9.376 (design): 15 s, so a dead bridge is seen inside one beat and comes back in under a minute
+        sleep 15
     done
     guard_event "guard-stopped"
     rm -f "$GUARDPID" "$GUARDBEAT"
@@ -2393,7 +2420,7 @@ do_bridge_restart() {
     # was never killed and the revive could not repair it. The beat is the test now, and the event is written after the
     # kill actually ran, not before it.
     killed=0
-    if ! bridge_beat_alive; then
+    if ! bridge_beat_fresh; then
         if ( oom_child /usr/bin/app_launcher -k APLMusalla.Bridge ) >/dev/null 2>&1; then killed=1; fi
         sleep 1
     fi
@@ -2432,6 +2459,10 @@ do_guard_status() {
     beat=$(cat "$GUARDBEAT" 2>/dev/null); now=$(date +%s 2>/dev/null)
     age=-1
     case "$beat" in ''|*[!0-9]*) ;; *) case "$now" in ''|*[!0-9]*) ;; *) age=$((now - beat)) ;; esac ;; esac
+    # v8.9.378 (review, رعد): beat_age above is the GUARD's own beat. The screen called it the bridge's heartbeat, so it
+    # showed a number that was always small even with the bridge dead for an hour. The bridge's own age is its own field.
+    bbn=$(bridge_beat_newest); bage=-1
+    case "$bbn" in ''|*[!0-9]*) ;; *) case "$now" in ''|*[!0-9]*) ;; *) bage=$((now - bbn)) ;; esac ;; esac
     # v8.9.376 (owner's screen, 30 Dec 2026): 37 MB free of 1782 after four minutes, load 11, and the guard was starting
     # the bridge every 20 s. The numbers that show it are on the same line now, so the screen answers "what is eating the
     # memory" without a shell: how much is left, and how many of our processes are alive.
@@ -2446,7 +2477,7 @@ do_guard_status() {
     case "$bprocs" in ''|*[!0-9]*) bprocs=-1 ;; esac
     gprocs=$(ps -eo args 2>/dev/null | grep -v grep | grep -c "bg-daemon[.]sh")
     case "$gprocs" in ''|*[!0-9]*) gprocs=-1 ;; esac
-    echo "GUARD_STATUS alive=$galive pid=${gp:-none} oom=$goom keeper=$kalive bridge=$balive launcher=$lalive disabled=$off boot_unit=$unit beat_age=$age beat_ok=$bbeat mem_mb=$mem mem_total_mb=$memt bridge_procs=$bprocs daemon_procs=$gprocs top_procs=$top"
+    echo "GUARD_STATUS alive=$galive pid=${gp:-none} oom=$goom keeper=$kalive bridge=$balive launcher=$lalive disabled=$off boot_unit=$unit beat_age=$age bridge_beat_age=$bage beat_ok=$bbeat mem_mb=$mem mem_total_mb=$memt bridge_procs=$bprocs daemon_procs=$gprocs top_procs=$top"
     echo "GUARD_EVENTS_BEGIN"
     tail -n 10 "$GUARDSTATE" 2>/dev/null
     echo "GUARD_EVENTS_END"

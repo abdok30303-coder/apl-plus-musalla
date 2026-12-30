@@ -490,11 +490,7 @@
         var st = btnBg.querySelector(".qa-tah-s");
         if (st) st.textContent = on ? T("مفعّل", "On") : T("معطّل", "Off");
     }
-    function toggleBgPlay() {
-        sys.setPref("quran_bg_playback", sys.pref("quran_bg_playback") !== true);
-        paintBgBtn();
-        if (APL.toast) APL.toast(sys.pref("quran_bg_playback") === true ? T("التلاوة هتكمل في الخلفية", "Recitation keeps playing in the background") : T("التلاوة هتقف لما تخرج من الصفحة", "Recitation stops when you leave the page"), true);
-    }
+    /* v8.9.378 (inventory, main): toggleBgPlay had no caller and no reference anywhere - removed. */
 
     /* Initialize Audio element */
     function initAudio() {

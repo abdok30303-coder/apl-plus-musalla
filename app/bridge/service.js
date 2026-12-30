@@ -1056,10 +1056,19 @@ function tryRecoverVetro() {
     } catch (eR) { recovery.lastAt = Date.now(); }
 }
 
+/* v8.9.376 (design, main): the guard reads the beat every 15 s, so the beat is written every 15 s - the 60 s tick alone
+   would leave the guard blind for a minute after a kill. */
+var BEAT_MS = 15 * 1000;
+function startBeatTimer() {
+    try { beat(); } catch (eB0) {}
+    try { setInterval(function () { try { beat(); } catch (e) {} }, BEAT_MS); } catch (eB1) {}
+}
+
 function startHeartbeat() {
     /* v8.9.376 (review, رعد): the beat has to be written even when no request arrives - a TV with no camera and no
        caller would otherwise never write it, and the guard would go on believing the service is dead. */
     try { beat(); } catch (eB0) {}
+    try { startBeatTimer(); } catch (eBT) {}
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     setTimeout(backgroundTick, 1000);
     heartbeatTimer = setInterval(backgroundTick, HEARTBEAT_MS);

@@ -589,27 +589,7 @@
                  why: known ? "" : "the list has no ids" };
     }
     /* The ones that survived removal, as the record keeps them, so a later pass can try again by id. */
-    function alertsStillThere(A, mine) {
-        var out = [], seen = {};
-        if (!A || typeof A.getAll !== "function") return out;
-        try {
-            var ids = {};
-            A.getAll().forEach(function (al) { if (al && al.id !== undefined && al.id !== null) ids[String(al.id)] = al; });
-            (mine || []).forEach(function (e) {
-                if (e && e.id && ids[String(e.id)] && !seen[String(e.id)]) {
-                    seen[String(e.id)] = 1;
-                    out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || "") });
-                }
-            });
-            A.getAll().forEach(function (al) {
-                if (isAlertAlarm(al) && al && al.id !== undefined && al.id !== null && !seen[String(al.id)]) {
-                    seen[String(al.id)] = 1;
-                    out.push({ id: String(al.id), at: 0, key: "" });
-                }
-            });
-        } catch (e) {}
-        return out;
-    }
+    /* v8.9.378 (inventory, main): alertsStillThere had no caller and no reference anywhere - removed. */
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     /* v8.9.375: the route has three answers, not two. "alarm" means the bridge and Vetro both answered and neither has a
        root the daemon can run on; "unknown" means the question was never answered - the bridge object was not loaded yet
@@ -773,11 +753,14 @@
                     if (e.key === p.key && Math.abs(Number(e.at) - p.at) <= 60000) { have = { id: e.id, at: p.at, key: p.key }; break; }
                 }
             }
-            if (have) { used[have.id] = 1; next.push(have); kept++; delete unnamedTries[p.key]; return; }
+            if (have) { used[have.id] = 1; next.push(have); kept++; delete unnamedTries[p.key + "#" + (new Date(p.at).toISOString().slice(0, 10))]; return; }
             /* v8.9.376 (review, رعد): a prayer whose add came back unnamed twice already is taken as in place rather
                than added a third time - the platform accepted it, this firmware simply cannot list it, and adding it
                again would put a second alarm on the same prayer. The gap is reported, never hidden. */
-            if ((unnamedTries[p.key] || 0) >= 2) {
+            /* v8.9.378 (review, رعد): the attempts were counted per prayer name across all seven days, so a Tuesday
+               attempt used up Wednesday's. The counter is per prayer and per day. */
+            var dayKey = p.key + "#" + (new Date(p.at).toISOString().slice(0, 10));
+            if ((unnamedTries[dayKey] || 0) >= 2) {
                 /* v8.9.376 (review, رعد): an alarm taken as in place was not marked as used, and the sweep below deletes
                    every listed alarm that is not used - so the prayer this pass was protecting lost its alarm and was
                    not added again until the counter was cleared half an hour later. Its id on the screen is registered
@@ -787,11 +770,11 @@
                     used[keptId] = 1;
                     next.push({ id: keptId, at: p.at, key: p.key });
                     assumedInPlace++;
-                    delete unnamedTries[p.key];
+                    delete unnamedTries[dayKey];
                     return;
                 }
                 gaps++;
-                unnamedTries[p.key] = 1;   /* one more add on the next pass, never a half-hour hole */
+                unnamedTries[dayKey] = 1;   /* one more add on the next pass, never a half-hour hole */
                 lastAlarmError = "no alarm on the screen for " + p.key;
                 return;
             }
@@ -812,14 +795,14 @@
                 if (!nid) {
                     unnamedAdds++;
                     var got = recoverAdded(p.key, p.at, used);
-                    if (got) { next.push({ id: got, at: p.at, key: p.key }); used[got] = 1; recovered++; delete unnamedTries[p.key]; writeRecord(next); return; }
+                    if (got) { next.push({ id: got, at: p.at, key: p.key }); used[got] = 1; recovered++; delete unnamedTries[dayKey]; writeRecord(next); return; }
                     gaps++;
-                    unnamedTries[p.key] = (unnamedTries[p.key] || 0) + 1;
+                    unnamedTries[dayKey] = (unnamedTries[dayKey] || 0) + 1;
                     unnamedTriesAt = Date.now();
                     lastAlarmError = "unnamed add: " + p.key;
                     return;
                 }
-                delete unnamedTries[p.key];
+                delete unnamedTries[dayKey];
                 next.push({ id: String(nid), at: p.at, key: p.key });
                 used[String(nid)] = 1;
                 made.push(nid);

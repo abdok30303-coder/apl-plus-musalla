@@ -439,7 +439,13 @@
             if (kv.top_procs) L.push(APL.t("Largest processes (KB:name):") + " " + String(kv.top_procs));
             /* v8.9.376 (review, رعد): the bridge's own heartbeat as the guard reads it. Without it "the probe is blind"
                cannot be measured from the screen: beat_age is the seconds since the bridge last wrote its beat. */
-            L.push(APL.t("Bridge heartbeat: {a} s ago", { a: String(kv.beat_age === undefined ? "?" : kv.beat_age) }));
+            /* v8.9.378 (review, رعد): this line took its number from the guard's own beat, so it was always small - even
+               with the bridge dead for an hour. It reads the bridge's own age now, and says "none" when there is none. */
+            if (kv.bridge_beat_age === undefined || kv.bridge_beat_age === "" || kv.bridge_beat_age === "-1") {
+                L.push(APL.t("Bridge heartbeat: none"));
+            } else {
+                L.push(APL.t("Bridge heartbeat: {a} s ago", { a: String(kv.bridge_beat_age) }));
+            }
             L.push(APL.t("Launcher app:") + " " + runState(kv.launcher));
             L.push(APL.t("Starts again after a TV restart:") + " " + (kv.boot_unit === "installed" ? APL.t("registered") : APL.t("not registered")));
             L.push("");
@@ -511,7 +517,7 @@
         }, function (e) { return APL.t("No answer") + (e && e.message ? " (" + e.message + ")" : ""); });
     }
     /* v8.7.21: world support for the prayer times and the weather. */
-    function weatherOptions() { return [["same", APL.t("Same as prayer city")]].concat(cityOptions()); }
+    /* v8.9.378 (inventory, main): weatherOptions had no caller and no reference anywhere - removed. */
     function methodOptions() {
         var list = [["auto", APL.t("Automatic (by country)")]];
         (global.APL_METHODS || []).forEach(function (m) { list.push([m.id, APL.lang === "ar" ? m.ar : m.en]); });
@@ -917,7 +923,8 @@
                         [["both", APL.t("Both")], ["bing", APL.t("Daily photos (Bing)")], ["nasa", APL.t("Space (NASA)")]],
                         APL.t("Where the online pictures come from. The list is renewed once a day.")),
                     action(APL.t("Download Online Wallpapers Now"), function () {
-                        if (!APL.wallpapers) return;
+                        /* v8.9.378 (inventory, main): a button that returns in silence reads as broken. */
+                        if (!APL.wallpapers) { APL.toast(APL.t("The online wallpaper downloader is not loaded in this build"), true); return; }
                         if (APL.sys.pref("wallpaperSource") === "local") { APL.toast(APL.t("Choose Local and online, or Online only, in Wallpaper Source first."), true); return; }
                         APL.wallpapers.refreshOnline();
                         APL.toast(APL.t("Looking for new pictures…"), true);
@@ -981,10 +988,10 @@
                 })), APL.t("Choose the apps shown on the Home Screen.")),
                 info(APL.t("Rearrange"), function () { return APL.t("Hold OK"); },
                     APL.t("On the Home Screen, hold OK on an app: Edit Home Screen, Hide App or Delete App.")),
-                action(APL.t("Change the App Order with the Remote"), function () {
-                    APL.settings.close();
-                    APL.toast(APL.t("On the Home Screen, hold OK on an app: Edit Home Screen, then move it with the arrows."), true);
-                }, APL.t("The first row keeps your order."), "grid"),
+                /* v8.9.378 (inventory, main): this was a button that only explained what to do on the Home Screen. A row
+                   that says how it works is honest; a button that does nothing but talk is not. */
+                info(APL.t("Change the App Order"), function () { return APL.t("Hold OK on an app"); },
+                    APL.t("On the Home Screen, hold OK on an app: Edit Home Screen, then move it with the arrows. The first row keeps your order.")),
                 toggle(APL.t("Sort the Rows by Use"), "statsOrder",
                     APL.t("The first row keeps your order. The rows below put the apps you open the most (in APL) first. Every profile keeps its own counts.")),
                 action(APL.t("System Components"), function () {
@@ -1036,7 +1043,8 @@
                 info(APL.t("Detected Location"), function () { return APL.autoLocation ? APL.autoLocation.describe() : ""; },
                     APL.t("The city used for the prayer times, the weather and the Hijri calendar.")),
                 action(APL.t("Detect Location Now"), function () {
-                    if (!APL.autoLocation) return;
+                    /* v8.9.378 (inventory, main): the same silence, answered. */
+                    if (!APL.autoLocation) { APL.toast(APL.t("Location detection is not loaded in this build"), true); return; }
                     APL.toast(APL.t("Detecting the location…"), true);
                     APL.autoLocation.detect(true);
                 }, APL.t("One check now: sends your Internet address to public IP-location services (needs internet; without it the screen's own country and time zone are used). Does not turn automatic detection on."), "globe"),
@@ -1999,6 +2007,70 @@
                             buttons: [{ label: APL.t("OK") }] });
                     }, function (e) { APL.toast((e && e.message) || APL.t("The alarm path is not loaded")); });
                 }, APL.t("Schedules one real system alarm a minute from now, to prove the background alert on this TV."), "timer"),
+
+                vetro(action(APL.t("Network exposure check"), function () {
+                    APL.toast(APL.t("Checking the network address…"), true);
+                    APL.sys.lanExecProbe().then(function (r) {
+                        /* v8.9.377 (main): a warning without what to do about it is noise. The open line says what it
+                           means and what to do, in one sentence each. */
+                        /* v8.9.377 (main, after review): no claim about what can be run. "Open" means what Vetro's own
+                           policy says: the plain port is available to devices that are not paired. Anything the status
+                           does not say is "not measured from here", with the real check offered as an optional line. */
+                        var line = r.verdict === "open" ? APL.t("⚠ Vetro's own status says the plain port is available to devices that are not paired. Turn on pairing in Vetro's settings, or close the port.")
+                                 : r.verdict === "protected" ? APL.t("✓ Vetro's command port is protected: it asks for a token ({s})", { s: String(r.status || "") })
+                                 : r.verdict === "closed" ? APL.t("✓ Vetro's command port does not answer from the network")
+                                 : APL.t("• Not measured from here — the real check needs a command from another device on the network. ({w})", { w: String(r.why || "") });
+                        APL.alert({ title: APL.t("Network exposure"), message: line, buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Asks this TV's own network address, with one read-only request, whether Vetro's command port answers without a pairing token. Nothing is executed."), "info")),
+
+                /* v8.9.378 (main, 30 Dec): Vetro's shards on the diagnostic screen - read only, and the line says where
+                   they are turned off. The launcher never writes them: a switch Vetro does not read is the very thing this
+                   inventory removes. */
+                /* v8.9.378 (main, 30 Dec): the game-mode error record is written on every failure and had no reader on
+                   any screen - a record nobody reads is the same fault as a button that does nothing. One line, on the
+                   screen that already exists: when it happened and what the TV said. */
+                info(APL.t("Last game mode error"), function () {
+                    var e = APL.sys && APL.sys.gameError ? APL.sys.gameError() : null;
+                    if (!e) return APL.t("No errors recorded");
+                    var when = "";
+                    try { when = new Date(Number(e.at) || 0).toTimeString().slice(0, 8); } catch (e2) {}
+                    /* v8.9.378 (review, رعد): the reason is shown, the path is not. A record that could carry a token, a
+                       key or a device name is shown as its kind, never raw. */
+                    var raw = String(e.why || e.message || e.err || "");
+                    var why = /token|secret|passw|hash|key=|bearer/i.test(raw) ? APL.t("an access error (details hidden)")
+                            : /(^|\s)\//.test(raw) || /\/[\w.\-]+/.test(raw) ? APL.t("a file or path error (details hidden)")
+                            : raw.slice(0, 80);
+                    return (when ? when + " · " : "") + why;
+                }, APL.t("What the TV said the last time Game Mode could not be set. Written on the TV, read here.")),
+
+                /* v8.9.378 (main, 30 Dec): the pairing state on the diagnostic screen, from Vetro's own answer. Read
+                   only, and "could not read it" when the answer does not carry it - never a guess. */
+                vetro(action(APL.t("Vetro pairing"), function () {
+                    APL.toast(APL.t("Reading the pairing state…"), true);
+                    APL.sys.vetroPairingState().then(function (p) {
+                        /* v8.9.378 (main, from Vetro's auth.js): the mode is shown, not only on/off - "auto" with an
+                           unseen TV app is an open door, and saying "off" would hide it. */
+                        var line = !p || !p.known ? APL.t("• Pairing: could not read the state from Vetro")
+                                 : (p.on ? APL.t("• Pairing: on") : APL.t("• Pairing: off")) +
+                                   APL.t(" (mode={m}", { m: String(p.mode || "?") }) +
+                                   (p.devices === null || p.devices === undefined ? "" : APL.t(", paired devices: {n}", { n: arN(p.devices) })) +
+                                   ")" +
+                                   (p.mode === "auto" && !p.seen ? "\n" + APL.t("⚠ auto, and the TV app has not been seen yet: the door is open until it is") : "");
+                        APL.alert({ title: APL.t("Vetro pairing"), message: line, buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Shows whether Vetro asks for a pairing token, read only. With pairing off, any device on the same network has root on this TV."), "info")),
+
+                vetro(action(APL.t("Vetro shards"), function () {
+                    APL.toast(APL.t("Reading Vetro's shards…"), true);
+                    APL.sys.vetroShards().then(function (r) {
+                        var line = !r || !r.known ? APL.t("• Vetro shards: not read from here — Vetro did not answer with its list.")
+                                 : r.on.length ? APL.t("• Active Vetro shards: {n} ({list})", { n: arN(r.on.length), list: r.on.join(", ") })
+                                 : APL.t("• Vetro shards: none active");
+                        APL.alert({ title: APL.t("Vetro shards"), message: line + "\n" + APL.t("They are turned off from Vetro's panel, not from here."),
+                                    buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Shows which Vetro shards are running, read only. They are turned off from Vetro's panel; this launcher never changes them."), "info")),
 
                 vetro(action(APL.t("Audio Diagnostic Report"), function () {
                     if (APL.bgAudio && APL.bgAudio.diagnostic) {

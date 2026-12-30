@@ -69,9 +69,7 @@
         return global.APL_CITY ? global.APL_CITY(key) : { key: "cairo", ar: "القاهرة", en: "Cairo", lat: 30.0444, lon: 31.2357 };
     }
 
-    function userChoseWeather() {
-        try { return Object.prototype.hasOwnProperty.call(JSON.parse(global.localStorage.getItem("apl.prefs") || "{}"), "weatherPlace"); } catch (e) { return false; }
-    }
+    /* v8.9.378 (inventory, main): userChoseWeather had no caller and no reference anywhere - removed. */
     function unitF() { return sys.pref("weatherUnit") === "F"; }
     function unitParams() { return unitF() ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : ""; }
 
