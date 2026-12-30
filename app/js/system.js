@@ -30,9 +30,7 @@
         try { global.__aplGameError = rec; } catch (eS) {}
         try { global.localStorage.setItem(GAME_ERR_KEY, JSON.stringify(rec)); } catch (eL) {}
     }
-    function storedGameError() {
-        try { return JSON.parse(global.localStorage.getItem(GAME_ERR_KEY) || "null"); } catch (eR) { return null; }
-    }
+    /* v8.9.378 (inventory, main): storedGameError had no caller and no reference - removed. */
     function clearStoredGameError() {
         try { global.localStorage.removeItem(GAME_ERR_KEY); } catch (eC) {}
     }
