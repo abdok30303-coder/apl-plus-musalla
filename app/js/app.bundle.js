@@ -1201,6 +1201,11 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+"The online wallpaper downloader is not loaded in this build": "برنامج تنزيل الخلفيات أونلاين مش محمّل في النسخة دي",
+"Location detection is not loaded in this build": "تحديد الموقع مش محمّل في النسخة دي",
+"Change the App Order": "ترتيب التطبيقات",
+"Hold OK on an app": "اضغط مطوّل على تطبيق",
+"On the Home Screen, hold OK on an app: Edit Home Screen, then move it with the arrows. The first row keeps your order.": "على الشاشة الرئيسية، اضغط مطوّل على تطبيق: Edit Home Screen، وبعدها حرّكه بالأسهم. الصف الأول بيحفظ ترتيبك.",
 "Network exposure check": "فحص الانكشاف على الشبكة",
 "Checking the network address…": "بيفحص عنوان الشبكة…",
 "⚠ Vetro's own status says the plain port is available to devices that are not paired. Turn on pairing in Vetro's settings, or close the port.": "⚠ حالة فيترو نفسها بتقول إن البورت العادي متاح لأجهزة مش مقترنة. فعّل pairing في إعدادات فيترو أو اقفل البورت.",
@@ -3127,6 +3132,11 @@ window.APL_LANG_AR_EXTRA = {
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+"The online wallpaper downloader is not loaded in this build": "Le téléchargeur de fonds d'écran en ligne n'est pas chargé dans cette version",
+"Location detection is not loaded in this build": "La détection de position n'est pas chargée dans cette version",
+"Change the App Order": "Ordre des applications",
+"Hold OK on an app": "Maintenez OK sur une application",
+"On the Home Screen, hold OK on an app: Edit Home Screen, then move it with the arrows. The first row keeps your order.": "Sur l'écran d'accueil, maintenez OK sur une application : Edit Home Screen, puis déplacez-la avec les flèches. La première ligne garde votre ordre.",
 "Network exposure check": "Vérification de l'exposition réseau",
 "Checking the network address…": "Vérification de l'adresse réseau…",
 "⚠ Vetro's own status says the plain port is available to devices that are not paired. Turn on pairing in Vetro's settings, or close the port.": "⚠ L'état de Vetro indique que le port simple est accessible aux appareils non appairés. Activez l'appairage dans les réglages de Vetro, ou fermez le port.",

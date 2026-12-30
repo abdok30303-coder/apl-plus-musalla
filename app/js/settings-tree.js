@@ -855,7 +855,8 @@
                         [["both", APL.t("Both")], ["bing", APL.t("Daily photos (Bing)")], ["nasa", APL.t("Space (NASA)")]],
                         APL.t("Where the online pictures come from. The list is renewed once a day.")),
                     action(APL.t("Download Online Wallpapers Now"), function () {
-                        if (!APL.wallpapers) return;
+                        /* v8.9.378 (inventory, main): a button that returns in silence reads as broken. */
+                        if (!APL.wallpapers) { APL.toast(APL.t("The online wallpaper downloader is not loaded in this build"), true); return; }
                         if (APL.sys.pref("wallpaperSource") === "local") { APL.toast(APL.t("Choose Local and online, or Online only, in Wallpaper Source first."), true); return; }
                         APL.wallpapers.refreshOnline();
                         APL.toast(APL.t("Looking for new pictures…"), true);
@@ -919,10 +920,10 @@
                 })), APL.t("Choose the apps shown on the Home Screen.")),
                 info(APL.t("Rearrange"), function () { return APL.t("Hold OK"); },
                     APL.t("On the Home Screen, hold OK on an app: Edit Home Screen, Hide App or Delete App.")),
-                action(APL.t("Change the App Order with the Remote"), function () {
-                    APL.settings.close();
-                    APL.toast(APL.t("On the Home Screen, hold OK on an app: Edit Home Screen, then move it with the arrows."), true);
-                }, APL.t("The first row keeps your order."), "grid"),
+                /* v8.9.378 (inventory, main): this was a button that only explained what to do on the Home Screen. A row
+                   that says how it works is honest; a button that does nothing but talk is not. */
+                info(APL.t("Change the App Order"), function () { return APL.t("Hold OK on an app"); },
+                    APL.t("On the Home Screen, hold OK on an app: Edit Home Screen, then move it with the arrows. The first row keeps your order.")),
                 toggle(APL.t("Sort the Rows by Use"), "statsOrder",
                     APL.t("The first row keeps your order. The rows below put the apps you open the most (in APL) first. Every profile keeps its own counts.")),
                 action(APL.t("System Components"), function () {
@@ -974,7 +975,8 @@
                 info(APL.t("Detected Location"), function () { return APL.autoLocation ? APL.autoLocation.describe() : ""; },
                     APL.t("The city used for the prayer times, the weather and the Hijri calendar.")),
                 action(APL.t("Detect Location Now"), function () {
-                    if (!APL.autoLocation) return;
+                    /* v8.9.378 (inventory, main): the same silence, answered. */
+                    if (!APL.autoLocation) { APL.toast(APL.t("Location detection is not loaded in this build"), true); return; }
                     APL.toast(APL.t("Detecting the location…"), true);
                     APL.autoLocation.detect(true);
                 }, APL.t("One check now: sends your Internet address to public IP-location services (needs internet; without it the screen's own country and time zone are used). Does not turn automatic detection on."), "globe"),
