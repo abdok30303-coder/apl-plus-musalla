@@ -163,4 +163,12 @@ assert.ok(/var BEAT_MS = 15 \* 1000/.test(svc), "the service beats every fifteen
 assert.ok(/function startBeatTimer\(\)/.test(svc) && /try \{ startBeatTimer\(\); \}/.test(svc), "and that timer is started with the service");
 assert.ok(/sleep 15/.test(daemon), "the guard loop runs every fifteen seconds");
 
+/* v8.9.377 (review, Muse 2): a firmware with no stat cannot tell the owner, and -O would compare with root while the
+   service's file belongs to 5001 - the live bridge would read as dead and the loop would come back. Without stat only the
+   service's own folder counts, never /tmp. */
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(date +%s) > "$BRIDGEBEAT"; stat() { :; }; bridge_beat_alive && echo yes || echo no'), "yes",
+    "without stat the service's own file still counts");
+assert.strictEqual(sh('rm -f "$BRIDGEBEAT" "$BRIDGEBEAT_ALT"; echo $(date +%s) > "$BRIDGEBEAT_ALT"; stat() { :; }; bridge_beat_alive && echo yes || echo no'), "no",
+    "and /tmp alone does not");
+
 console.log("bridge-heartbeat: ok");

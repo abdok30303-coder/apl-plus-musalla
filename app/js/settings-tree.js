@@ -1920,6 +1920,17 @@
                     }, function (e) { APL.toast((e && e.message) || APL.t("The alarm path is not loaded")); });
                 }, APL.t("Schedules one real system alarm a minute from now, to prove the background alert on this TV."), "timer"),
 
+                vetro(action(APL.t("Network exposure check"), function () {
+                    APL.toast(APL.t("Checking the network address…"), true);
+                    APL.sys.lanExecProbe().then(function (r) {
+                        var line = r.verdict === "open" ? APL.t("⚠ Vetro's command port answers from the network without a token: {u}", { u: String(r.url || "") })
+                                 : r.verdict === "protected" ? APL.t("✓ Vetro's command port is protected: it asks for a token ({s})", { s: String(r.status || "") })
+                                 : r.verdict === "closed" ? APL.t("✓ Vetro's command port does not answer from the network")
+                                 : APL.t("• Could not check: {w}", { w: String(r.why || "") });
+                        APL.alert({ title: APL.t("Network exposure"), message: line, buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Asks this TV's own network address whether Vetro's command port answers without a pairing token. One harmless check; nothing is run."), "info")),
+
                 vetro(action(APL.t("Audio Diagnostic Report"), function () {
                     if (APL.bgAudio && APL.bgAudio.diagnostic) {
                         APL.bgAudio.diagnostic().then(function (text) {

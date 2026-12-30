@@ -2014,7 +2014,12 @@ BRIDGEBEAT_ALT="/tmp/apl-bridge.beat"
 beat_owned() {
     [ -f "$1" ] || return 1
     buid=$(stat -c %u "$1" 2>/dev/null)
-    if [ -z "$buid" ]; then [ -O "$1" ]; return $?; fi   # no stat on this firmware: the effective owner is the answer
+    if [ -z "$buid" ]; then
+        # v8.9.377 (review, Muse 2): no stat on this firmware. The effective owner is root here, and the service's file is
+        # owned by 5001 - so -O would call a live bridge dead and bring the loop back. Without an owner to read, only the
+        # service's own folder counts as evidence, and /tmp does not: liveness is kept and the spoofing door stays shut.
+        case "$1" in "$BRIDGEBEAT") [ -f "$1" ]; return $? ;; *) return 1 ;; esac
+    fi
     [ "$buid" = "0" ] && return 0
     [ "$buid" = "5001" ] && return 0
     return 1

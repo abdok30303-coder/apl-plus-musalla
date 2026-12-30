@@ -11,6 +11,15 @@
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+"Network exposure check": "Vérification de l'exposition réseau",
+"Checking the network address…": "Vérification de l'adresse réseau…",
+"⚠ Vetro's command port answers from the network without a token: {u}": "⚠ Le port de commande de Vetro répond depuis le réseau sans jeton : {u}",
+"✓ Vetro's command port is protected: it asks for a token ({s})": "✓ Le port de commande de Vetro est protégé : il demande un jeton ({s})",
+"✓ Vetro's command port does not answer from the network": "✓ Le port de commande de Vetro ne répond pas depuis le réseau",
+"• Could not check: {w}": "• Vérification impossible : {w}",
+"Network exposure": "Exposition réseau",
+"Could not check": "Vérification impossible",
+"Asks this TV's own network address whether Vetro's command port answers without a pairing token. One harmless check; nothing is run.": "Demande à l'adresse réseau de ce téléviseur si le port de commande de Vetro répond sans jeton d'appairage. Une vérification inoffensive ; rien n'est exécuté.",
 "Answering, but the process table does not name it": "Répond, mais la table des processus ne le nomme pas",
 "Stopped — last answer {a} s ago": "Arrêté — dernière réponse il y a {a} s",
 "• System alarms: not needed — the root service plays the alert ({n} registered)": "• Alarmes système : inutiles — le service root joue l'alerte ({n} enregistrée(s))",
