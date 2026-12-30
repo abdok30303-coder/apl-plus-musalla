@@ -16,7 +16,7 @@
 var assert = require("assert"), fs = require("fs"), path = require("path"), vm = require("vm");
 var sys = fs.readFileSync(path.join(__dirname, "..", "app", "js", "system.js"), "utf8");
 
-var a = sys.indexOf("var rootOk = true, rootChecked = 0;");
+var a = sys.indexOf("var rootOk = true, rootChecked = 0, rootProvedAt = 0;");
 var b = sys.indexOf("    function vetroAlive() {");
 assert(a > 0 && b > a, "the status block is where the test expects it");
 var code = sys.slice(a, b) +

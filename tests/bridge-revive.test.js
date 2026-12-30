@@ -39,7 +39,9 @@ run("bridge").then(function () {
     assert.ok(/function available\(force\)/.test(eng), "available() takes the force flag");
     assert.ok(/if \(!force && availOkAt && Date\.now\(\) - availOkAt < 300000\)/.test(eng), "the five-minute cache is skipped on force");
     var av = eng.slice(eng.indexOf("function available(force) {"), eng.indexOf("function daemonReady()"));
-    assert.ok((av.match(/availOkAt = 0;/g) || []).length >= 3, "every failed probe throws the cached yes away");
+    /* v8.9.376: the two shape branches became one verdict (readRootProbe), so there are two failure paths now - the
+       probe that did not prove a root, and the probe that never answered - and both still clear the cache. */
+    assert.ok((av.match(/availOkAt = 0;/g) || []).length >= 2, "every failed probe throws the cached yes away");
     assert.ok(/bounded\(sys\.exec\(/.test(av), "the Vetro question is bounded, so it cannot hang");
 
     /* 3. revive(): ask, then kill and start, then ask again */

@@ -11,6 +11,11 @@
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+"Answering, but the process table does not name it": "Répond, mais la table des processus ne le nomme pas",
+"Stopped — last answer {a} s ago": "Arrêté — dernière réponse il y a {a} s",
+"• System alarms: not needed — the root service plays the alert ({n} registered)": "• Alarmes système : inutiles — le service root joue l'alerte ({n} enregistrée(s))",
+"• System alarms: not needed — the root service plays the alert (none registered)": "• Alarmes système : inutiles — le service root joue l'alerte (aucune enregistrée)",
+"alarm adds: unnamed {u} · read back {r} · gaps {g} · in place after two tries {a}": "ajouts d'alarmes : sans identifiant {u} · relus {r} · trous {g} · considérés en place après deux essais {a}",
  "the TV installing it itself": "le téléviseur qui l'installe lui-même",
  "No root - trying the other way: the TV installs it itself": "Pas de root - j'essaie l'autre chemin : le téléviseur l'installe lui-même",
  "the update took too long with no result": "la mise à jour a pris trop de temps sans résultat",
@@ -466,6 +471,9 @@ window.APL_LANG_FR = {
  "running (process {p}, memory protection {o})": "en cours d'exécution (processus {p}, protection mémoire {o})",
  "NOT running": "PAS en cours d'exécution",
  "Alert daemon:": "Démon d'alertes :",
+ "Memory: {m} of {t} MB free · bridge processes: {b} · daemon processes: {d}": "Mémoire : {m} sur {t} Mo libres · processus du pont : {b} · processus du démon : {d}",
+ "Bridge heartbeat: {a} s ago": "Battement du pont : il y a {a} s",
+ "Largest processes (KB:name):": "Plus gros processus (Ko:nom) :",
  "Bridge service:": "Service de pont :",
  "Launcher app:": "Application du lanceur :",
  "Starts again after a TV restart:": "Redémarre après un redémarrage du téléviseur :",

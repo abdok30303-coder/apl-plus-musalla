@@ -4,6 +4,11 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+"Answering, but the process table does not name it": "بيرد، بس جدول العمليات مش بيلاقيه",
+"Stopped — last answer {a} s ago": "موقوف — آخر إجابة قبل {a} ثانية",
+"• System alarms: not needed — the root service plays the alert ({n} registered)": "• منبهات النظام: مش محتاجة — خدمة الروت هي اللي بتشغّل التنبيه ({n} مسجّل)",
+"• System alarms: not needed — the root service plays the alert (none registered)": "• منبهات النظام: مش محتاجة — خدمة الروت هي اللي بتشغّل التنبيه (مفيش ولا واحد مسجّل)",
+"alarm adds: unnamed {u} · read back {r} · gaps {g} · in place after two tries {a}": "إضافات المنبهات: من غير معرّف {u} · اتقري من الشاشة {r} · فراغات {g} · اتعُدّت موجودة بعد محاولتين {a}",
     "Elderly Mode": "وضع كبير السن",
     "Elderly Mode: large text, high contrast, less motion": "وضع كبير السن: نص كبير، تباين عالي، وحركة أقل",
     "Turns on Large Text, High Contrast and Reduce Motion together.": "يشغّل معاً: نص كبير، تباين عالي، وتقليل الحركة.",
@@ -688,6 +693,9 @@ window.APL_LANG_AR_EXTRA = {
     "running (process {p}, memory protection {o})": "شغال (عملية {p}، حماية الذاكرة {o})",
     "NOT running": "مش شغال",
     "Alert daemon:": "ديمون التنبيهات:",
+    "Memory: {m} of {t} MB free · bridge processes: {b} · daemon processes: {d}": "الذاكرة: {m} من {t} ميجا متاحة · عمليات الجسر: {b} · عمليات الديمون: {d}",
+    "Bridge heartbeat: {a} s ago": "نبضة الجسر: آخر نبضة قبل {a} ثانية",
+    "Largest processes (KB:name):": "أكبر العمليات (كيلوبايت:الاسم):",
     "Bridge service:": "خدمة الجسر:",
     "Launcher app:": "تطبيق اللانشر:",
     "Starts again after a TV restart:": "بيرجع يشتغل بعد ريستارت التلفزيون:",

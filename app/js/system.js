@@ -1562,8 +1562,15 @@
        like a hang on the TV. The state is remembered for a minute: root commands fail at once and quietly, and everything
        that does not need root (the Home Screen, the pages, the audio) carries on. It expires on its own, so a root that
        comes back works again without a restart. */
-    var rootOk = true, rootChecked = 0;
-    function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
+    var rootOk = true, rootChecked = 0, rootProvedAt = 0;
+    /* v8.9.376 (owner, 30 Dec 2026): /status is not the last word on this screen. His TV answers "Vetro's root is not
+       connected" while the root commands it sends really run (Game Mode is a busctl call through the same relay, and it
+       works), so a command that came back with a readable answer is taken as proof and outranks that status for two
+       minutes. A root that is really gone still fails fast the moment the proof ages out. */
+    function rootDown() {
+        if (Date.now() - rootProvedAt < 120000) return false;
+        return rootOk === false && Date.now() - rootChecked < 60000;
+    }
 
     /* v8.9.147: what a failed call actually was. "Unknown error" from the platform (a WebAPIError with no name and
        code 0) told the owner nothing; the name, the code and the reason are kept instead, and shown as they are. */
@@ -1875,6 +1882,9 @@
         if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
         return vetroPost("/exec", { cmd: cmd }).then(function (r) {
             if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
+            /* v8.9.376: a command that ran is proof the root is there, and it is the strongest evidence this app can
+               have - stronger than what /status says about it. */
+            rootOk = true; rootChecked = Date.now(); rootProvedAt = Date.now();
             return r;
         });
     }
