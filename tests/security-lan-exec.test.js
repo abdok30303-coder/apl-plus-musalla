@@ -2,8 +2,9 @@
    Main, 30 Dec: tell from inside the launcher whether Vetro's command port answers on the TV's LAN address without a
    pairing token, without asking the owner to run anything. What this test holds:
      1. The probe asks the TV's own LAN address, not localhost and not anyone else.
-     2. It sends exactly one harmless command ("true") and nothing else.
-     3. An answer is "open", a token request is "protected", silence is "closed".
+     2. It is a READ-ONLY request: nothing is ever sent to /exec, and nothing is executed.
+     3. An answer with content is "open", a token request is "protected", silence is "closed", no readable answer is
+        "not measured".
      4. It is on the API and it is on a settings screen.
 */
 "use strict";
@@ -17,12 +18,15 @@ var depth = 0, i = sys.indexOf("{", a);
 for (; i < sys.length; i++) { if (sys[i] === "{") depth++; else if (sys[i] === "}") { depth--; if (!depth) break; } }
 var fn = sys.slice(a, i + 1);
 
-assert.ok(/xhr\.open\("POST", url, true\)/.test(fn), "one POST, to the address it built");
-assert.ok(/var url = "http:\/\/" \+ ip \+ ":" \+ \(vetroPortNum \|\| 8099\) \+ "\/exec"/.test(fn), "the URL is this TV's own LAN address and Vetro's port");
-assert.ok(/JSON\.stringify\(\{ cmd: "true" \}\)/.test(fn), "the only thing sent is the harmless check command");
+assert.ok(/xhr\.open\("GET", url, true\)/.test(fn), "one GET, to the address it built");
+assert.ok(/\+ "\/status"/.test(fn), "the read-only status endpoint");
+assert.ok(!/\/exec/.test(fn), "nothing ever goes to /exec");
+assert.ok(!/POST/.test(fn), "and nothing is posted");
+assert.ok(/xhr\.send\(\);/.test(fn), "the request carries no body: nothing is executed");
 assert.strictEqual((fn.match(/xhr\.send\(/g) || []).length, 1, "and it is sent once");
 assert.ok(/st === 401 \|\| st === 403 \|\| \/token\|pair\/i\.test\(body\)/.test(fn), "a token request is read as protected");
-assert.ok(/end\("open", "answered without a token", st\)/.test(fn), "any other answer is open");
+assert.ok(/end\("open", "answered without a token", st\)/.test(fn), "an answer with content is open");
+assert.ok(/end\("unknown", "no read-only answer to judge", st\)/.test(fn), "no readable answer is not measured");
 assert.ok(/xhr\.onerror = function \(\) \{ end\("closed"/.test(fn), "no answer is closed");
 assert.ok(/lanExecProbe: lanExecProbe/.test(sys), "and it is on the API");
 assert.ok(/APL\.sys\.lanExecProbe\(\)/.test(tree), "and a settings action runs it");

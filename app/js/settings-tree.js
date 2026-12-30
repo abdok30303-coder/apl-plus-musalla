@@ -1929,7 +1929,7 @@
                                  : APL.t("• Could not check: {w}", { w: String(r.why || "") });
                         APL.alert({ title: APL.t("Network exposure"), message: line, buttons: [{ label: APL.t("OK") }] });
                     }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
-                }, APL.t("Asks this TV's own network address whether Vetro's command port answers without a pairing token. One harmless check; nothing is run."), "info")),
+                }, APL.t("Asks this TV's own network address, with one read-only request, whether Vetro's command port answers without a pairing token. Nothing is executed."), "info")),
 
                 vetro(action(APL.t("Audio Diagnostic Report"), function () {
                     if (APL.bgAudio && APL.bgAudio.diagnostic) {

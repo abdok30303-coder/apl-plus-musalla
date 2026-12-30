@@ -1075,17 +1075,18 @@
     function vetroUrlOnPort(host, port, path) { return "http://" + host + ":" + port + (path || ""); }
     function vetroUrlOn(host, path) { return vetroUrlOnPort(host, vetroPortNum, path); }
     function vetroUrl(path) { return vetroUrlOn(vetroHost || "127.0.0.1", path); }
-    /* v8.9.376 (main, 30 Dec): is Vetro's /exec reachable from the LAN with no pairing token? The launcher asks its own
-       LAN address once, with one harmless command ("true") - nothing that changes anything is executed - and the answer
-       is one of three: answered (open to the network), refused or asking for a token (protected), no answer (closed).
-       The request goes to this TV's own address and nowhere else. */
+    /* v8.9.377 (main, 30 Dec): is Vetro's command port reachable from the LAN with no pairing token? It is asked with a
+       READ-ONLY request only - GET /status - and nothing is ever sent to /exec: this check reports exposure, it never
+       runs anything. An answer with content is "open to the network", a 401/403 or a token request is "protected", no
+       answer is "closed", and no read-only endpoint at all is left as "not measured". The request goes to this TV's own
+       address and nowhere else. */
     function lanExecProbe() {
         var ip = "";
         try { ip = (network() || {}).ip || ""; } catch (e) { ip = ""; }
         if (!ip || !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) || ip === "0.0.0.0") {
             return Promise.resolve({ verdict: "unknown", why: "no LAN address", ip: ip, url: "" });
         }
-        var url = "http://" + ip + ":" + (vetroPortNum || 8099) + "/exec";
+        var url = "http://" + ip + ":" + (vetroPortNum || 8099) + "/status";
         return new Promise(function (done) {
             var xhr, finished = false;
             function end(v, why, status) {
@@ -1095,18 +1096,19 @@
             }
             try {
                 xhr = new XMLHttpRequest();
-                xhr.open("POST", url, true);
+                xhr.open("GET", url, true);          /* a read, never a command */
                 xhr.timeout = 4000;
-                try { xhr.setRequestHeader("Content-Type", "application/json"); } catch (eH) {}
                 xhr.onload = function () {
                     var st = Number(xhr.status) || 0, body = "";
                     try { body = String(xhr.responseText || ""); } catch (e) {}
                     if (st === 401 || st === 403 || /token|pair/i.test(body)) end("protected", "token required", st);
+                    else if (st >= 200 && st < 300 && body) end("open", "answered without a token", st);
+                    else if (!body) end("unknown", "no read-only answer to judge", st);
                     else end("open", "answered without a token", st);
                 };
                 xhr.onerror = function () { end("closed", "no answer"); };
                 xhr.ontimeout = function () { end("closed", "no answer in 4 s"); };
-                xhr.send(JSON.stringify({ cmd: "true" }));
+                xhr.send();                          /* GET carries no body: nothing is executed */
             } catch (e) { end("unknown", String((e && e.message) || e).slice(0, 120)); }
         });
     }

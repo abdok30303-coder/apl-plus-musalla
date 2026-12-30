@@ -94,8 +94,8 @@ assert.ok(/ps 2>\/dev\/null \| grep -v grep \| grep -q "\$1" && return 0/.test(d
 /* 4. the launcher's restart does not kill a bridge that is answering */
 assert.ok(/if ! bridge_beat_fresh; then/.test(daemon),
     "do_bridge_restart only replaces a bridge that is silent, and it asks the beat, not the process table");
-assert.ok(/DAEMON_VER="4\.35"/.test(daemon), "the daemon version moves with it");
-assert.ok(/var DAEMON_VERSION = "4\.35"/.test(eng), "and the app expects that version");
+assert.ok(/DAEMON_VER="4\.36"/.test(daemon), "the daemon version moves with it");
+assert.ok(/var DAEMON_VERSION = "4\.36"/.test(eng), "and the app expects that version");
 
 
 /* v8.9.376 (review, رعد): the restart path itself, run for real. The kill used to need a process-table hit, which is

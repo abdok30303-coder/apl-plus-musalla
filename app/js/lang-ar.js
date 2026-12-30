@@ -12,7 +12,7 @@ window.APL_LANG_AR = {
 "• Could not check: {w}": "• مش قادر أفحص: {w}",
 "Network exposure": "الانكشاف على الشبكة",
 "Could not check": "مش قادر أفحص",
-"Asks this TV's own network address whether Vetro's command port answers without a pairing token. One harmless check; nothing is run.": "بيسأل عنوان الشبكة بتاع التلفزيون نفسه إذا كان بورت أوامر فيترو بيرد من غير توكن اقتران. فحص واحد غير ضار؛ مفيش أي أمر بيتنفذ.",
+"Asks this TV's own network address, with one read-only request, whether Vetro's command port answers without a pairing token. Nothing is executed.": "بيسأل عنوان الشبكة بتاع التلفزيون نفسه، بطلب قراءة واحد، إذا كان بورت أوامر فيترو بيرد من غير توكن اقتران. مفيش أي أمر بيتنفذ.",
 "Answering, but the process table does not name it": "بيرد، بس جدول العمليات مش بيلاقيه",
 "Stopped — last answer {a} s ago": "موقوف — آخر إجابة قبل {a} ثانية",
 "• System alarms: not needed — the root service plays the alert ({n} registered)": "• منبهات النظام: مش محتاجة — خدمة الروت هي اللي بتشغّل التنبيه ({n} مسجّل)",

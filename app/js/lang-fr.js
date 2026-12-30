@@ -19,7 +19,7 @@ window.APL_LANG_FR = {
 "• Could not check: {w}": "• Vérification impossible : {w}",
 "Network exposure": "Exposition réseau",
 "Could not check": "Vérification impossible",
-"Asks this TV's own network address whether Vetro's command port answers without a pairing token. One harmless check; nothing is run.": "Demande à l'adresse réseau de ce téléviseur si le port de commande de Vetro répond sans jeton d'appairage. Une vérification inoffensive ; rien n'est exécuté.",
+"Asks this TV's own network address, with one read-only request, whether Vetro's command port answers without a pairing token. Nothing is executed.": "Demande à l'adresse réseau de ce téléviseur, par une seule requête en lecture, si le port de commande de Vetro répond sans jeton d'appairage. Rien n'est exécuté.",
 "Answering, but the process table does not name it": "Répond, mais la table des processus ne le nomme pas",
 "Stopped — last answer {a} s ago": "Arrêté — dernière réponse il y a {a} s",
 "• System alarms: not needed — the root service plays the alert ({n} registered)": "• Alarmes système : inutiles — le service root joue l'alerte ({n} enregistrée(s))",
