@@ -24,14 +24,19 @@ assert.ok(!/\/exec/.test(fn), "nothing ever goes to /exec");
 assert.ok(!/POST/.test(fn), "and nothing is posted");
 assert.ok(/xhr\.send\(\);/.test(fn), "the request carries no body: nothing is executed");
 assert.strictEqual((fn.match(/xhr\.send\(/g) || []).length, 1, "and it is sent once");
-assert.ok(/st === 401 \|\| st === 403 \|\| \/token\|pair\/i\.test\(body\)/.test(fn), "a token request is read as protected");
-assert.ok(/end\("open", "answered without a token", st\)/.test(fn), "an answer with content is open");
-assert.ok(/end\("unknown", "no read-only answer to judge", st\)/.test(fn), "no readable answer is not measured");
+assert.ok(/if \(st === 401 \|\| st === 403\) \{ end\("protected", "token required", st, null\); return; \}/.test(fn), "a token request is read as protected");
+assert.ok(/end\("open", "plain port open to unpaired devices", st, pol\)/.test(fn), "only Vetro's own policy can say the plain port is open");
+assert.ok(/if \(!pol\) \{ end\("unknown", "the status answer carries no policy field", st, null\); return; \}/.test(fn),
+    "a 200 with no policy field is not measured, never open");
+assert.ok(/end\("unknown", "the status answer does not say", st, pol\)/.test(fn), "a policy that says neither is not measured");
 assert.ok(/xhr\.onerror = function \(\) \{ end\("closed"/.test(fn), "no answer is closed");
 assert.ok(/lanExecProbe: lanExecProbe/.test(sys), "and it is on the API");
 assert.ok(/APL\.sys\.lanExecProbe\(\)/.test(tree), "and a settings action runs it");
 /* v8.9.377 (main): the open line says what it means and what to do, not only that there is a risk */
-assert.ok(/any device on the same Wi-Fi can run root commands on this TV/.test(tree), "the open line says what it means");
+assert.ok(!/run root commands on this TV/.test(tree), "the line never claims what can be run");
+assert.ok(/Vetro's own status says the plain port is available to devices that are not paired/.test(tree), "it quotes Vetro's own policy");
 assert.ok(/Turn on pairing in Vetro's settings, or close the port\./.test(tree), "and what to do about it");
+assert.ok(/Not measured from here — the real check needs a command from another device on the network/.test(tree),
+    "and when the status says nothing, the line says it is not measured");
 
 console.log("security-lan-exec: ok");

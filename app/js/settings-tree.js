@@ -1925,10 +1925,13 @@
                     APL.sys.lanExecProbe().then(function (r) {
                         /* v8.9.377 (main): a warning without what to do about it is noise. The open line says what it
                            means and what to do, in one sentence each. */
-                        var line = r.verdict === "open" ? APL.t("⚠ Vetro's port is open on your network — any device on the same Wi-Fi can run root commands on this TV. Turn on pairing in Vetro's settings, or close the port.")
+                        /* v8.9.377 (main, after review): no claim about what can be run. "Open" means what Vetro's own
+                           policy says: the plain port is available to devices that are not paired. Anything the status
+                           does not say is "not measured from here", with the real check offered as an optional line. */
+                        var line = r.verdict === "open" ? APL.t("⚠ Vetro's own status says the plain port is available to devices that are not paired. Turn on pairing in Vetro's settings, or close the port.")
                                  : r.verdict === "protected" ? APL.t("✓ Vetro's command port is protected: it asks for a token ({s})", { s: String(r.status || "") })
                                  : r.verdict === "closed" ? APL.t("✓ Vetro's command port does not answer from the network")
-                                 : APL.t("• Could not check: {w}", { w: String(r.why || "") });
+                                 : APL.t("• Not measured from here — the real check needs a command from another device on the network. ({w})", { w: String(r.why || "") });
                         APL.alert({ title: APL.t("Network exposure"), message: line, buttons: [{ label: APL.t("OK") }] });
                     }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
                 }, APL.t("Asks this TV's own network address, with one read-only request, whether Vetro's command port answers without a pairing token. Nothing is executed."), "info")),

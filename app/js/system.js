@@ -1075,24 +1075,42 @@
     function vetroUrlOnPort(host, port, path) { return "http://" + host + ":" + port + (path || ""); }
     function vetroUrlOn(host, path) { return vetroUrlOnPort(host, vetroPortNum, path); }
     function vetroUrl(path) { return vetroUrlOn(vetroHost || "127.0.0.1", path); }
-    /* v8.9.377 (main, 30 Dec): is Vetro's command port reachable from the LAN with no pairing token? It is asked with a
-       READ-ONLY request only - GET /status - and nothing is ever sent to /exec: this check reports exposure, it never
-       runs anything. An answer with content is "open to the network", a 401/403 or a token request is "protected", no
-       answer is "closed", and no read-only endpoint at all is left as "not measured". The request goes to this TV's own
-       address and nowhere else. */
+    /* v8.9.377 (main, 30 Dec, after review): the exposure line is built on what Vetro's own status says, never on the
+       fact that /status answered - /status is open by design, so "it answered" proves nothing about the command port.
+       The policy fields (trusted / plain / shortcut / pairing / token) are read from that answer:
+         - a plain port open to unpaired devices  -> "available to any device on your network", which is what Vetro's own
+           policy says, and nothing more (no claim about what can be run);
+         - trusted only                          -> "protected by pairing";
+         - no policy field at all                -> "not measured from here", with the real check as an optional line.
+       Nothing is ever sent to /exec and no command is run. */
     function lanExecProbe() {
         var ip = "";
         try { ip = (network() || {}).ip || ""; } catch (e) { ip = ""; }
         if (!ip || !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) || ip === "0.0.0.0") {
-            return Promise.resolve({ verdict: "unknown", why: "no LAN address", ip: ip, url: "" });
+            return Promise.resolve({ verdict: "unknown", why: "no LAN address", ip: ip, url: "", policy: null });
         }
         var url = "http://" + ip + ":" + (vetroPortNum || 8099) + "/status";
         return new Promise(function (done) {
             var xhr, finished = false;
-            function end(v, why, status) {
+            function end(v, why, status, policy) {
                 if (finished) return;
                 finished = true;
-                done({ verdict: v, why: why || "", ip: ip, status: status || 0, url: url });
+                done({ verdict: v, why: why || "", ip: ip, status: status || 0, url: url, policy: policy || null });
+            }
+            function policyOf(text) {
+                var o = null;
+                try { o = JSON.parse(text); } catch (e) { return null; }
+                if (!o || typeof o !== "object") return null;
+                /* the fields Vetro's own status screen shows: trusted / plain / shortcut, and a pairing flag if it has one */
+                var pick = function (k) {
+                    var v = o[k];
+                    if (v === undefined && o.ports && typeof o.ports === "object") v = o.ports[k];
+                    if (v === undefined && o.app && typeof o.app === "object") v = o.app[k];
+                    return v;
+                };
+                var trusted = pick("trusted"), plain = pick("plain"), pairing = pick("pairing"), token = pick("token");
+                if (trusted === undefined && plain === undefined && pairing === undefined && token === undefined) return null;
+                return { trusted: trusted, plain: plain, pairing: pairing, token: token };
             }
             try {
                 xhr = new XMLHttpRequest();
@@ -1101,15 +1119,19 @@
                 xhr.onload = function () {
                     var st = Number(xhr.status) || 0, body = "";
                     try { body = String(xhr.responseText || ""); } catch (e) {}
-                    if (st === 401 || st === 403 || /token|pair/i.test(body)) end("protected", "token required", st);
-                    else if (st >= 200 && st < 300 && body) end("open", "answered without a token", st);
-                    else if (!body) end("unknown", "no read-only answer to judge", st);
-                    else end("open", "answered without a token", st);
+                    var pol = policyOf(body);
+                    if (st === 401 || st === 403) { end("protected", "token required", st, null); return; }
+                    if (!pol) { end("unknown", "the status answer carries no policy field", st, null); return; }
+                    var plainOpen = pol.plain === true || pol.plain === "OK" || pol.plain === "open";
+                    var paired = pol.pairing === true || pol.pairing === "on" || pol.token === true;
+                    if (plainOpen && !paired) { end("open", "plain port open to unpaired devices", st, pol); return; }
+                    if (pol.trusted === true || pol.trusted === "OK" || paired) { end("protected", "trusted only", st, pol); return; }
+                    end("unknown", "the status answer does not say", st, pol);
                 };
-                xhr.onerror = function () { end("closed", "no answer"); };
-                xhr.ontimeout = function () { end("closed", "no answer in 4 s"); };
+                xhr.onerror = function () { end("closed", "no answer", 0, null); };
+                xhr.ontimeout = function () { end("closed", "no answer in 4 s", 0, null); };
                 xhr.send();                          /* GET carries no body: nothing is executed */
-            } catch (e) { end("unknown", String((e && e.message) || e).slice(0, 120)); }
+            } catch (e) { end("unknown", String((e && e.message) || e).slice(0, 120), 0, null); }
         });
     }
     function vetroHosts() {

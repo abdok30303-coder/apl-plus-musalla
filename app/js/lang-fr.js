@@ -13,10 +13,10 @@
 window.APL_LANG_FR = {
 "Network exposure check": "Vérification de l'exposition réseau",
 "Checking the network address…": "Vérification de l'adresse réseau…",
-"⚠ Vetro's port is open on your network — any device on the same Wi-Fi can run root commands on this TV. Turn on pairing in Vetro's settings, or close the port.": "⚠ Le port de Vetro est ouvert sur votre réseau — tout appareil sur le même Wi-Fi peut exécuter des commandes root sur ce téléviseur. Activez l'appairage dans les réglages de Vetro, ou fermez le port.",
+"⚠ Vetro's own status says the plain port is available to devices that are not paired. Turn on pairing in Vetro's settings, or close the port.": "⚠ L'état de Vetro indique que le port simple est accessible aux appareils non appairés. Activez l'appairage dans les réglages de Vetro, ou fermez le port.",
 "✓ Vetro's command port is protected: it asks for a token ({s})": "✓ Le port de commande de Vetro est protégé : il demande un jeton ({s})",
 "✓ Vetro's command port does not answer from the network": "✓ Le port de commande de Vetro ne répond pas depuis le réseau",
-"• Could not check: {w}": "• Vérification impossible : {w}",
+"• Not measured from here — the real check needs a command from another device on the network. ({w})": "• Non mesuré d'ici — la vraie vérification demande une commande depuis un autre appareil du réseau. ({w})",
 "Network exposure": "Exposition réseau",
 "Could not check": "Vérification impossible",
 "Asks this TV's own network address, with one read-only request, whether Vetro's command port answers without a pairing token. Nothing is executed.": "Demande à l'adresse réseau de ce téléviseur, par une seule requête en lecture, si le port de commande de Vetro répond sans jeton d'appairage. Rien n'est exécuté.",
