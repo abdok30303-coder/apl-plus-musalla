@@ -1,8 +1,8 @@
 {
-  "built_at": "2026-12-30T14:14:12Z",
-  "commit": "e9ddf97eed115621a1cd1f9463266de73cfc8fa0",
-  "sha256": "ef30b3a2b4419471f03a851289987e8d9e8fc9dc775ee42d65f0355f9b823e9f",
-  "size": 28700652,
+  "built_at": "2026-12-30T14:21:48Z",
+  "commit": "2c6b63e7569d2b543d0d2eb2f422cbb13af7c897",
+  "sha256": "b1c08529a4827b71bdac3ecdbbcfe2c8bd6b8c817cd934d67492a1e048b75cb4",
+  "size": 28701810,
   "tree_dirty": false,
   "version": "8.9.378"
 }
