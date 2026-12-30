@@ -13,6 +13,12 @@ the URL to add in the channel is:
 
 Nothing here touches the Samsung release line: the .ipk is an LG release asset, the tag is lg-vX.Y.Z,
 and no file outside docs/lg-repo is written.
+
+THE DIRECTORY IS UPDATED IN PLACE, NEVER REPLACED. apps.json, manifest.json and icons/ are the only
+files this script writes; description.html and README.md are hand-written and belong to the repository,
+so they must already be there and are left untouched. The script refuses to run when either is missing
+(v8.9.379: replacing the whole directory with this script's output once dropped both of them, and
+apps.json kept pointing fullDescriptionUrl at a description.html that no longer existed - a live 404).
 """
 import argparse, hashlib, json, os, shutil, subprocess, sys
 
@@ -61,6 +67,16 @@ def main():
     ap.add_argument("--version", help="defaults to webos/appinfo.json")
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args()
+
+    # v8.9.379: the repository directory is updated in place. apps.json and manifest.json are ours;
+    # description.html and README.md are hand-written files that apps.json points at, so a missing one
+    # is a hard stop - running on anyway is how a live 404 gets published.
+    kept = ["description.html", "README.md"]
+    missing = [f for f in kept if not os.path.isfile(os.path.join(a.out, f))]
+    if missing:
+        sys.exit("refusing to run: %s has no %s. This script updates docs/lg-repo in place and never "
+                 "replaces it - restore the missing file(s) from git and run again."
+                 % (a.out, " and no ".join(missing)))
 
     info = json.load(open(APPINFO, encoding="utf-8"))
     # v8.9.194: one number for both platforms - app/version.json is what the launcher and the updater read
