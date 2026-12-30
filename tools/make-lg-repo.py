@@ -66,6 +66,8 @@ def main():
     ap.add_argument("--ipk", help="the packaged .ipk for this release")
     ap.add_argument("--version", help="defaults to webos/appinfo.json")
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--allow-empty-index", action="store_true",
+                    help="write an empty channel index on purpose (no package yet)")
     a = ap.parse_args()
 
     # v8.9.379: the repository directory is updated in place. apps.json and manifest.json are ours;
@@ -77,6 +79,12 @@ def main():
         sys.exit("refusing to run: %s has no %s. This script updates docs/lg-repo in place and never "
                  "replaces it - restore the missing file(s) from git and run again."
                  % (a.out, " and no ".join(missing)))
+
+    # v8.9.379: emptying the channel index is a deliberate act. The channel is published; a run without
+    # --ipk used to drop the package silently, so it now needs --allow-empty-index and says so.
+    if not a.ipk and not a.allow_empty_index:
+        sys.exit("refusing to empty the channel index without --allow-empty-index. "
+                 "Pass it deliberately, or pass --ipk.")
 
     info = json.load(open(APPINFO, encoding="utf-8"))
     # v8.9.194: one number for both platforms - app/version.json is what the launcher and the updater read
@@ -121,11 +129,11 @@ def main():
         })
         print("package: %s %s, %s bytes, sha256 %s" % (asset, version, manifest["ipkSize"], manifest["ipkHash"]["sha256"]))
     else:
-        # keep a manifest left from an earlier package out of the way: the index is the truth
+        # v8.9.379: an empty manifest.json, not a missing one. GitHub Pages serves a missing file as a
+        # 404, and "there is no package" is better said by a file than by an absence.
         mf = os.path.join(a.out, "manifest.json")
-        if os.path.isfile(mf):
-            os.remove(mf)
-        print("no --ipk: repository index written empty (ready for the first package)")
+        json.dump({"packages": []}, open(mf, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        print("no --ipk: an empty manifest.json and an empty index written (the channel lists nothing)")
 
     index = {
         "paging": {"page": 1, "count": len(packages), "maxPage": 1, "itemsTotal": len(packages),
