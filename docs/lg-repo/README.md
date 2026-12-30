@@ -29,6 +29,9 @@ That writes the manifest with the real sha256 and size, and puts the package in 
 `fullDescriptionUrl` at `description.html`, so deleting the folder and dropping the script's output in
 its place publishes a live 404. The script refuses to run when either file is missing.
 
+Where the script lives: `tools/make-lg-repo.py` is on the **`feat/lg-webos` branch**, not on `main` (main
+carries Samsung's tree only). Take it from that branch before regenerating anything here.
+
 The `.ipk` itself is a release asset on the tag `lg-v<version>`, named
 `salah-launcher-lg-v<version>.ipk`, published with `make_latest: false` so the Samsung release stays the
 latest one on the repository.
