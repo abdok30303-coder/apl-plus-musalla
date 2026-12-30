@@ -15,7 +15,7 @@
     var PERSIST_SCRIPT = PERSIST_DIR + "/bg-daemon.sh";
     var RUN_SCRIPT = "/run/apl-bg/bg-daemon.sh";
     var DATA_DIR = PERSIST_DIR + "/bg";
-    var DAEMON_VERSION = "4.33";   /* v8.9.366: must move with DAEMON_VER in daemon.sh */
+    var DAEMON_VERSION = "4.37";   /* v8.9.366: must move with DAEMON_VER in daemon.sh */
 
     var installed = false, installing = null, checking = null, queues = {};
     var soundsChecked = false, soundsSyncing = null, soundsFallbackTried = false;
@@ -47,6 +47,80 @@
             if (r.exit_code !== undefined && Number(r.exit_code) !== 0) return false;
             return true;
         }, function () { return false; });
+    }
+
+    /* v8.9.374: a probe that cannot end is worse than one that reports failure. The readiness check hung for ever on a
+       bridge that had stopped answering, so the owner could not tell a dead bridge from a slow one. Every question this
+       file asks the bridge or Vetro is now raced against a hard timer, and the caller gets a failure it can print. */
+    function bounded(p, ms, label) {
+        return new Promise(function (resolve, reject) {
+            var done = false;
+            var t = global.setTimeout(function () {
+                if (done) return;
+                done = true;
+                reject(new Error((label || "probe") + " gave no answer in " + ms + " ms"));
+            }, ms);
+            Promise.resolve(p).then(function (v) {
+                if (done) return;
+                done = true; global.clearTimeout(t); resolve(v);
+            }, function (e) {
+                if (done) return;
+                done = true; global.clearTimeout(t); reject(e);
+            });
+        });
+    }
+
+    /* v8.9.374: when the bridge last answered, so the screen can say it instead of leaving a blank wait. */
+    var LAST_OK_KEY = "apl.bgLastOk";
+    function markAnswered() { try { global.localStorage.setItem(LAST_OK_KEY, String(Date.now())); } catch (e) {} }
+    function lastAnswered() { try { return Number(global.localStorage.getItem(LAST_OK_KEY) || 0) || 0; } catch (e) { return 0; } }
+
+    /* v8.9.374: the bridge is the only thing that can play the adhan in the background, and nothing restarted it when it
+       stopped answering: the guard restarts a MISSING bridge process only (daemon.sh app_proc_alive), and install()
+       trusts a flag for the rest of the session. So a bridge that died kept the app on the system-alarm route, where
+       every prayer opened the launcher. revive() asks the bridge a bounded question, and when it does not answer the
+       bridge is killed and started again from the root side (daemon.sh bridge-restart), then asked again. */
+    var reviving = null, revivedAt = 0, reviveTriedAt = 0;
+    function bridgeAlive(ms) {
+        if (!sys || typeof sys.bridge !== "function") return Promise.resolve(false);
+        var wait = Math.max(1500, ms || 4000);
+        return bounded(sys.bridge("GET", "/bridge-info", "", wait), wait + 2000, "bridge").then(function (r) {
+            if (r && r.ok === false) return false;
+            markAnswered();
+            return true;
+        }, function () { return false; });
+    }
+    function revive() {
+        if (preview()) return Promise.resolve({ ok: false, why: "preview" });
+        if (reviving) return reviving;
+        /* v8.9.376 (review, رعد): the attempt time was written and never read, so the launcher could launch the bridge
+           again right after the guard had. One cooldown, read by both sides. */
+        if (reviveTriedAt && Date.now() - reviveTriedAt < 45000) {
+            return bridgeAlive(3000).then(function (upNow) {
+                return upNow ? { ok: true, how: "already answering" } : { ok: false, why: "cooling after the last attempt" };
+            });
+        }
+        reviving = bridgeAlive(4000).then(function (up) {
+            if (up) { revivedAt = Date.now(); return { ok: true, how: "already answering" }; }
+            return bounded(execCheck(runner("bridge-restart") + " 2>&1"), 30000, "bridge restart").then(function (started) {
+                return bridgeAlive(6000).then(function (up2) {
+                    if (up2) {
+                        availOkAt = 0; revivedAt = Date.now();
+                        return { ok: true, how: started ? "restarted" : "answers after the restart command reported a failure" };
+                    }
+                    return { ok: false, why: started ? "started but still silent" : "the restart command failed" };
+                });
+            }, function (e) {
+                return { ok: false, why: String((e && e.message) || e).slice(0, 160) };
+            });
+        }).then(function (r) {
+            reviving = null; reviveTriedAt = Date.now();
+            return r;
+        }, function (e) {
+            reviving = null; reviveTriedAt = Date.now();
+            return { ok: false, why: String((e && e.message) || e).slice(0, 160) };
+        });
+        return reviving;
     }
 
     // Tizen 6.5 UEP rejects an unsigned shell pathname from writable storage.
@@ -227,24 +301,75 @@
     }
 
     var availOkAt = 0;
-    function available() {
+    /* v8.9.375: whether the last answer was an ANSWER. `false` from this probe used to mean two different things - the
+       root is gone, and the question never got through - and the caller could not tell them apart, so a timeout was
+       written down as "no root" and a week of system alarms went in on it. Only an answer counts as evidence now. */
+    var availDefinite = false;
+    /* v8.9.376 (owner, 30 Dec 2026): this check asked "does the reply carry ok:true and an exit_code?" and read every
+       other shape as "no root". On his screen Vetro answers /exec and the commands really run - Game Mode is a busctl
+       call through the same relay and it works - but the reply does not carry the two fields the check demanded, so the
+       launcher wrote down "no root", fell to the system alarm, and the alarm opened the launcher at every prayer. The
+       command's own output is the proof now: the probe prints a token and asks for the player, and the answer is read
+       from whatever field the reply puts it in. A reply with no readable body is still not an answer. */
+    var PROBE_TOKEN = "APLROOTPROOF";
+    var PROBE_CMD = "echo " + PROBE_TOKEN + "; { command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1; } || echo NOGST";
+    function probeText(r) {
+        if (!r || typeof r !== "object") return "";
+        var parts = [];
+        ["output", "result", "stdout", "out"].forEach(function (k) { if (typeof r[k] === "string") parts.push(r[k]); });
+        return parts.join("\n");
+    }
+    /* What one /exec answer proves: did the command run at all, and is there a player to run it with. */
+    function readRootProbe(r) {
+        if (!r || typeof r !== "object" || r.sent) return { answer: false, ran: false, player: false, why: "no readable answer" };
+        var text = probeText(r);
+        var ran = text.indexOf(PROBE_TOKEN) !== -1;
+        if (!ran && r.ok === false) return { answer: true, ran: false, player: false, why: String(r.error || r.stderr || "the command did not run").slice(0, 120) };
+        if (!ran && r.exit_code !== undefined) ran = Number(r.exit_code) === 0;
+        if (!ran) return { answer: false, ran: false, player: false, why: "an answer with no verdict" };
+        var player = text.indexOf("NOGST") === -1;
+        return { answer: true, ran: true, player: player, why: player ? "" : "no gstreamer" };
+    }
+    function available(force) {
         if (preview()) return Promise.resolve(false);
         /* v8.7.35: a good answer is reused for 5 minutes, so a test alert does not wait for one more round trip to Vetro */
-        if (availOkAt && Date.now() - availOkAt < 300000) return Promise.resolve(true);
+        /* v8.9.374: unless the caller asks for the truth now. A cached yes kept the app believing in a bridge that had
+           already died, which is half of why a dead bridge turned every adhan into a full-screen launch. */
+        if (!force && availOkAt && Date.now() - availOkAt < 300000) return Promise.resolve(true);
         if (checking) return checking;
-        checking = sys.exec("command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1").then(function (r) {
+        checking = bounded(sys.exec(PROBE_CMD), 12000, "Vetro").then(function (r) {
             checking = null;
-            if (!r || typeof r.ok !== "boolean" || r.exit_code === undefined) { state.why = "vetro unreachable (port 8099)"; return false; }
-            if (r.ok !== true || Number(r.exit_code) !== 0) { state.why = "no gstreamer"; return false; }
+            var proof = readRootProbe(r);
+            /* v8.9.376: an explicit refusal is an answer; a reply with nothing readable in it is not */
+            availDefinite = !!proof.answer;
+            if (!proof.ran || !proof.player) {
+                availOkAt = 0;
+                state.why = proof.why || "no gstreamer";
+                return false;
+            }
             state.why = "";
             availOkAt = Date.now();
             return true;
         }, function (e) {
             checking = null;
+            availOkAt = 0;
+            availDefinite = false;
             state.why = (e && e.message) || "vetro";
             return false;
         });
         return checking;
+    }
+
+    /* v8.9.375: the same question, with the evidence attached. `definite: false` means the question was never answered -
+       a timeout, a bridge that stayed silent, a reply with nothing usable in it - and a caller that is about to
+       register system alarms must not act on that: an alarm is what opens the launcher at the prayer time. */
+    function availableProbe() {
+        if (preview()) return Promise.resolve({ ok: false, definite: false, why: "preview" });
+        return available(true).then(function (ok) {
+            return { ok: !!ok, definite: !!availDefinite, why: state.why || "" };
+        }, function (e) {
+            return { ok: false, definite: false, why: String((e && e.message) || e).slice(0, 120) };
+        });
     }
 
     function daemonReady() {
@@ -334,9 +459,7 @@
         return chain.then(function () { return lines.filter(function (x) { return x !== ""; }).join("\n"); });
     }
 
-    function bootstrapDiagnostic(reason) {
-        return binaryReport("APL_AUDIO_DIAGNOSTIC_BOOTSTRAP", reason);
-    }
+    /* v8.9.378 (inventory, main): bootstrapDiagnostic had no caller and no reference anywhere - removed. */
 
     function safeArg(s) {
         return "'" + String(s || "").replace(/'/g, "%27") + "'";
@@ -593,27 +716,81 @@
     function repairAudio() { return command("repair"); }
 
     /* Alert readiness: what the prayer/task alerts need, as plain yes/no lines. Read-only: starts no audio. */
-    function readiness() {
+    var READINESS_TOTAL_MS = 45000;
+    var READY_FAIL_KEY = "apl.bgReadinessFail";
+    function markReadinessFail(why) { try { global.localStorage.setItem(READY_FAIL_KEY, JSON.stringify({ at: Date.now(), why: String(why || "the bridge did not answer").slice(0, 140) })); } catch (e) {} }
+    function lastReadinessFail() { try { return JSON.parse(global.localStorage.getItem(READY_FAIL_KEY) || "null"); } catch (e) { return null; } }
+    function clearReadinessFail() { try { global.localStorage.removeItem(READY_FAIL_KEY); } catch (e) {} }
+    /* v8.9.374 (review): the check could still look hung - eight to ten probes, each with its own ceiling, and the lines
+       joined only at the end. So: one total cap for the whole check, lines handed over as each probe returns (onLine),
+       and the failure remembered as well as the success, so the next open says what happened without probing again. */
+    function readiness(onLine) {
         if (preview()) return Promise.resolve("Preview: nothing to check here");
         var lines = [], out = {};
-        function row(k, v) { out[k] = v; lines.push(k + ": " + (v === true ? "OK" : v === false ? "NO" : v)); }
-        function chk(label, cmd) { return execCheck(cmd).then(function (ok) { row(label, ok); return ok; }); }
-        return available().then(function (up) {
+        function emit() {
+            if (typeof onLine !== "function") return;
+            try { onLine(lines.join("\n")); } catch (e) {}
+        }
+        function row(k, v) { out[k] = v; lines.push(k + ": " + (v === true ? "OK" : v === false ? "NO" : v)); emit(); }
+        /* every probe is bounded. None of these had a timeout, so a bridge that stopped answering left the screen
+           waiting for ever - the owner pressed the check and it never came back. */
+        function chk(label, cmd, ms) {
+            return bounded(execCheck(cmd), ms || 8000, label).then(function (ok) { row(label, ok); return ok; },
+                                                                    function () { row(label, false); return false; });
+        }
+        function sentence() {
+            var last = lastAnswered();
+            lines.push(APL.t("The bridge is not answering. It last answered at {t}.", {
+                t: last ? new Date(last).toTimeString().slice(0, 8) : APL.t("no answer recorded yet")
+            }));
+            var f = lastReadinessFail();
+            if (f && f.at) lines.push(APL.t("The last check failed at {t}.", { t: new Date(f.at).toTimeString().slice(0, 8) }));
+            lines.push(APL.t("Until it answers, the prayer alert opens the launcher to play the adhan."));
+            emit();
+            return lines.join("\n");
+        }
+        var chain = bounded(available(true), 15000, "Vetro").then(function (up) {
             row("Vetro reachable (port 8099) + GStreamer", up);
-            if (!up) { lines.push("Why: " + (state.why || "unknown")); return null; }
-            return install().then(function () { row("Daemon installed", true); }, function (e) {
-                row("Daemon installed", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200));
+            if (!up) { lines.push("Why: " + (state.why || "unknown")); emit(); return null; }
+            return bounded(install(), 20000, "install").then(function () { row("Daemon installed", true); }, function (e) {
+                row("Daemon installed", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200)); emit();
+            }).then(function () {
+                /* the check repairs before it reports. A bridge that is not answering is killed and started again
+                   once, so pressing the check is also how the daemon route comes back without a TV restart. */
+                return bounded(revive(), 40000, "revive").then(function (r) {
+                    row("Bridge answers", !!(r && r.ok));
+                    if (r && r.why) { lines.push("Why: " + String(r.why).slice(0, 200)); emit(); }
+                }, function (e) { row("Bridge answers", false); lines.push("Why: " + String((e && e.message) || e).slice(0, 200)); emit(); });
             }).then(function () {
                 return chk("Pulse socket found", "find /run /var/run /tmp -type s -path '*/pulse*/native' -print -quit 2>/dev/null | grep -q .");
             }).then(function () { return chk("pactl available", "command -v pactl >/dev/null 2>&1"); })
-              .then(function () { return chk("Alert sounds stored on the TV", runner("sounds-ok") + " >/dev/null 2>&1"); })
-              .then(function () { return health().then(function (h) { row("Alert keeper running", !!h.keeper); row("Pulse route", h.pulse || "unknown"); }); });
+              .then(function () { return chk("Alert sounds stored on the TV", runner("sounds-ok") + " >/dev/null 2>&1", 15000); })
+              .then(function () {
+                  return bounded(health(), 20000, "health").then(function (h) { row("Alert keeper running", !!h.keeper); row("Pulse route", h.pulse || "unknown"); },
+                                                                  function () { row("Alert keeper running", false); });
+              });
         }).then(function () {
             lines.push("");
+            if (out["Bridge answers"] !== true) { markReadinessFail(state.why || "the bridge did not answer"); return sentence(); }
+            clearReadinessFail();
             lines.push(out["Pulse socket found"] === true && out["pactl available"] === true
                 ? "Next: press \"Play a Test Alert\" with YouTube or an HDMI input in front, and listen."
                 : "The test alert is not likely to be heard until the NO lines above are fixed.");
+            emit();
             return lines.join("\n");
+        }, function () {
+            /* even a failure before the first row ends with the same sentence, never with nothing */
+            markReadinessFail(state.why || "the check stopped early");
+            return sentence();
+        });
+        /* the total cap: whatever is still running, the screen gets an answer and what has been measured so far */
+        return bounded(chain, READINESS_TOTAL_MS, "the whole check").then(function (text) {
+            return text;
+        }, function () {
+            markReadinessFail("the check ran past " + Math.round(READINESS_TOTAL_MS / 1000) + " s");
+            lines.push("");
+            lines.push(APL.t("The check stopped after {n} seconds.", { n: String(Math.round(READINESS_TOTAL_MS / 1000)) }));
+            return sentence();
         });
     }
 
@@ -732,6 +909,10 @@
     APL.bgAudio = {
         scriptPath: PERSIST_SCRIPT,
         available: available,
+        availableProbe: availableProbe,
+        readRootProbe: readRootProbe,   /* v8.9.376: the probe's own verdict, so a test can hold it */
+        revive: revive,
+        lastAnswered: lastAnswered,
         install: install,
         start: start,
         stop: stop,

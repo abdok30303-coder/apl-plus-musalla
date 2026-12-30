@@ -362,6 +362,18 @@
         return m[1] + ": " + (map[m[2]] || m[2]) + (m[3] ? " ·" + m[3] : "");
     }
     function runState(v) { return v === "1" ? APL.t("Running") : APL.t("Stopped"); }
+    /* v8.9.376 (review, رعد): "Stopped" for a bridge that is answering is the lie that started this whole round. The
+       guard's own beat says when the service last answered, so a service the process table cannot name is shown as what
+       it is, and a stopped one carries how long ago it last answered. */
+    function bridgeState(kv) {
+        if (kv.bridge === "1") return APL.t("Running");
+        var age = Number(kv.beat_age);
+        if (kv.beat_age !== undefined && kv.beat_age !== "" && !isNaN(age)) {
+            if (age < 180) return APL.t("Answering, but the process table does not name it");
+            return APL.t("Stopped — last answer {a} s ago", { a: arN(age) });
+        }
+        return APL.t("Stopped");
+    }
     /* v8.9.186: a count inside an Arabic sentence is written in Arabic-Indic digits (٠١٢٣…), whatever the Digits
        setting says: that setting is about clocks and figures, and a number dropped into an Arabic sentence as 0 or 24
        reads as a foreign word on the screen. A technical value (a uid, a version, a path, an IP, an error message from
@@ -380,6 +392,33 @@
         return t.replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); });
     }
 
+    /* v8.9.374: this check hung for ever when the bridge stopped answering - a root command waits up to 90 s and the
+       bridge question had no ceiling at all, so the toast sat there and the owner could not tell a dead bridge from a
+       slow one. Every question gets a ceiling and a fallback value, and the message always ends with a sentence. */
+    function withFallback(p, ms, fallback) {
+        return Promise.race([
+            Promise.resolve(p),
+            new Promise(function (res) { setTimeout(function () { res(fallback); }, ms); })
+        ]);
+    }
+    /* v8.9.374: whether the prayer times actually reached the background player. It used to fail in silence, and that
+       silence is what left the route on the system alarm for a day and a half. */
+    function pushLines() {
+        var ps = (APL.prayer && APL.prayer.pushState) ? APL.prayer.pushState() : null;
+        if (!ps) return "";
+        if (ps.error && ps.error.at) {
+            return APL.t("⚠ The prayer times could not be handed to the background player: {w}", { w: ageText(ps.error.at) }) + "\n" +
+                   "  " + String(ps.error.why || "").slice(0, 140) + "\n";
+        }
+        return ps.okAt ? APL.t("• Prayer times handed to the background player: {w} ago", { w: ageText(ps.okAt) }) + "\n" : "";
+    }
+    function bridgeSentence() {
+        var last = (APL.bgAudio && APL.bgAudio.lastAnswered) ? APL.bgAudio.lastAnswered() : 0;
+        return APL.t("The bridge is not answering. It last answered at {t}.", {
+            t: last ? new Date(last).toTimeString().slice(0, 8) : APL.t("no answer recorded yet")
+        });
+    }
+
     function openGuardStatus() {
         APL.toast(APL.t("Checking the persistence guard…"), true);
         guardRun("guard-status").then(function (out) {
@@ -388,7 +427,29 @@
             if (kv.disabled === "1") L.push(APL.t("Persistence guard: uninstalled (disabled by you)"));
             else L.push(APL.t("Persistence guard: ") + (kv.alive === "1" ? APL.t("running (process {p}, memory protection {o})", { p: kv.pid, o: kv.oom }) : APL.t("NOT running")));
             L.push(APL.t("Alert daemon:") + " " + runState(kv.keeper));
-            L.push(APL.t("Bridge service:") + " " + runState(kv.bridge));
+            L.push(APL.t("Bridge service:") + " " + bridgeState(kv));
+            /* v8.9.376: the memory and the process counts, on the same screen as the guard's own state. 37 MB free and
+               eleven load on a four-minute-old screen is what the owner had, and nothing on this screen said it. */
+            L.push(APL.t("Memory: {m} of {t} MB free · bridge processes: {b} · daemon processes: {d}", {
+                m: String(kv.mem_mb === undefined ? "?" : kv.mem_mb),
+                t: String(kv.mem_total_mb === undefined ? "?" : kv.mem_total_mb),
+                b: String(kv.bridge_procs === undefined ? "?" : kv.bridge_procs),
+                d: String(kv.daemon_procs === undefined ? "?" : kv.daemon_procs)
+            }));
+            if (kv.top_procs) L.push(APL.t("Largest processes (KB:name):") + " " + String(kv.top_procs));
+            /* v8.9.376 (review, رعد): the bridge's own heartbeat as the guard reads it. Without it "the probe is blind"
+               cannot be measured from the screen: beat_age is the seconds since the bridge last wrote its beat. */
+            /* v8.9.378 (review, رعد): this line took its number from the guard's own beat, so it was always small - even
+               with the bridge dead for an hour. It reads the bridge's own age now, and says "none" when there is none. */
+            /* v8.9.379 (LG): the bridge does not ship in the LG package, so this line would always read "none" - an
+               empty row that promises a feature. On webOS it is not built at all. */
+            if (!global.IS_WEBOS) {
+                if (kv.bridge_beat_age === undefined || kv.bridge_beat_age === "" || kv.bridge_beat_age === "-1") {
+                    L.push(APL.t("Bridge heartbeat: none"));
+                } else {
+                    L.push(APL.t("Bridge heartbeat: {a} s ago", { a: String(kv.bridge_beat_age) }));
+                }
+            }
             L.push(APL.t("Launcher app:") + " " + runState(kv.launcher));
             L.push(APL.t("Starts again after a TV restart:") + " " + (kv.boot_unit === "installed" ? APL.t("registered") : APL.t("not registered")));
             L.push("");
@@ -460,7 +521,7 @@
         }, function (e) { return APL.t("No answer") + (e && e.message ? " (" + e.message + ")" : ""); });
     }
     /* v8.7.21: world support for the prayer times and the weather. */
-    function weatherOptions() { return [["same", APL.t("Same as prayer city")]].concat(cityOptions()); }
+    /* v8.9.378 (inventory, main): weatherOptions had no caller and no reference anywhere - removed. */
     function methodOptions() {
         var list = [["auto", APL.t("Automatic (by country)")]];
         (global.APL_METHODS || []).forEach(function (m) { list.push([m.id, APL.lang === "ar" ? m.ar : m.en]); });
@@ -705,7 +766,10 @@
         /* v8.9.306 (LG): camera notifications are a receiver process started through root and the bridge service, plus
            Samsung's own notification card to draw over another app. webOS gives an app none of those, so the whole
            menu is not built on LG instead of offering rows that can only fail. */
-        "Camera notifications", "\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627"
+        "Camera notifications", "\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627",
+        /* v8.9.379 (LG): the game-mode error record is written on the TV by the bridge, which does not ship in the LG
+           package. The row would open on "No errors recorded" forever - a feature that is not there, shown as a row. */
+        "Last game mode error", "\u0622\u062e\u0631 \u062e\u0637\u0623 \u0641\u064a \u0648\u0636\u0639 \u0627\u0644\u0623\u0644\u0639\u0627\u0628"
     ];
     function lgPrune(node) {
         if (Array.isArray(node)) {
@@ -866,7 +930,8 @@
                         [["both", APL.t("Both")], ["bing", APL.t("Daily photos (Bing)")], ["nasa", APL.t("Space (NASA)")]],
                         APL.t("Where the online pictures come from. The list is renewed once a day.")),
                     action(APL.t("Download Online Wallpapers Now"), function () {
-                        if (!APL.wallpapers) return;
+                        /* v8.9.378 (inventory, main): a button that returns in silence reads as broken. */
+                        if (!APL.wallpapers) { APL.toast(APL.t("The online wallpaper downloader is not loaded in this build"), true); return; }
                         if (APL.sys.pref("wallpaperSource") === "local") { APL.toast(APL.t("Choose Local and online, or Online only, in Wallpaper Source first."), true); return; }
                         APL.wallpapers.refreshOnline();
                         APL.toast(APL.t("Looking for new pictures…"), true);
@@ -930,10 +995,10 @@
                 })), APL.t("Choose the apps shown on the Home Screen.")),
                 info(APL.t("Rearrange"), function () { return APL.t("Hold OK"); },
                     APL.t("On the Home Screen, hold OK on an app: Edit Home Screen, Hide App or Delete App.")),
-                action(APL.t("Change the App Order with the Remote"), function () {
-                    APL.settings.close();
-                    APL.toast(APL.t("On the Home Screen, hold OK on an app: Edit Home Screen, then move it with the arrows."), true);
-                }, APL.t("The first row keeps your order."), "grid"),
+                /* v8.9.378 (inventory, main): this was a button that only explained what to do on the Home Screen. A row
+                   that says how it works is honest; a button that does nothing but talk is not. */
+                info(APL.t("Change the App Order"), function () { return APL.t("Hold OK on an app"); },
+                    APL.t("On the Home Screen, hold OK on an app: Edit Home Screen, then move it with the arrows. The first row keeps your order.")),
                 toggle(APL.t("Sort the Rows by Use"), "statsOrder",
                     APL.t("The first row keeps your order. The rows below put the apps you open the most (in APL) first. Every profile keeps its own counts.")),
                 action(APL.t("System Components"), function () {
@@ -985,7 +1050,8 @@
                 info(APL.t("Detected Location"), function () { return APL.autoLocation ? APL.autoLocation.describe() : ""; },
                     APL.t("The city used for the prayer times, the weather and the Hijri calendar.")),
                 action(APL.t("Detect Location Now"), function () {
-                    if (!APL.autoLocation) return;
+                    /* v8.9.378 (inventory, main): the same silence, answered. */
+                    if (!APL.autoLocation) { APL.toast(APL.t("Location detection is not loaded in this build"), true); return; }
                     APL.toast(APL.t("Detecting the location…"), true);
                     APL.autoLocation.detect(true);
                 }, APL.t("One check now: sends your Internet address to public IP-location services (needs internet; without it the screen's own country and time zone are used). Does not turn automatic detection on."), "globe"),
@@ -1795,16 +1861,17 @@
                     APL.toast(APL.t("Checking Vetro, daemon and Pulse…"), true);
                     if (APL.bgAudio && APL.bgAudio.health) {
                         /* v8.9.101: a stopped keeper is started again here, then the result is shown */
-                        Promise.all([(APL.bgAudio.ensureRunning || APL.bgAudio.health)(), APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true),
+                        Promise.all([withFallback((APL.bgAudio.ensureRunning || APL.bgAudio.health)(), 30000, { keeper: false, why: "no answer in 30 s" }),
+                                       withFallback(APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true), 15000, false),
                                        /* v8.9.124: measure the alert route now, so the lines below say which one is actually in use */
-                                       (APL.prayerAlert && APL.prayerAlert.routeCheck) ? APL.prayerAlert.routeCheck() : Promise.resolve("alarm"),
+                                       withFallback((APL.prayerAlert && APL.prayerAlert.routeCheck) ? APL.prayerAlert.routeCheck() : Promise.resolve("alarm"), 30000, "unknown"),
                                        /* v8.9.319: the probe is the daemon's, not this screen's: the bridge hands over the lines the
                                           daemon wrote at the last alerts. Read-only, and an empty list is a fine answer. */
-                                       (sys.bridge ? sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
+                                       (sys.bridge ? withFallback(sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
                                            var o = null;
                                            try { o = JSON.parse(String((r && (r.body || r.text)) || "{}")); } catch (e) { o = null; }
                                            return { lines: (o && o.alertProbe) || [], path: (o && o.alertProbePath) || "", boots: (o && o.boots) || [], failed: !o };
-                                       }, function () { return { lines: [], path: "", boots: [], failed: true }; }) : Promise.resolve({ lines: [], path: "", boots: [], failed: true }))]).then(function (both) {
+                                       }, function () { return { lines: [], path: "", boots: [], failed: true }; }), 12000, { lines: [], path: "", boots: [], failed: true }) : Promise.resolve({ lines: [], path: "", boots: [], failed: true }))]).then(function (both) {
                             var st = both[0], soundsGood = !!both[1], route = both[2];
                             var probeLog = (both[3] && both[3].lines) || [], probePath = (both[3] && both[3].path) || "";
                             var boots = (both[3] && both[3].boots) || [];
@@ -1868,6 +1935,14 @@
                                 else if (al.still > 0) out += APL.t("• Alarm list: {n} of our alarms are still on the screen", { n: arN(al.still) }) + "\n";
                                 if (al.cameBack === true) out += APL.t("• Alarm list: the count came back after it was zero — an alarm was added again") + "\n";
                                 else if (al.cameBack === "unknown") out += APL.t("• Alarm list: the count was zero and this pass could not read it — not known whether an alarm came back") + "\n";
+                                /* v8.9.376 (review, رعد): the numbers that say whether an unnamed add left a hole in the
+                                   week: adds that came back without an id, how many of those were read back off the screen,
+                                   how many are gaps, and how many are taken as in place after the second try. */
+                                if (d.unnamed || d.recovered || d.gap || d.assumed) {
+                                    out += "  " + APL.t("alarm adds: unnamed {u} · read back {r} · gaps {g} · in place after two tries {a}", {
+                                        u: arN(d.unnamed || 0), r: arN(d.recovered || 0), g: arN(d.gap || 0), a: arN(d.assumed || 0)
+                                    }) + "\n";
+                                }
                                 if (al.periods && al.periods.length && al.periods.some(function (x) { return x > 0; })) out += "  " + APL.t("periods:") + " " + al.periods.join(", ") + "\n";
                                 if (adds.length) {
                                     var last = adds[adds.length - 1], whenA = "";
@@ -1880,7 +1955,9 @@
                             var alarmLine = !al ? "" :
                                 !al.api ? APL.t("✗ System Alarm API: not on this TV") :
                                 al.off ? APL.t("• System alarms: off with the alerts") :
-                                al.route === "daemon" ? APL.t("• System alarms: not needed — the root service plays the alert") :
+                                al.route === "daemon" ? (al.scheduled > 0
+                                    ? APL.t("• System alarms: not needed — the root service plays the alert ({n} registered)", { n: arN(al.scheduled) })
+                                    : APL.t("• System alarms: not needed — the root service plays the alert (none registered)")) :
                                 al.scheduled > 0 ? APL.t("✓ System alarms: ready ({n} registered)", { n: arN(al.scheduled) }) :
                                 APL.t("⚠ System alarms: available, but none is registered — no alert while another app is on the screen");
                             var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") +
@@ -1893,8 +1970,11 @@
                                       ((!st.keeper && (st.cfg ? (st.cfg.PRAYER_ALERTS === false && st.cfg.TASK_ALERTS === false) : (sys.pref("prayerAlerts") === false && sys.pref("taskAlerts") === false))) ? APL.t("Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.") + "\n" : "") +
                                       (al ? (al.off ? APL.t("• Alert route: off. No alert, and the launcher does not open at the prayer time")
                                                     : (al.route === "daemon" ? APL.t("• Alert route: root daemon — the alert plays in the background and the launcher stays closed")
-                                                                    : APL.t("• Alert route: system alarm — the launcher opens at the prayer time"))) + "\n" : "") +
+                                                    : (al.route === "unknown" ? APL.t("• Alert route: not measured — the bridge did not answer")
+                                                                    : APL.t("• Alert route: system alarm — the launcher opens at the prayer time")))) + "\n" : "") +
                                       (al && al.stored ? APL.t("• Root state: remembered as {s} · last check {w} ago", { s: al.stored.root ? APL.t("there") : APL.t("not there"), w: ageText(al.stored.at) }) + "\n" : "") +
+                                      /* v8.9.374: a write the TV refused is not a stored answer, and the screen says so */
+                                      (al && al.routeStoredOk === false ? APL.t("⚠ The route could not be saved on this TV, so it is only remembered until the app closes") + "\n" : "") +
                                       (al && al.last ? APL.t("Last alert: {k} · was playing: {p} · resumed after: {r}", { k: alertName(al.last.key),
                                           p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(SEP) : APL.t("nothing"),
                                           r: (al.last.resumed && al.last.resumed.length) ? al.last.resumed.map(srcName).join(SEP) : APL.t("nothing") }) + "\n" : "") +
@@ -1902,11 +1982,16 @@
                                          sentence printed whether or not anything was running; the keeper's
                                          own pid says the same thing and can be checked. */
                                       (st && st.keeper ? APL.t("• Alert engine: running (pid {p})", { p: String(st.keeper) }) + "\n" : "") +
+                                      pushLines() +
                                       probeLines() +
                                       APL.t("• HDMI Audio Route: Recovers automatically on switch") +
                                       /* a system value keeps its own line: never inside an Arabic sentence */
                                       (st.why ? "\n\n" + APL.t("Why:") + "\n" + String(st.why).slice(0, 120) : "") +
-                                      (al && al.lastError ? "\n\n" + APL.t("Last alarm error:") + "\n" + String(al.lastError).slice(0, 160) : "");
+                                      (al && al.lastError ? "\n\n" + APL.t("Last alarm error:") + "\n" + String(al.lastError).slice(0, 160) : "") +
+                                      /* v8.9.374: the check ends with a sentence that says what is wrong and when it last worked */
+                                      ((!st.keeper || route === "unknown" || (both[3] && both[3].failed))
+                                          ? "\n\n" + bridgeSentence() + "\n" + APL.t("Until it answers, the prayer alert opens the launcher to play the adhan.")
+                                          : "");
                             APL.alert({ title: APL.t("Alert Readiness Check"), message: msg, buttons: [{ label: APL.t("OK") }] });
                         }, function (e) { APL.toast(e.message); });
                     }
@@ -1929,6 +2014,70 @@
                             buttons: [{ label: APL.t("OK") }] });
                     }, function (e) { APL.toast((e && e.message) || APL.t("The alarm path is not loaded")); });
                 }, APL.t("Schedules one real system alarm a minute from now, to prove the background alert on this TV."), "timer"),
+
+                vetro(action(APL.t("Network exposure check"), function () {
+                    APL.toast(APL.t("Checking the network address…"), true);
+                    APL.sys.lanExecProbe().then(function (r) {
+                        /* v8.9.377 (main): a warning without what to do about it is noise. The open line says what it
+                           means and what to do, in one sentence each. */
+                        /* v8.9.377 (main, after review): no claim about what can be run. "Open" means what Vetro's own
+                           policy says: the plain port is available to devices that are not paired. Anything the status
+                           does not say is "not measured from here", with the real check offered as an optional line. */
+                        var line = r.verdict === "open" ? APL.t("⚠ Vetro's own status says the plain port is available to devices that are not paired. Turn on pairing in Vetro's settings, or close the port.")
+                                 : r.verdict === "protected" ? APL.t("✓ Vetro's command port is protected: it asks for a token ({s})", { s: String(r.status || "") })
+                                 : r.verdict === "closed" ? APL.t("✓ Vetro's command port does not answer from the network")
+                                 : APL.t("• Not measured from here — the real check needs a command from another device on the network. ({w})", { w: String(r.why || "") });
+                        APL.alert({ title: APL.t("Network exposure"), message: line, buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Asks this TV's own network address, with one read-only request, whether Vetro's command port answers without a pairing token. Nothing is executed."), "info")),
+
+                /* v8.9.378 (main, 30 Dec): Vetro's shards on the diagnostic screen - read only, and the line says where
+                   they are turned off. The launcher never writes them: a switch Vetro does not read is the very thing this
+                   inventory removes. */
+                /* v8.9.378 (main, 30 Dec): the game-mode error record is written on every failure and had no reader on
+                   any screen - a record nobody reads is the same fault as a button that does nothing. One line, on the
+                   screen that already exists: when it happened and what the TV said. */
+                info(APL.t("Last game mode error"), function () {
+                    var e = APL.sys && APL.sys.gameError ? APL.sys.gameError() : null;
+                    if (!e) return APL.t("No errors recorded");
+                    var when = "";
+                    try { when = new Date(Number(e.at) || 0).toTimeString().slice(0, 8); } catch (e2) {}
+                    /* v8.9.378 (review, رعد): the reason is shown, the path is not. A record that could carry a token, a
+                       key or a device name is shown as its kind, never raw. */
+                    var raw = String(e.why || e.message || e.err || "");
+                    var why = /token|secret|passw|hash|key=|bearer/i.test(raw) ? APL.t("an access error (details hidden)")
+                            : /(^|\s)\//.test(raw) || /\/[\w.\-]+/.test(raw) ? APL.t("a file or path error (details hidden)")
+                            : raw.slice(0, 80);
+                    return (when ? when + " · " : "") + why;
+                }, APL.t("What the TV said the last time Game Mode could not be set. Written on the TV, read here.")),
+
+                /* v8.9.378 (main, 30 Dec): the pairing state on the diagnostic screen, from Vetro's own answer. Read
+                   only, and "could not read it" when the answer does not carry it - never a guess. */
+                vetro(action(APL.t("Vetro pairing"), function () {
+                    APL.toast(APL.t("Reading the pairing state…"), true);
+                    APL.sys.vetroPairingState().then(function (p) {
+                        /* v8.9.378 (main, from Vetro's auth.js): the mode is shown, not only on/off - "auto" with an
+                           unseen TV app is an open door, and saying "off" would hide it. */
+                        var line = !p || !p.known ? APL.t("• Pairing: could not read the state from Vetro")
+                                 : (p.on ? APL.t("• Pairing: on") : APL.t("• Pairing: off")) +
+                                   APL.t(" (mode={m}", { m: String(p.mode || "?") }) +
+                                   (p.devices === null || p.devices === undefined ? "" : APL.t(", paired devices: {n}", { n: arN(p.devices) })) +
+                                   ")" +
+                                   (p.mode === "auto" && !p.seen ? "\n" + APL.t("⚠ auto, and the TV app has not been seen yet: the door is open until it is") : "");
+                        APL.alert({ title: APL.t("Vetro pairing"), message: line, buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Shows whether Vetro asks for a pairing token, read only. With pairing off, any device on the same network has root on this TV."), "info")),
+
+                vetro(action(APL.t("Vetro shards"), function () {
+                    APL.toast(APL.t("Reading Vetro's shards…"), true);
+                    APL.sys.vetroShards().then(function (r) {
+                        var line = !r || !r.known ? APL.t("• Vetro shards: not read from here — Vetro did not answer with its list.")
+                                 : r.on.length ? APL.t("• Active Vetro shards: {n} ({list})", { n: arN(r.on.length), list: r.on.join(", ") })
+                                 : APL.t("• Vetro shards: none active");
+                        APL.alert({ title: APL.t("Vetro shards"), message: line + "\n" + APL.t("They are turned off from Vetro's panel, not from here."),
+                                    buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Shows which Vetro shards are running, read only. They are turned off from Vetro's panel; this launcher never changes them."), "info")),
 
                 vetro(action(APL.t("Audio Diagnostic Report"), function () {
                     if (APL.bgAudio && APL.bgAudio.diagnostic) {
@@ -2286,6 +2435,10 @@
                         APL.t("Checks right away for a new version."), "update"),
                     action(APL.t("Install Update"), function () { if (APL.updater) APL.updater.install(); },
                         APL.t("Downloads the newest version from GitHub and installs it here, then restarts the launcher."), "update"),
+                    /* 28 Dec 2026: the update that runs on the TV itself. TV-Store is the only thing on a non-root TV
+                       that can install a package: it holds the signing key and the TV's own installer door. */
+                    action(APL.t("Update from TV-Store"), function () { if (APL.updater) APL.updater.storeOrPage(); },
+                        APL.t("Opens Apps2Samsung's TV-Store on the launcher's own page: press OK there and the TV installs the update itself, with the same certificate, so the settings stay."), "update"),
                     info(APL.t("Last install result"), function () {
                         var u = APL.updater, r = u && u.report ? u.report() : "";
                         return r || "-";

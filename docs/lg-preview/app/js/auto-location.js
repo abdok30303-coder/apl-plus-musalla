@@ -49,12 +49,7 @@
     function curCity() { try { return (APL.prayer && APL.prayer.city) ? APL.prayer.city() : null; } catch (e) { return null; } }
 
     /* Did the viewer pick a city before automatic mode existed? (only a saved preference counts, not the default) */
-    function userChoseCity() {
-        try {
-            var p = JSON.parse(global.localStorage.getItem("apl.prefs") || "{}");
-            return Object.prototype.hasOwnProperty.call(p, "prayerCity") || Object.prototype.hasOwnProperty.call(p, "customPlace");
-        } catch (e) { return false; }
-    }
+    /* v8.9.378 (inventory, main): userChoseCity had no caller and no reference anywhere - removed. */
 
     /* ---------- small maths ---------- */
     function km(lat1, lon1, lat2, lon2) {

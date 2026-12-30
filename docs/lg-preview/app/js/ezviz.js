@@ -528,7 +528,7 @@
             } catch (e) { finish({ answered: false, at: "", reason: "throw" }, true); }
         });
     }
-    function pairAskOverLocal() { return pairAskProbe().then(function (r) { return r.at; }); }
+    /* v8.9.378 (inventory, main): pairAskOverLocal had no caller and no reference anywhere - removed. */
 
     /* The bridge reads this file every 15 s, so a change here takes effect on its own. */
     function apply(force) {

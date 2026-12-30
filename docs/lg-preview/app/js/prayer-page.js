@@ -92,18 +92,7 @@
         return card;
     }
 
-    function timesStrip() {
-        var strip = el("div", "ptimes");
-        var list = p().list();
-        var nx = p().next();
-        list.forEach(function (t) {
-            var cls = "ptime" + (t.past ? " is-past" : "") + (nx && nx.key === t.key && nx.today ? " is-next" : "");
-            var card = el("div", cls,
-                '<span class="ptime__name">' + t.name + (t.past ? '<span class="ptime__past" aria-hidden="true">\u2713</span>' : "") + '</span><span class="ptime__time num">' + timeText(t.time) + "</span>");
-            strip.appendChild(card);
-        });
-        return strip;
-    }
+    /* v8.9.378 (inventory, main): timesStrip had no caller and no reference anywhere - removed. */
 
     function card(label, value, note, onClick, badge) {
         var c = el("div", "aplx-card",
@@ -377,21 +366,7 @@
 
     /* ---------- v8.7.69: Tasbih, one dhikr at a time from the morning or evening adhkar ---------- */
     var tsIdx = 0;
-    function openTasbih() {
-        if (!root) buildDom();
-        mainReturn = focusIndex;
-        var h = new Date().getHours();
-        if (adhkarTab !== "afterprayer" && adhkarTab !== "sleep" && adhkarTab !== "dua") adhkarTab = (h >= 4 && h < 15) ? "morning" : "evening";
-        /* v8.7.70: come back the same day and it resumes in the list you left, at the dhikr you left (count included) */
-        tsIdx = 0;
-        if (tsRec.date === adhkarKey() && tsRec.tab && ADH_TABS.indexOf(tsRec.tab) >= 0) {
-            adhkarTab = tsRec.tab;
-            tsIdx = Math.max(0, Number(tsRec.pos && tsRec.pos[tsRec.tab]) || 0);
-        }
-        mode = "tasbih";
-        focusIndex = 0;
-        render();
-    }
+    /* v8.9.378 (inventory, main): openTasbih had no caller and no reference anywhere - removed. */
     /* v8.7.70: big print for the Tasbih screen. The Arabic and English texts start large and step down only as far as needed to fit the window (never below 24px) */
     function tsFit(box) {
         var side = box.querySelector(".ts__side"), ta = box.querySelector(".ts__text"), te = box.querySelector(".ts__en");

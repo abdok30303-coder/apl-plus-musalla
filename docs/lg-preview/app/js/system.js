@@ -30,6 +30,9 @@
         try { global.__aplGameError = rec; } catch (eS) {}
         try { global.localStorage.setItem(GAME_ERR_KEY, JSON.stringify(rec)); } catch (eL) {}
     }
+    /* v8.9.378 (inventory): storedGameError stays - the record it reads is written on every Game Mode failure, and a
+       review test (hdmi-game-ui) holds that it can be read back. It has no reader on a screen yet; that is a finding for
+       8.9.379, not a deletion. */
     function storedGameError() {
         try { return JSON.parse(global.localStorage.getItem(GAME_ERR_KEY) || "null"); } catch (eR) { return null; }
     }
@@ -1136,6 +1139,66 @@
     function vetroUrlOnPort(host, port, path) { return "http://" + host + ":" + port + (path || ""); }
     function vetroUrlOn(host, path) { return vetroUrlOnPort(host, vetroPortNum, path); }
     function vetroUrl(path) { return vetroUrlOn(vetroHost || "127.0.0.1", path); }
+    /* v8.9.377 (main, 30 Dec, after review): the exposure line is built on what Vetro's own status says, never on the
+       fact that /status answered - /status is open by design, so "it answered" proves nothing about the command port.
+       The policy fields (trusted / plain / shortcut / pairing) are read from that answer - a token value never is:
+         - a plain port open to unpaired devices  -> "available to any device on your network", which is what Vetro's own
+           policy says, and nothing more (no claim about what can be run);
+         - trusted only                          -> "protected by pairing";
+         - no policy field at all                -> "not measured from here", with the real check as an optional line.
+       Nothing is ever sent to /exec and no command is run. */
+    function lanExecProbe() {
+        var ip = "";
+        try { ip = (network() || {}).ip || ""; } catch (e) { ip = ""; }
+        if (!ip || !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) || ip === "0.0.0.0") {
+            return Promise.resolve({ verdict: "unknown", why: "no LAN address", ip: ip, url: "", policy: null });
+        }
+        var url = "http://" + ip + ":" + (vetroPortNum || 8099) + "/status";
+        return new Promise(function (done) {
+            var xhr, finished = false;
+            function end(v, why, status, policy) {
+                if (finished) return;
+                finished = true;
+                done({ verdict: v, why: why || "", ip: ip, status: status || 0, url: url, policy: policy || null });
+            }
+            function policyOf(text) {
+                var o = null;
+                try { o = JSON.parse(text); } catch (e) { return null; }
+                if (!o || typeof o !== "object") return null;
+                /* the fields Vetro's own status screen shows: trusted / plain / shortcut, and a pairing flag if it has one */
+                var pick = function (k) {
+                    var v = o[k];
+                    if (v === undefined && o.ports && typeof o.ports === "object") v = o.ports[k];
+                    if (v === undefined && o.app && typeof o.app === "object") v = o.app[k];
+                    return v;
+                };
+                /* v8.9.378 (security, main): the token is not read, not even to decide the verdict - only the policy flags */
+                var trusted = pick("trusted"), plain = pick("plain"), pairing = pick("pairing");
+                if (trusted === undefined && plain === undefined && pairing === undefined) return null;
+                return { trusted: trusted, plain: plain, pairing: pairing };
+            }
+            try {
+                xhr = new XMLHttpRequest();
+                xhr.open("GET", url, true);          /* a read, never a command */
+                xhr.timeout = 4000;
+                xhr.onload = function () {
+                    var st = Number(xhr.status) || 0, body = "";
+                    try { body = String(xhr.responseText || ""); } catch (e) {}
+                    var pol = policyOf(body);
+                    if (st === 401 || st === 403) { end("protected", "token required", st, null); return; }
+                    if (!pol) { end("unknown", "the status answer carries no policy field", st, null); return; }
+                    var plainOpen = pol.plain === true || pol.plain === "OK" || pol.plain === "open";
+                    var paired = pol.pairing === true || pol.pairing === "on";
+                    if (plainOpen && !paired) { end("open", "plain port open to unpaired devices", st, pol); return; }
+                    if (pol.trusted === true || pol.trusted === "OK" || paired) { end("protected", "trusted only", st, pol); return; }
+                    end("unknown", "the status answer does not say", st, pol);
+                };
+                xhr.onerror = function () { end("closed", "no answer", 0, null); };
+                xhr.ontimeout = function () { end("closed", "no answer in 4 s", 0, null); };
+                xhr.send();                          /* GET carries no body: nothing is executed */
+            } catch (e) { end("unknown", String((e && e.message) || e).slice(0, 120), 0, null); }
+        });
+    }
     function vetroHosts() {
         var list = [];
         if (vetroHost) list.push(vetroHost);
@@ -1562,8 +1625,15 @@
        like a hang on the TV. The state is remembered for a minute: root commands fail at once and quietly, and everything
        that does not need root (the Home Screen, the pages, the audio) carries on. It expires on its own, so a root that
        comes back works again without a restart. */
-    var rootOk = true, rootChecked = 0;
-    function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
+    var rootOk = true, rootChecked = 0, rootProvedAt = 0;
+    /* v8.9.376 (owner, 30 Dec 2026): /status is not the last word on this screen. His TV answers "Vetro's root is not
+       connected" while the root commands it sends really run (Game Mode is a busctl call through the same relay, and it
+       works), so a command that came back with a readable answer is taken as proof and outranks that status for two
+       minutes. A root that is really gone still fails fast the moment the proof ages out. */
+    function rootDown() {
+        if (Date.now() - rootProvedAt < 120000) return false;
+        return rootOk === false && Date.now() - rootChecked < 60000;
+    }
 
     /* v8.9.147: what a failed call actually was. "Unknown error" from the platform (a WebAPIError with no name and
        code 0) told the owner nothing; the name, the code and the reason are kept instead, and shown as they are. */
@@ -1810,6 +1880,10 @@
     }
     // Start Bridge & probe Vetro across startup window so background audio & alerts connect immediately
     if (!PREVIEW) {
+        /* v8.9.374: a launcher that is running is not an exit the guard has to respect. The marker is written by
+           js/adhan-screen.js just before it exits at the end of an alarm adhan, and daemon.sh holds the relaunch while
+           it is fresh; a fresh start clears it. */
+        try { tvExec("rm -f /tmp/apl-launcher-exit 2>/dev/null; true").then(function () {}, function () {}); } catch (e) {}
         [2000, 8000, 20000, 45000].forEach(function (ms) {
             setTimeout(function () { if (!alive) vetroAlive(); }, ms);
         });
@@ -1871,6 +1945,9 @@
         if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
         return vetroPost("/exec", { cmd: cmd }).then(function (r) {
             if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
+            /* v8.9.376: a command that ran is proof the root is there, and it is the strongest evidence this app can
+               have - stronger than what /status says about it. */
+            rootOk = true; rootChecked = Date.now(); rootProvedAt = Date.now();
             return r;
         });
     }
@@ -2999,6 +3076,66 @@
         return vetroPost("/leftovers", { action: "clear" });
     }
 
+    /* v8.9.378 (main, 30 Dec): Vetro's shards, READ ONLY. The launcher never writes a shard's state: if Vetro does not
+       read the change, a switch that promises it is exactly the button this inventory is removing. The list comes from
+       whatever read-only answer Vetro gives (/shards, or a shards field in /status); nothing that answers leaves it
+       unknown, and unknown is said as it is. */
+    /* v8.9.378 (main, 30 Dec, from Vetro's own app/service/auth.js): the pairing state, read from Vetro's own two files.
+       Vetro's rule is pairingOn = (mode === "on") || (mode === "auto" && tvSeen), and a missing mode counts as "auto".
+       READ ONLY, and only the state and the count: the command prints the mode, the number of sessions and whether the TV
+       app has been seen - never a hash, never a name. A hash or a name must not enter the app at all, so the count comes
+       from grep -c on the key itself, not from parsing the file here. Any file that cannot be read leaves the state
+       unknown, which the screen says as it is. */
+    function vetroPairingState() {
+        var dir = "/opt/usr/home/owner/share/";
+        var cmd = "m=''; c=''; v='';" +
+            " f='" + dir + "vetro-auth.json.mode';" +
+            " if [ -f \"$f\" ]; then m=$(cat \"$f\" 2>/dev/null); fi;" +
+            " a='" + dir + "vetro-auth.json';" +
+            " if [ -f \"$a\" ]; then c=$(grep -o '\"hash\"' \"$a\" 2>/dev/null | wc -l); fi;" +
+            " t='" + dir + "vetro-auth.json.tv';" +
+            " if grep -q '\"seen\"[[:space:]]*:[[:space:]]*true' \"$t\" 2>/dev/null; then v=seen; fi;" +
+            " printf '%s|%s|%s\n' \"$m\" \"$c\" \"$v\"";
+        return tvExec(cmd).then(function (r) {
+            var out = String((r && r.output) || "").trim();
+            var parts = out.split("|");
+            if (parts.length < 3) return { known: false, on: null, mode: "", devices: null };
+            var raw = parts[0].trim(), count = parseInt(parts[1], 10), seen = parts[2].trim() === "seen";
+            var mode = "";
+            if (/^on$/i.test(raw)) mode = "on";
+            else if (/^off$/i.test(raw)) mode = "off";
+            else if (/^auto$/i.test(raw)) mode = "auto";
+            else if (/\{/.test(raw)) {
+                /* the 0.5.0 shape: {"disabled":true|false} */
+                if (/"disabled"\s*:\s*true/.test(raw)) mode = "off";
+                else if (/"disabled"\s*:\s*false/.test(raw)) mode = "auto";
+            }
+            /* v8.9.378: a mode that is missing entirely is "auto" in Vetro's own code - so an unseen TV is open */
+            if (!mode) mode = "auto";
+            var on = (mode === "on") || (mode === "auto" && seen);
+            return { known: true, on: on, mode: mode, seen: seen, devices: isNaN(count) ? null : count };
+        }, function () { return { known: false, on: null, mode: "", devices: null }; });
+    }
+    function vetroShards() {
+        function pick(o) {
+            if (!o || typeof o !== "object") return null;
+            var list = o.shards || o.plugins || (o.app && o.app.shards);
+            if (!list || !list.length) return null;
+            var on = [], i, x;
+            for (i = 0; i < list.length; i++) {
+                x = list[i];
+                if (!x) continue;
+                var name = String(x.id || x.name || "");
+                if (!name) continue;
+                if (x.enabled === true || x.enabled === "true" || x.running === true) on.push(name);
+            }
+            return { known: true, on: on, total: list.length };
+        }
+        return vetroGet("/shards").then(pick, function () {
+            return vetroGet("/status").then(pick, function () { return { known: false, on: [], total: 0 }; });
+        }).then(function (r) { return r || { known: false, on: [], total: 0 }; },
+                function () { return { known: false, on: [], total: 0 }; });
+    }
     function getTelemetryMonitor() {
         if (PREVIEW) {
             return Promise.resolve({
@@ -3147,6 +3284,27 @@
     onPref("disableVoice", function (v) { disableVoiceAll(v); });
     onPref("dnsAdBlock", function (v) { applyDnsAdblock(v); });
 
+    /* v8.9.377 (inventory, main): those seven were applied only when the switch was touched, so after a reboot the TV
+       showed them on and did nothing - a promise it did not keep. Each is applied once at start with the value it holds,
+       and again a minute later, because Vetro is not up yet when the launcher starts. A setting never set is left alone:
+       the TV keeps its own state. */
+    function applyVetroPrefsAtBoot() {
+        var map = {
+            blockFirmwareUpdate: blockFirmwareUpdates, keepRemovedApps: setKeepRemovedApps,
+            disableAmbient: disableAmbientMode, disableAirPlay: disableAirPlay,
+            disableHbbtv: disableHbbTV, disableVoice: disableVoiceAll, dnsAdBlock: applyDnsAdblock
+        };
+        Object.keys(map).forEach(function (k) {
+            var v = pref(k);
+            if (v === undefined || v === null) return;
+            try { map[k](!!v); } catch (e) {}
+        });
+    }
+    try {
+        setTimeout(function () { try { applyVetroPrefsAtBoot(); } catch (e) {} }, 20000);
+        setTimeout(function () { try { applyVetroPrefsAtBoot(); } catch (e) {} }, 90000);
+    } catch (e) {}
+
     global.APL = global.APL || {};
     global.APL.sound = sound;
     global.APL.handleRemapKey = handleRemapKey;
@@ -3165,6 +3323,9 @@
         noVetro: function () { return noVetro; },
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
+        gameError: storedGameError,
+        lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot, vetroShards: vetroShards,
+        vetroPairingState: vetroPairingState,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
         vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, closeApp: closeApp, closeApps: closeApps, game: game, runningApps: runningApps,
         vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,
