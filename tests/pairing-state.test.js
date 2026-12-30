@@ -1,10 +1,10 @@
 /* node tests/pairing-state.test.js - v8.9.378
-   Main, 30 Dec: show the pairing state inside the launcher, read from Vetro's own answer - never guessed, never written.
-   With pairing off, any device on the same network has root on this TV, and the owner should see that without running
-   anything. What this test holds:
-     1. The state comes from a read-only call; nothing is written.
-     2. On / off is read from the field Vetro actually carries, and the paired count when it is there.
-     3. An answer without the field is "could not read", never a guess.
+   Main, 30 Dec, from Vetro's own app/service/auth.js: the pairing state is read from Vetro's two files, with Vetro's own
+   rule - pairingOn = (mode === "on") || (mode === "auto" && tvSeen) - and a missing mode counts as "auto". Read only, and
+   only the state and the count: no hash and no name is read, printed or sent. What this test holds:
+     1. The five states: on, off, auto+seen, auto+no .tv, and no mode at all.
+     2. The command prints mode, count and seen - it never prints a hash or a name.
+     3. The screen shows the mode, and says plainly when auto is open.
 */
 "use strict";
 var assert = require("assert"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -13,36 +13,44 @@ var tree = fs.readFileSync(path.join(__dirname, "..", "app", "js", "settings-tre
 
 var a = sys.indexOf("    function vetroPairingState() {");
 assert.ok(a > 0, "vetroPairingState is there");
-var depth = 0, i = sys.indexOf("{", a);
-for (; i < sys.length; i++) { if (sys[i] === "{") depth++; else if (sys[i] === "}") { depth--; if (!depth) break; } }
-var fn = sys.slice(a, i + 1);
-assert.ok(!/vetroPost|setPref/.test(fn), "read only");
-/* v8.9.378 (security, main): a token value is never read - not even to decide the state */
-assert.ok(!/pick\("token"\)/.test(fn) && !/\.token\b/.test(fn), "no token value is read anywhere in it");
-assert.ok(/vetroGet\("\/status"\)/.test(fn), "it asks Vetro's status");
+/* the function contains regex literals with braces, so the end is the next top-level function, not a brace count */
+var nextFn = sys.indexOf("\n    function ", a + 10);
+var fn = sys.slice(a, nextFn > 0 ? nextFn : a + 4000);
 
-function run(answer) {
-    var ctx = { Promise: Promise, String: String, Number: Number, Object: Object,
-                vetroGet: function () { return answer(); } };
+/* 2. the command only ever prints the mode, the count and the seen flag */
+assert.ok(/grep -o/.test(fn) && /wc -l/.test(fn), "the count comes from a count of the key, not from parsing the file here");
+assert.ok(!/cat [^;]*vetro-auth\.json['"]?\s*2>/.test(fn), "the sessions file itself is never printed");
+assert.ok(!/\.hash\b/.test(fn) && !/\.name\b/.test(fn), "no hash and no name is read as a value");
+assert.ok(!/JSON\.parse\([^)]*auth/.test(fn), "the sessions file is never parsed here");
+
+function run(out) {
+    var ctx = { String: String, Number: Number, parseInt: parseInt, isNaN: isNaN, RegExp: RegExp,
+                tvExec: function () { return Promise.resolve({ output: out }); } };
     vm.runInNewContext(fn + "\nthis.p = vetroPairingState;", ctx);
     return ctx.p();
 }
-run(function () { return Promise.resolve({ pairing: false, devices: 0 }); }).then(function (p) {
-    assert.strictEqual(p.known, true, "pairing off is a known state");
-    assert.strictEqual(p.on, false, "and it is off");
-    assert.strictEqual(p.devices, 0, "with no paired devices");
-    return run(function () { return Promise.resolve({ pairing: true, devices: [{ id: "a" }, { id: "b" }] }); });
-}).then(function (p2) {
-    assert.strictEqual(p2.on, true, "pairing on");
-    assert.strictEqual(p2.devices, 2, "and the paired list counted");
-    return run(function () { return Promise.resolve({ token: "SECRET-VALUE", devices: 3 }); });
-}).then(function (pT) {
-    assert.strictEqual(pT.known, false, "a token with no pairing flag is not read to decide the state");
-    assert.strictEqual(pT.on, null, "and no state is invented from it");
-    assert.strictEqual(pT.devices, 3, "the count is still just a count");
-    return run(function () { return Promise.resolve({ app: { version: "0.7.9" } }); });
-}).then(function (p3) {
-    assert.strictEqual(p3.known, false, "an answer without the field is not known");
-    assert.ok(/Pairing: could not read the state from Vetro/.test(tree), "and the screen says so");
+var cases = [
+    ["on||seen", true, "on", "mode on is protected"],
+    ["off|2|seen", false, "off", "mode off is open"],
+    ["auto|1|seen", true, "auto", "auto with the TV app seen is protected"],
+    ["auto|1|", false, "auto", "auto with no .tv is open"],
+    ["|1|seen", true, "auto", "a missing mode counts as auto, as Vetro does"],
+    ["|1|", false, "auto", "and an unseen TV with no mode is open"]
+];
+cases.reduce(function (p, c) {
+    return p.then(function () {
+        return run(c[0]).then(function (r) {
+            assert.strictEqual(r.known, true, "known: " + c[0]);
+            assert.strictEqual(r.on, c[1], c[3] + ": " + JSON.stringify(r));
+            assert.strictEqual(r.mode, c[2], "mode reported: " + JSON.stringify(r));
+        });
+    });
+}, Promise.resolve()).then(function () {
+    return run("").then(function (r) {
+        assert.strictEqual(r.known, false, "an unreadable answer is not a state");
+    });
+}).then(function () {
+    assert.ok(/mode=\{m\}/.test(tree), "the screen shows the mode");
+    assert.ok(/auto, and the TV app has not been seen yet/.test(tree), "and says when auto is open");
     console.log("pairing-state: ok");
 }).catch(function (e) { console.error(e && e.stack || e); process.exit(1); });

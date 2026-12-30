@@ -11,6 +11,9 @@
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+" (mode={m}": " (mode={m}",
+", paired devices: {n}": ", appareils appairés : {n}",
+"⚠ auto, and the TV app has not been seen yet: the door is open until it is": "⚠ mode auto, et l'application TV n'a pas encore été vue : la porte reste ouverte",
 "Bridge heartbeat: none": "Aucun battement",
 "Vetro pairing": "Appairage Vetro",
 "Reading the pairing state…": "Lecture de l'état d'appairage…",

@@ -12,7 +12,7 @@ var all = files.map(function (f) { return fs.readFileSync(path.join(dir, f), "ut
 files.forEach(function (f) { new vm.Script(fs.readFileSync(path.join(dir, f), "utf8")); });
 ["quranRecs", "lastRecord", "alertsStillThere", "toggleBgPlay", "hoOK", "snip", "drawHeirs",
  "pairAskOverLocal", "userChoseWeather", "weatherOptions", "userChoseCity", "bmHas", "timesStrip", "openTasbih",
- "storedGameError", "bootstrapDiagnostic"]
+ "bootstrapDiagnostic"]
     .forEach(function (n) {
         assert.ok(!new RegExp("function\\s+" + n + "\\s*\\(").test(all), "still defined: " + n);
         assert.ok(!new RegExp("(^|[^.\\w$])" + n + "\\s*\\(").test(all), "still called: " + n);

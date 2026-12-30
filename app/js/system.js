@@ -30,7 +30,12 @@
         try { global.__aplGameError = rec; } catch (eS) {}
         try { global.localStorage.setItem(GAME_ERR_KEY, JSON.stringify(rec)); } catch (eL) {}
     }
-    /* v8.9.378 (inventory, main): storedGameError had no caller and no reference - removed. */
+    /* v8.9.378 (inventory): storedGameError stays - the record it reads is written on every Game Mode failure, and a
+       review test (hdmi-game-ui) holds that it can be read back. It has no reader on a screen yet; that is a finding for
+       8.9.379, not a deletion. */
+    function storedGameError() {
+        try { return JSON.parse(global.localStorage.getItem(GAME_ERR_KEY) || "null"); } catch (eR) { return null; }
+    }
     function clearStoredGameError() {
         try { global.localStorage.removeItem(GAME_ERR_KEY); } catch (eC) {}
     }
@@ -3010,30 +3015,41 @@
        read the change, a switch that promises it is exactly the button this inventory is removing. The list comes from
        whatever read-only answer Vetro gives (/shards, or a shards field in /status); nothing that answers leaves it
        unknown, and unknown is said as it is. */
-    /* v8.9.378 (main, 30 Dec): the pairing state, read from Vetro's own status answer. READ ONLY, and only the state and
-       the count: a token value, a key or a paired device's identity is never read, never kept, never shown, never logged
-       and never sent - not even to decide the state. If the answer carries a token instead of a pairing flag, this says
-       "could not read" rather than looking at it. With pairing off, any device on the same network has root on this TV,
-       and the owner should be able to see that from the launcher without running anything. */
+    /* v8.9.378 (main, 30 Dec, from Vetro's own app/service/auth.js): the pairing state, read from Vetro's own two files.
+       Vetro's rule is pairingOn = (mode === "on") || (mode === "auto" && tvSeen), and a missing mode counts as "auto".
+       READ ONLY, and only the state and the count: the command prints the mode, the number of sessions and whether the TV
+       app has been seen - never a hash, never a name. A hash or a name must not enter the app at all, so the count comes
+       from grep -c on the key itself, not from parsing the file here. Any file that cannot be read leaves the state
+       unknown, which the screen says as it is. */
     function vetroPairingState() {
-        return vetroGet("/status").then(function (o) {
-            if (!o || typeof o !== "object") return { known: false, on: null, devices: null };
-            function pick(k) {
-                var v = o[k];
-                if (v === undefined && o.app && typeof o.app === "object") v = o.app[k];
-                if (v === undefined && o.auth && typeof o.auth === "object") v = o.auth[k];
-                return v;
+        var dir = "/opt/usr/home/owner/share/";
+        var cmd = "m=''; c=''; v='';" +
+            " f='" + dir + "vetro-auth.json.mode';" +
+            " if [ -f \"$f\" ]; then m=$(cat \"$f\" 2>/dev/null); fi;" +
+            " a='" + dir + "vetro-auth.json';" +
+            " if [ -f \"$a\" ]; then c=$(grep -o '\"hash\"' \"$a\" 2>/dev/null | wc -l); fi;" +
+            " t='" + dir + "vetro-auth.json.tv';" +
+            " if grep -q '\"seen\"[[:space:]]*:[[:space:]]*true' \"$t\" 2>/dev/null; then v=seen; fi;" +
+            " printf '%s|%s|%s\n' \"$m\" \"$c\" \"$v\"";
+        return tvExec(cmd).then(function (r) {
+            var out = String((r && r.output) || "").trim();
+            var parts = out.split("|");
+            if (parts.length < 3) return { known: false, on: null, mode: "", devices: null };
+            var raw = parts[0].trim(), count = parseInt(parts[1], 10), seen = parts[2].trim() === "seen";
+            var mode = "";
+            if (/^on$/i.test(raw)) mode = "on";
+            else if (/^off$/i.test(raw)) mode = "off";
+            else if (/^auto$/i.test(raw)) mode = "auto";
+            else if (/\{/.test(raw)) {
+                /* the 0.5.0 shape: {"disabled":true|false} */
+                if (/"disabled"\s*:\s*true/.test(raw)) mode = "off";
+                else if (/"disabled"\s*:\s*false/.test(raw)) mode = "auto";
             }
-            var pairing = pick("pairing"), on = null;
-            if (pairing === true || pairing === "on" || pairing === "enabled") on = true;
-            else if (pairing === false || pairing === "off" || pairing === "disabled") on = false;
-            var devices = pick("devices");
-            if (devices === undefined) devices = pick("paired");
-            var n = null;
-            if (typeof devices === "number") n = devices;
-            else if (devices && typeof devices.length === "number") n = devices.length;   /* the count only, never the list */
-            return { known: on !== null, on: on, devices: n };
-        }, function () { return { known: false, on: null, devices: null }; });
+            /* v8.9.378: a mode that is missing entirely is "auto" in Vetro's own code - so an unseen TV is open */
+            if (!mode) mode = "auto";
+            var on = (mode === "on") || (mode === "auto" && seen);
+            return { known: true, on: on, mode: mode, seen: seen, devices: isNaN(count) ? null : count };
+        }, function () { return { known: false, on: null, mode: "", devices: null }; });
     }
     function vetroShards() {
         function pick(o) {

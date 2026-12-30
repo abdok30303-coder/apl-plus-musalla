@@ -79,6 +79,7 @@ ok(!/[\u2713\u2714]/.test(html), "no check-mark character anywhere in the widget
 /* the dim rule is the one the owner kept */
 ok(/\.pw__col\.is-past \.pw__name, \.pw__col\.is-past \.pw__time \{ opacity: 0\.6; \}/.test(css), "the is-past rule still dims the name and the time");
 ok(css.indexOf(".pw__ok") < 0, "custom.css carries no rule for a tick that is not drawn");
-ok((page.match(/timesStrip\s*\(/g) || []).length === 1, "timesStrip() still has no caller in prayer-page.js (definition only)");
+/* v8.9.378 (inventory): timesStrip had no caller, so it was removed with the other dead functions */
+ok((page.match(/timesStrip\s*\(/g) || []).length === 0, "timesStrip() is gone: it had no caller");
 console.log(fails ? ("FAILED " + fails) : "PASS: a passed prayer is marked by the column state alone, with no tick");
 process.exit(fails ? 1 : 0);

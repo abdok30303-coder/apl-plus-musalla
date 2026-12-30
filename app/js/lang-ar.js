@@ -4,6 +4,9 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+" (mode={m}": " (الوضع={m}",
+", paired devices: {n}": "، الأجهزة المقترنة: {n}",
+"⚠ auto, and the TV app has not been seen yet: the door is open until it is": "⚠ الوضع auto، وتطبيق التلفزيون لسه ما اتشافش: الباب مفتوح لحد ما يتشاف",
 "Bridge heartbeat: none": "مفيش نبضة",
 "Vetro pairing": "اقتران فيترو",
 "Reading the pairing state…": "بيقرا حالة الاقتران…",

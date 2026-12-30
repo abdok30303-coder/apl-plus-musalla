@@ -1952,9 +1952,14 @@
                 vetro(action(APL.t("Vetro pairing"), function () {
                     APL.toast(APL.t("Reading the pairing state…"), true);
                     APL.sys.vetroPairingState().then(function (p) {
+                        /* v8.9.378 (main, from Vetro's auth.js): the mode is shown, not only on/off - "auto" with an
+                           unseen TV app is an open door, and saying "off" would hide it. */
                         var line = !p || !p.known ? APL.t("• Pairing: could not read the state from Vetro")
                                  : (p.on ? APL.t("• Pairing: on") : APL.t("• Pairing: off")) +
-                                   (p.devices === null || p.devices === undefined ? "" : APL.t(" · paired devices: {n}", { n: arN(p.devices) }));
+                                   APL.t(" (mode={m}", { m: String(p.mode || "?") }) +
+                                   (p.devices === null || p.devices === undefined ? "" : APL.t(", paired devices: {n}", { n: arN(p.devices) })) +
+                                   ")" +
+                                   (p.mode === "auto" && !p.seen ? "\n" + APL.t("⚠ auto, and the TV app has not been seen yet: the door is open until it is") : "");
                         APL.alert({ title: APL.t("Vetro pairing"), message: line, buttons: [{ label: APL.t("OK") }] });
                     }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
                 }, APL.t("Shows whether Vetro asks for a pairing token, read only. With pairing off, any device on the same network has root on this TV."), "info")),
