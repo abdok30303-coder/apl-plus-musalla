@@ -4066,4 +4066,15 @@ window.APL_LANG_FR = {
     "did not open after {n} routes: {why}": "pas ouvert après {n} routes : {why}",
     "If the screen did not open, press again": "Si l'écran ne s'est pas ouvert, appuyez encore",
     "The screen did not answer when launching": "L'écran n'a pas répondu au lancement",
+    "Native source helper": "Assistant de source natif",
+    "Reading the helper's last attempt…": "Lecture de la dernière tentative de l'assistant…",
+    "• The helper's record could not be read": "• Le relevé de l'assistant n'a pas pu être lu",
+    "• No attempt recorded: the helper has not run since this TV started": "• Aucune tentative enregistrée : l'assistant n'a pas tourné depuis le démarrage du téléviseur",
+    "• Last attempt: {s}": "• Dernière tentative : {s}",
+    "no state": "aucun état",
+    " · exit {n}": " · sortie {n}",
+    " · {w} ago": " · il y a {w}",
+    "The helper sends the source request in an EFL animator frame. Its record is read here, never written.": "L'assistant envoie la demande de source dans une frame d'animation EFL. Son relevé est lu ici, jamais écrit.",
+    "Shows the last thing the native source helper wrote on this TV, read only.": "Montre la dernière chose écrite par l'assistant de source natif sur ce téléviseur, en lecture seule.",
+
 };

@@ -3138,6 +3138,17 @@ window.APL_LANG_AR_EXTRA = {
     "did not open after {n} routes: {why}": "ماتفتحتش بعد {n} مسارات: {why}",
     "If the screen did not open, press again": "لو الشاشة مفتحتش، اضغط تاني",
     "The screen did not answer when launching": "الشاشة ماردّتش وهي بتفتح التطبيق",
+    "Native source helper": "مساعد المصدر الأصلي",
+    "Reading the helper's last attempt…": "بيقرا آخر محاولة للمساعد…",
+    "• The helper's record could not be read": "• مش قادر أقرا سجل المساعد",
+    "• No attempt recorded: the helper has not run since this TV started": "• مفيش محاولة مسجّلة: المساعد ماشتغلش من أول ما التلفزيون قام",
+    "• Last attempt: {s}": "• آخر محاولة: {s}",
+    "no state": "من غير حالة",
+    " · exit {n}": " · خروج {n}",
+    " · {w} ago": " · قبل {w}",
+    "The helper sends the source request in an EFL animator frame. Its record is read here, never written.": "المساعد بيبعت طلب المصدر جوه فريم أنيميشن من EFL. سجله بيتقرا هنا، وعمره ما بيتكتب.",
+    "Shows the last thing the native source helper wrote on this TV, read only.": "بيوضّح آخر حاجة كتبها مساعد المصدر الأصلي على التلفزيون، للقراءة بس.",
+
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -7210,6 +7221,17 @@ window.APL_LANG_FR = {
     "did not open after {n} routes: {why}": "pas ouvert après {n} routes : {why}",
     "If the screen did not open, press again": "Si l'écran ne s'est pas ouvert, appuyez encore",
     "The screen did not answer when launching": "L'écran n'a pas répondu au lancement",
+    "Native source helper": "Assistant de source natif",
+    "Reading the helper's last attempt…": "Lecture de la dernière tentative de l'assistant…",
+    "• The helper's record could not be read": "• Le relevé de l'assistant n'a pas pu être lu",
+    "• No attempt recorded: the helper has not run since this TV started": "• Aucune tentative enregistrée : l'assistant n'a pas tourné depuis le démarrage du téléviseur",
+    "• Last attempt: {s}": "• Dernière tentative : {s}",
+    "no state": "aucun état",
+    " · exit {n}": " · sortie {n}",
+    " · {w} ago": " · il y a {w}",
+    "The helper sends the source request in an EFL animator frame. Its record is read here, never written.": "L'assistant envoie la demande de source dans une frame d'animation EFL. Son relevé est lu ici, jamais écrit.",
+    "Shows the last thing the native source helper wrote on this TV, read only.": "Montre la dernière chose écrite par l'assistant de source natif sur ce téléviseur, en lecture seule.",
+
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -11856,6 +11878,29 @@ window.APL_CATALOG = [
         }).then(function (r) { return r || { known: false, on: [], total: 0 }; },
                 function () { return { known: false, on: [], total: 0 }; });
     }
+    /* v8.9.379 (main, 31 Dec): the native source helper writes its own state to /tmp/apl-native-source-handoff.status on
+       every attempt, and no screen read it - so a helper that failed inside its own frame still looked like it worked.
+       Read only: the file is read, never written, and the state shown is the helper's own word. */
+    function sourceHandoffState() {
+        var f = "/tmp/apl-native-source-handoff.status";
+        var cmd = "f='" + f + "';" +
+            " if [ -r \"$f\" ] && [ -O \"$f\" ]; then" +
+            " s=$(sed -n 's/^state=//p' \"$f\" 2>/dev/null | tail -n 1 | cut -c1-80);" +
+            " e=$(sed -n 's/.* exit=//p' \"$f\" 2>/dev/null | tail -n 1 | cut -c1-6);" +
+            " m=$(stat -c %Y \"$f\" 2>/dev/null);" +
+            " printf 'y|%s|%s|%s\\n' \"$s\" \"$e\" \"$m\";" +
+            " else printf 'n|||\\n'; fi";
+        return tvExec(cmd).then(function (r) {
+            var out = String((r && r.output) || "").trim();
+            var parts = out.split("|");
+            if (parts.length < 4) return { known: false, present: null, state: "", exit: null, at: 0 };
+            if (parts[0] !== "y") return { known: true, present: false, state: "", exit: null, at: 0 };
+            /* the state is our own helper's Latin token; anything outside that set is dropped before it can be shown */
+            var state = parts[1].replace(/[^A-Za-z0-9 ._=:\-]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+            var code = parseInt(parts[2], 10), at = parseInt(parts[3], 10);
+            return { known: true, present: true, state: state, exit: isNaN(code) ? null : code, at: isNaN(at) ? 0 : at * 1000 };
+        }, function () { return { known: false, present: null, state: "", exit: null, at: 0 }; });
+    }
     function getTelemetryMonitor() {
         if (PREVIEW) {
             return Promise.resolve({
@@ -12043,7 +12088,7 @@ window.APL_CATALOG = [
         noVetro: function () { return noVetro; },
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
-        gameError: storedGameError,
+        gameError: storedGameError, sourceHandoffState: sourceHandoffState,
         lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot, vetroShards: vetroShards,
         vetroPairingState: vetroPairingState,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,

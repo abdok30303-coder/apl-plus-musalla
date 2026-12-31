@@ -16,17 +16,22 @@ import sys
 import zipfile
 
 
-# The same exclusions tools/build-wgt.py applies: dev-only files that live in the repo and are never shipped.
-EXCLUDE_NAMES = {"TV-TEST.md", "apl-diag.sh", "APLSourceHandoff.dll", "APLSourceHandoff.runtimeconfig.json"}
+# The same exclusions tools/build-wgt.py applies: dev-only files that live in the repo and are never shipped, and the
+# compiled helper that ships on purpose (v8.9.379: the bridge runs it from res/wgt/native/, so the package must carry it).
+EXCLUDE_NAMES = {"TV-TEST.md", "apl-diag.sh"}
+SHIP_ON_PURPOSE = {"native/APLSourceHandoff.dll", "native/APLSourceHandoff.runtimeconfig.json"}
 EXCLUDE_EXT = {".cs", ".csproj", ".pyc", ".pyo"}
 EXCLUDE_PREFIX = ("js/_p_",)
 EXCLUDE_DIRS = {"__pycache__"}
 
 
 def skipped(rel):
+    base = os.path.basename(rel)
+    if rel in SHIP_ON_PURPOSE:
+        return False
     if any(part in EXCLUDE_DIRS for part in rel.split("/")[:-1]):
         return True
-    return (rel in EXCLUDE_NAMES or os.path.splitext(rel)[1].lower() in EXCLUDE_EXT
+    return (base in EXCLUDE_NAMES or os.path.splitext(base)[1].lower() in EXCLUDE_EXT
             or any(rel.startswith(pf) for pf in EXCLUDE_PREFIX))
 
 

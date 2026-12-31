@@ -1964,6 +1964,23 @@
                     return (when ? when + " · " : "") + why;
                 }, APL.t("What the TV said the last time Game Mode could not be set. Written on the TV, read here.")),
 
+                /* v8.9.379 (main, 31 Dec): the native source helper's own last word. It writes its state on every
+                   attempt and no screen read it, so the bridge's answer was the only thing anyone saw - and the helper's
+                   own reason for a failure was never on a screen. Read only, from the record the helper writes. */
+                vetro(action(APL.t("Native source helper"), function () {
+                    APL.toast(APL.t("Reading the helper's last attempt…"), true);
+                    APL.sys.sourceHandoffState().then(function (s) {
+                        var line = !s || !s.known ? APL.t("• The helper's record could not be read")
+                                 : !s.present ? APL.t("• No attempt recorded: the helper has not run since this TV started")
+                                 : APL.t("• Last attempt: {s}", { s: s.state || APL.t("no state") }) +
+                                   (s.exit === null ? "" : APL.t(" · exit {n}", { n: arN(s.exit) })) +
+                                   (s.at ? APL.t(" · {w} ago", { w: ageText(s.at) }) : "");
+                        APL.alert({ title: APL.t("Native source helper"), message: line + "\n" +
+                                    APL.t("The helper sends the source request in an EFL animator frame. Its record is read here, never written."),
+                                    buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("Could not check")); });
+                }, APL.t("Shows the last thing the native source helper wrote on this TV, read only."), "info")),
+
                 /* v8.9.378 (main, 30 Dec): the pairing state on the diagnostic screen, from Vetro's own answer. Read
                    only, and "could not read it" when the answer does not carry it - never a guess. */
                 vetro(action(APL.t("Vetro pairing"), function () {

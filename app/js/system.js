@@ -3071,6 +3071,29 @@
         }).then(function (r) { return r || { known: false, on: [], total: 0 }; },
                 function () { return { known: false, on: [], total: 0 }; });
     }
+    /* v8.9.379 (main, 31 Dec): the native source helper writes its own state to /tmp/apl-native-source-handoff.status on
+       every attempt, and no screen read it - so a helper that failed inside its own frame still looked like it worked.
+       Read only: the file is read, never written, and the state shown is the helper's own word. */
+    function sourceHandoffState() {
+        var f = "/tmp/apl-native-source-handoff.status";
+        var cmd = "f='" + f + "';" +
+            " if [ -r \"$f\" ] && [ -O \"$f\" ]; then" +
+            " s=$(sed -n 's/^state=//p' \"$f\" 2>/dev/null | tail -n 1 | cut -c1-80);" +
+            " e=$(sed -n 's/.* exit=//p' \"$f\" 2>/dev/null | tail -n 1 | cut -c1-6);" +
+            " m=$(stat -c %Y \"$f\" 2>/dev/null);" +
+            " printf 'y|%s|%s|%s\\n' \"$s\" \"$e\" \"$m\";" +
+            " else printf 'n|||\\n'; fi";
+        return tvExec(cmd).then(function (r) {
+            var out = String((r && r.output) || "").trim();
+            var parts = out.split("|");
+            if (parts.length < 4) return { known: false, present: null, state: "", exit: null, at: 0 };
+            if (parts[0] !== "y") return { known: true, present: false, state: "", exit: null, at: 0 };
+            /* the state is our own helper's Latin token; anything outside that set is dropped before it can be shown */
+            var state = parts[1].replace(/[^A-Za-z0-9 ._=:\-]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+            var code = parseInt(parts[2], 10), at = parseInt(parts[3], 10);
+            return { known: true, present: true, state: state, exit: isNaN(code) ? null : code, at: isNaN(at) ? 0 : at * 1000 };
+        }, function () { return { known: false, present: null, state: "", exit: null, at: 0 }; });
+    }
     function getTelemetryMonitor() {
         if (PREVIEW) {
             return Promise.resolve({
@@ -3258,7 +3281,7 @@
         noVetro: function () { return noVetro; },
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
-        gameError: storedGameError,
+        gameError: storedGameError, sourceHandoffState: sourceHandoffState,
         lanExecProbe: lanExecProbe, applyVetroPrefsAtBoot: applyVetroPrefsAtBoot, vetroShards: vetroShards,
         vetroPairingState: vetroPairingState,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,

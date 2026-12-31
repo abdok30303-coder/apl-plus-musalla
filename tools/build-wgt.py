@@ -50,10 +50,16 @@ def _deflate(raw, name):
     return best
 
 
-# Dev-only files kept in the repo but not shipped to a TV: the test checklist, the C# source, project and compiled
-# helper of the native source hand-off (v8.9.133: nothing in js/system.js runs it any more, the input request is the
-# original launcher's again), and apl-diag.sh (a dev tool too: ux-extras.js rootDiag() has a built-in fallback).
-EXCLUDE_NAMES = {"TV-TEST.md", "apl-diag.sh", "APLSourceHandoff.dll", "APLSourceHandoff.runtimeconfig.json"}
+# Dev-only files kept in the repo but not shipped to a TV: the test checklist, the C# source and project of the native
+# source hand-off (a change to them cannot reach a TV without a .NET Core 3.1 build, which this repo does not do), and
+# apl-diag.sh (a dev tool too: ux-extras.js rootDiag() has a built-in fallback).
+# v8.9.379: the compiled helper IS shipped, on purpose. bridge/service.js:862-880 runs it from res/wgt/native/ to send the
+# source request in an EFL animator frame, so a package without it answers "native-helper-missing" (exit 127) for ever.
+# It used to be listed below as excluded, and this check compared the whole path inside the package against bare file
+# names, so the name never matched: the dll shipped in every .wgt while the comment and the changelog said the opposite.
+# The list below now means what it says, _skip matches a name anywhere in the tree, and what ships ships by name here.
+EXCLUDE_NAMES = {"TV-TEST.md", "apl-diag.sh"}
+SHIP_ON_PURPOSE = {"native/APLSourceHandoff.dll", "native/APLSourceHandoff.runtimeconfig.json"}
 EXCLUDE_EXT = {".cs", ".csproj", ".pyc", ".pyo"}
 EXCLUDE_PREFIX = ("js/_p_",)   # local scratch files, never tracked
 # v8.9.374: a compiled Python file that nothing shipped was in the package for a while - 8.9.372 carries
@@ -64,9 +70,11 @@ EXCLUDE_DIRS = {"__pycache__"}
 
 def _skip(rel):
     base = os.path.basename(rel)
+    if rel in SHIP_ON_PURPOSE:
+        return False
     if any(part in EXCLUDE_DIRS for part in rel.split("/")[:-1]):
         return True
-    return (rel in EXCLUDE_NAMES or os.path.splitext(base)[1].lower() in EXCLUDE_EXT
+    return (base in EXCLUDE_NAMES or os.path.splitext(base)[1].lower() in EXCLUDE_EXT
             or any(rel.startswith(pf) for pf in EXCLUDE_PREFIX))
 
 

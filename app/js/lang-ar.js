@@ -1941,4 +1941,15 @@ window.APL_LANG_AR_EXTRA = {
     "did not open after {n} routes: {why}": "ماتفتحتش بعد {n} مسارات: {why}",
     "If the screen did not open, press again": "لو الشاشة مفتحتش، اضغط تاني",
     "The screen did not answer when launching": "الشاشة ماردّتش وهي بتفتح التطبيق",
+    "Native source helper": "مساعد المصدر الأصلي",
+    "Reading the helper's last attempt…": "بيقرا آخر محاولة للمساعد…",
+    "• The helper's record could not be read": "• مش قادر أقرا سجل المساعد",
+    "• No attempt recorded: the helper has not run since this TV started": "• مفيش محاولة مسجّلة: المساعد ماشتغلش من أول ما التلفزيون قام",
+    "• Last attempt: {s}": "• آخر محاولة: {s}",
+    "no state": "من غير حالة",
+    " · exit {n}": " · خروج {n}",
+    " · {w} ago": " · قبل {w}",
+    "The helper sends the source request in an EFL animator frame. Its record is read here, never written.": "المساعد بيبعت طلب المصدر جوه فريم أنيميشن من EFL. سجله بيتقرا هنا، وعمره ما بيتكتب.",
+    "Shows the last thing the native source helper wrote on this TV, read only.": "بيوضّح آخر حاجة كتبها مساعد المصدر الأصلي على التلفزيون، للقراءة بس.",
+
 };
