@@ -254,6 +254,16 @@ Salah Launcher is free and open source. If it is useful to you, you can support 
 </p>
 <!--SUPPORT-END-->
 
+## Tests
+
+`sh tools/run-tests.sh` runs every test in `tests/`. They are plain Node scripts: no framework, nothing to install.
+
+One of them reads the Quran font that ships to measure the marks it draws (`tests/mushaf-waqf-clearance.test.js`), so the suite also needs Python 3 with two packages:
+
+    pip install fonttools brotli
+
+Without them that test fails and names the install command. It is never skipped: a font that changed under the measured numbers has to fail the suite, not pass in silence.
+
 ## Credits
 
 Salah Launcher is a derivative of an earlier open-source Tizen launcher, used under the MIT License. The original copyright notice is kept in [`LICENSE`](LICENSE), and [`NOTICE.md`](NOTICE.md) carries the full attribution plus the third-party list: Tanzil Quran text, fonts, data sources and trademarks. The background photo on the Quran listening page is "Quran, Tunisia.JPG" by Habib M'henni (public domain, Wikimedia Commons). The English translation is published by QuranEnc and is not bundled.

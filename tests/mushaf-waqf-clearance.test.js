@@ -1,5 +1,6 @@
 /* node tests/mushaf-waqf-clearance.test.js - v8.9.379 (main, 31 Dec): a waqf mark must not sit on the kasra of the
-   line above it.
+   line above it. Needs Python 3 with fonttools and brotli (pip install fonttools brotli) - it reads the numbers out
+   of the font that ships, and fails with that install line when the reader is missing.
 
    Amiri Quran draws the waqf and madd marks high over the letters on purpose: the tallest of them, U+06D7, reaches
    1.814 em above the baseline, where the Latin-era default font puts its marks at about 0.87 em. A kasra hangs
@@ -32,7 +33,19 @@ var probe = [
     "k=box(0x0650)",
     "print(upm, top[0], top[1], k[1])"
 ].join("\n");
-var out = cp.execFileSync("python3", ["-c", probe], { cwd: R, encoding: "utf8" }).trim().split(/\s+/).map(Number);
+var out;
+try {
+    out = cp.execFileSync("python3", ["-c", probe], { cwd: R, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+} catch (e) {
+    /* This test reads the numbers out of the shipped font instead of trusting a copy of them, so it needs the reader.
+       Missing tooling fails loudly and names the fix: a suite that skips this check passes a font change in silence. */
+    var why = String((e && (e.stderr || e.message)) || "").trim().split("\n")[0];
+    console.error("FAIL  this test reads the shipped font, which needs Python with fonttools and brotli.");
+    console.error("      Install them: pip install fonttools brotli");
+    console.error("      (" + (e && e.code === "ENOENT" ? "python3 is not on PATH" : why) + ")");
+    process.exit(1);
+}
+out = out.split(/\s+/).map(Number);
 var upm = out[0], markTop = out[1], markCp = out[2], kasraBottom = out[3];
 
 assert.strictEqual(upm, 1000, "the shipped font's units per em: " + upm);
