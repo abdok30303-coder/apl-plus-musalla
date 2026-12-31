@@ -1348,7 +1348,7 @@ html[dir="rtl"] .aplpage--glass .occ { padding: 12px 14px 12px 24px; }
 .adhkar-row.is-focused .adhkar__when { color: inherit; opacity: 0.85; }
 .theme-light .adhkar__when { color: #5b5b60; }
 .adhkar__num { unicode-bidi: isolate; }
-.adhkar__quran { font-family: "APL Hafs", "AmiriQuran", serif; font-size: 1.04em; line-height: 1.9; }
+.adhkar__quran { font-family: "APL Hafs", "AmiriQuran", serif; font-size: 1.04em; line-height: 2.32; }
 .adhkar-row.is-done {
     opacity: 0.68;
 }
@@ -1553,7 +1553,7 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .mq__head { display: flex; align-items: center; justify-content: space-between; padding: 30px 38px 26px; border-bottom: 1px solid var(--mq-stroke); flex: none; }
 .mq__title { margin: 0 0 9px; font-size: 36px; line-height: 1.4; font-weight: 600; }
 .mq__subtitle { font-size: 21px; line-height: 1.6; color: var(--mq-muted); }
-.mq__edition { font-family: "APL Hafs",serif; font-size: 35px; line-height: 1.7; border: 1px solid var(--mq-stroke); border-radius: 22px; padding: 3px 24px; color: var(--mq-green); margin-right: 20px; }
+.mq__edition { font-family: "APL Hafs",serif; font-size: 35px; line-height: 2.32; border: 1px solid var(--mq-stroke); border-radius: 22px; padding: 3px 24px; color: var(--mq-green); margin-right: 20px; }
 .mq__main { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; padding: 24px 30px 12px; }
 .mq__footer { flex: none; padding: 16px 30px 22px; color: var(--mq-muted); font-size: 17px; line-height: 1.7; border-top: 1px solid var(--mq-stroke); }
 .mq__toolbar { display: grid; grid-template-columns: repeat(6, auto) minmax(150px,1fr); grid-column-gap: 8px; margin-bottom: 18px; flex: none; }
@@ -1561,7 +1561,13 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .mq__button--green { background: rgba(var(--aplx-acc-rgb),.08); color: var(--mq-green); }
 /* v8.9.144: the waqf and madd marks of Amiri Quran sit high over the letters by design, and at 2.2 line pitch they
    reached the kasras of the line above. 2.42 gives them the room they need; the page still auto-fits, so the reader
-   gets the same whole page, set a little smaller. */
+   gets the same whole page, set a little smaller.
+   v8.9.379 (main, 31 Dec): the number is measured from the font that ships, not chosen. In AmiriQuran the tallest waqf
+   mark (U+06D7) reaches 1.814 em above the baseline and the kasra hangs 0.489 em below it, so any Quran text set under
+   2.303 em of pitch has one line's marks over the line above's kasras. Four rules were under it - .mq__edition (1.70),
+   .mq__result-text and .adhkar__quran (1.90), and the tafsir verse card (2.00/2.05). They are 2.32 now: 0.017 em clear.
+   tests/mushaf-waqf-clearance.test.js reads these numbers out of the font file and fails if a rule or a font drops
+   back under them. */
 .mq__paper { flex: 1; min-height: 0; padding: 25px 40px 36px; overflow-y: auto; border-radius: 24px; border: 1px solid var(--mq-stroke); background: rgba(5,15,16,.43); font-family: "APL Hafs",serif; font-size: 42px; font-weight: 400; line-height: 2.42; cursor: default; overscroll-behavior: contain; }
 .mq__paper.is-focused { border-color: rgba(var(--aplx-acc-rgb),.6); box-shadow: inset 0 0 0 1px rgba(var(--aplx-acc-rgb),.18); }
 .mq__surah-title { font-family: "Segoe UI",Tahoma,sans-serif; display: flex; align-items: center; justify-content: space-between; font-size: 23px; line-height: 1.8; background: linear-gradient(90deg,rgba(var(--aplx-acc-rgb),.025),rgba(var(--aplx-acc-rgb),.11)); border: 1px solid rgba(var(--aplx-acc-rgb),.16); border-radius: 15px; color: var(--mq-green); padding: 11px 22px; margin: 12px 0 20px; }
@@ -1603,7 +1609,7 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .mq__results { flex: 1; min-height: 0; overflow-y: auto; padding: 3px 4px 15px; }
 .mq__result { padding: 17px 23px 13px; margin-bottom: 12px; border-radius: 19px; }
 .mq__result-ref { font-size: 17px; color: var(--mq-green); line-height: 1.7; margin-bottom: 5px; }
-.mq__result-text { font-family: "APL Hafs",serif; font-size: 31px; line-height: 1.9; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mq__result-text { font-family: "APL Hafs",serif; font-size: 31px; line-height: 2.32; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mq__result.is-focused .mq__result-ref { color: #26491c; }
 .mq__pager { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; flex: none; min-height: 48px; }
 .mq__pager .mq__button { font-size: 19px; padding: 9px 21px; }
@@ -2245,7 +2251,7 @@ body.mihrab-active .hekam-w__text {
 .mq__tf-verse-text {
     font-family: "APL Hafs", serif;
     font-size: 34px;
-    line-height: 2;
+    line-height: 2.32;
     color: #ffd700;
 }
 .mq__tf-content {
@@ -5845,7 +5851,7 @@ html.lang-fr .svc-mini__name { font-size: 15px; }
 .mq__tf-verse-card { flex: none; position: relative; background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03)); border: 2px solid rgba(232, 182, 76, .75); border-radius: 26px; padding: 26px 40px;
     box-shadow: inset 0 0 60px rgba(232, 182, 76, .12), 0 0 0 6px rgba(20, 14, 18, .8), 0 0 0 7px rgba(232, 182, 76, .35), 0 18px 50px rgba(0, 0, 0, .5); }
 .mq__tf-orn { position: absolute; top: -9px; left: 50%; width: 22px; height: 22px; margin-left: -11px; background: #D4AF37; clip-path: polygon(50.0% 0.0%,61.5% 22.3%,85.4% 14.6%,77.7% 38.5%,100.0% 50.0%,77.7% 61.5%,85.4% 85.4%,61.5% 77.7%,50.0% 100.0%,38.5% 77.7%,14.6% 85.4%,22.3% 61.5%,0.0% 50.0%,22.3% 38.5%,14.6% 14.6%,38.5% 22.3%); border-radius: 0; filter: drop-shadow(0 0 6px rgba(212,175,55,.6)); }
-.mq__tf-verse-text { font-size: 44px; line-height: 2.05; color: #ffe08a; text-shadow: 0 2px 16px rgba(0, 0, 0, .55); }
+.mq__tf-verse-text { font-size: 44px; line-height: 2.32; color: #ffe08a; text-shadow: 0 2px 16px rgba(0, 0, 0, .55); }
 .mq__tf-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 26px 40px; font-size: 34px; line-height: 2.05; color: #fbf3e2; border: 1px solid rgba(232, 182, 76, .4); border-radius: 22px;
     background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)); box-shadow: inset 0 0 70px rgba(0, 0, 0, .35); outline: none; scroll-behavior: smooth; }
 .mq__tf-content .mq__tafsir-para { margin: 0 0 .7em; }
