@@ -42,6 +42,6 @@ assert.strictEqual(run("fr", "west")(123), "123", "French stays 123");
 /* every place that prints a number in the mushaf goes through it: nothing prints a raw number */
 var uses = src.match(/dg\(/g) || [];
 assert.ok(uses.length >= 30, "the helper is used throughout the mushaf (" + uses.length + " calls)");
-assert.ok(/el\("span", "mq__ayah-number", " ﴿" \+ dg\(info\.ayah\) \+ "﴾ "\)/.test(src), "the verse number inside its marker uses it");
+assert.ok(/el\("span", "mq__ayah-mark-digits", dg\(n\)\)/.test(src), "the verse number inside its mark uses it");
 assert.ok(!/mq__ayah-number", " ﴿" \+ info\.ayah/.test(src), "no raw verse number is printed");
 console.log("ok   mushaf digits: ١ ٩ ١٠ ١٢٣ ٢٨٦ ٦٠٤ ٦٢٣٦ in Arabic, 123 in English/French");

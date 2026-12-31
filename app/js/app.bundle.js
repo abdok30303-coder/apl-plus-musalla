@@ -41484,7 +41484,9 @@ window.APL_DEVICES = [
                 };
             })(i, info.surah, info.ayah, info.name, split.body);
             verse.appendChild(document.createTextNode(split.body));
-            verse.appendChild(el("span", "mq__ayah-number", " ﴿" + dg(info.ayah) + "﴾ "));
+            verse.appendChild(document.createTextNode(" "));
+            verse.appendChild(ayahMark(info.ayah));
+            verse.appendChild(document.createTextNode(" "));
             flow.appendChild(verse); flow.appendChild(document.createTextNode(" "));
         }
         main.appendChild(readBody);
@@ -42012,6 +42014,18 @@ window.APL_DEVICES = [
     var EN_CREDIT = "Ibn Kathir (Abridged), English. Online via the Quran Foundation API (api.quran.com).";
 
     /* ===== v8.5.0: Direct Verse Tafsir modal overlay ===== */
+    /* v8.9.379 (main, 31 Dec): the verse number in the mushaf was the data's own end marker - U+FD3F, the digits,
+       U+FD3E - and in this TV's AmiriQuran those two glyphs draw as a pair of reversed parentheses, which is the shape
+       the owner saw on his screen. The mark is drawn now, on every path, with no font check and no fallback route:
+       U+06DD alone is the font's rosette (alone is the shape the shaper can draw), and the digits sit inside it as a
+       child element, so the shaper never sees the two together and cannot push the number out of the ornament.
+       The verse text itself is untouched: one text node, exactly as before. */
+    function ayahMark(n) {
+        var mark = el("span", "mq__ayah-number mq__ayah-mark");
+        mark.appendChild(el("span", "mq__ayah-mark-glyph", "\u06DD"));
+        mark.appendChild(el("span", "mq__ayah-mark-digits", dg(n)));
+        return mark;
+    }
     function stripAyahMark(t) { return String(t).replace(/[\s\u00a0]*\ufd3f[^\ufd3e\ufd3f]*\ufd3e[\s\u00a0]*$/, ""); }
     function openAyahTafsir(surah, ayah, surahName, ayahText) {
         if (tafModal && tafModal.parentNode) {

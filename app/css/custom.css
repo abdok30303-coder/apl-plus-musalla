@@ -1570,7 +1570,14 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .mq__flow { text-align: justify; text-align-last: right; padding-bottom: 22px; }
 .mq__ayah { border-radius: 8px; padding-top: 7px; padding-bottom: 8px; }
 .mq__ayah.is-target { background: rgba(var(--mq-mark-rgb),.16); box-shadow: 0 2px 0 var(--mq-mark); }
+/* v8.9.379 (main, 31 Dec): the verse number is drawn, not taken from the font's end marker. The glyph box is the
+   rosette's own box in AmiriQuran (advance 1.279em, height 1.078em, 0.373em below the baseline) and the digits are a
+   child of it, centred on the box rather than on the baseline: the rosette is not symmetric about the baseline, which
+   is what put the number above the ornament the last time it was tried. */
 .mq__ayah-number { color: var(--mq-green); font-size: .7em; white-space: nowrap; }
+.mq__ayah-mark { display: inline-block; position: relative; width: 1.28em; height: 1.08em; vertical-align: -0.12em; line-height: 1; }
+.mq__ayah-mark-glyph { position: absolute; inset: 0; display: block; text-align: center; line-height: 1.08em; }
+.mq__ayah-mark-digits { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .62em; }
 .mq__progress { background: rgba(255,255,255,.07); height: 4px; border-radius: 5px; overflow: hidden; margin: 16px 4px 8px; flex: none; }
 .mq__progress i { display: block; height: 100%; background: var(--mq-green); }
 .mq__reading-stat { color: var(--mq-muted); text-align: center; font-size: 17px; padding-bottom: 6px; }
