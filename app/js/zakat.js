@@ -91,6 +91,20 @@
         one();
     }
     function fitrSrc() { return (px && px.fitr) || FITR; }
+    /* v8.9.379 (main, 1 Jan): the stale-value warning was tied to the file being missing, so a file that arrived and
+       still carried last year's figure said nothing and the calculator used an old number in silence. The source has
+       three states now: no file (absent), a file for this Hijri year (current), a file for another year (old). When the
+       Hijri year cannot be read the answer is "unknown" and the old behaviour is kept: no claim, and no exception. */
+    function fitrFreshness() {
+        if (!(px && px.fitr)) return "absent";
+        var fileYear = String(fitrSrc().year || "").split("/")[0].replace(/[^0-9]/g, "");
+        var today = null;
+        try { today = (APL.islamic && APL.islamic.hijriToday) ? APL.islamic.hijriToday() : null; } catch (e) { today = null; }
+        var nowYear = today && today.y ? String(today.y).replace(/[^0-9]/g, "") : "";
+        if (!fileYear || !nowYear) return "unknown";
+        return fileYear === nowYear ? "current" : "old";
+    }
+    function fitrStaleWarning() { var f = fitrFreshness(); return f === "absent" || f === "old"; }
     function autoPrice(id) {
         if (!st) return 0;
         if (id === "pp") { var fr = fitrSrc(); if (st.cur === "EGP") return fr.egp; var rr = px && px.rates; return (rr && rr.EGP && rr[st.cur]) ? Math.round(fr.egp / rr.EGP * rr[st.cur] * 100) / 100 : 0; }
@@ -220,7 +234,7 @@
         aboveN: ["بلغ النصاب. تجب الزكاة إذا مرّت سنة هجرية كاملة على ملكه.", "At or above the nisab. Zakat is due once a full lunar year has passed on it."],
         noHawl: ["لم يكتمل الحول، فلا تجب الزكاة الآن. تجب عند مرور سنة هجرية على بلوغ النصاب.", "The year (hawl) is not complete, so zakat is not due yet. It becomes due when a lunar year passes on the nisab."],
         noPrice: ["لم يتوفر سعر للتحقق من النصاب (أو تعذّر تقييم أصل من الأصول). هذه الزكاة إن بلغ المال النصاب:", "No price is available to check the nisab (or an asset could not be valued). This is the zakat if the total reaches the nisab:"],
-        fitrStale: ["هذه القيمة المضمّنة لسنة ١٤٤٧هـ / ٢٠٢٦م وقد تكون قديمة؛ تحقق من قيمة هذا العام من دار الإفتاء.", "This is the built-in value for 1447 / 2026 and may be outdated; check this year's value from Dar al-Ifta."],
+        fitrStale: ["هذه القيمة لسنة {y}هـ وقد تكون قديمة؛ تحقق من قيمة هذا العام من دار الإفتاء.", "This is the value for {y} and may be outdated; check this year's value from Dar al-Ifta."],
         pure: ["ما يعادل الذهب الخالص (٢٤)", "Pure gold equivalent (24k)"], nisabG: ["النصاب بالجرام", "Nisab in grams"], zakatG: ["الزكاة بالجرام", "Zakat in grams"], zakatV: ["قيمة الزكاة", "Zakat value"], zakatKgL: ["الزكاة بالكيلو", "Zakat in kilograms"],
         goldNote: ["الحلي المستعمل للزينة: العلماء مختلفون في وجوب الزكاة فيه، فاسأل مختصاً. تُحسب هنا كل أنواع الذهب المُدخلة.", "Jewellery worn for adornment: scholars differ on whether zakat is due on it; ask a specialist. All the gold entered is counted here."],
         stockNote: ["الأسهم والصناديق محسوبة بقيمتها السوقية كاملة. بعض الجهات تحسب الاستثمار طويل الأجل بنسبة جزئية من قيمته؛ اسأل مختصاً.", "Shares and funds are counted at their full market value. Some bodies count long-term investments at a fraction of their value; ask a specialist."],
@@ -252,6 +266,8 @@
         assumeSaved: ["تم حفظ الافتراضات.", "Assumptions saved."]
     };
     function T(k) { var v = TXT[k]; return v ? LT(v, 0, 1) : k; }
+    /* v8.9.379: the year in the warning is the year of the value being used, not a figure typed into the sentence */
+    function fitrStaleText() { return T("fitrStale").replace("{y}", String(fitrSrc().year || "")); }
 
     /* ---------- the guide: short general notes in our own words ---------- */
     var GUIDE = [
@@ -536,11 +552,11 @@
                 line(T("kg"), dg(Math.round(f.persons * fitrSrc().kg * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
                 if (f.total !== null) { line(T("amt"), mc(f.total)); var typed = pf(st.v.pp || "0") || 0;
                     note(T("priceSrc") + ": " + mc(V("pp")) + " - " + (typed ? T("srcMan") : (st.cur === "EGP" ? T("fitrSrcE") + " " + fitrSrc().year : T("fitrConv2"))), false);
-                    if (!typed && !(px && px.fitr)) note(T("fitrStale"), true); }
+                    if (!typed && fitrStaleWarning()) note(fitrStaleText(), true); }
                 else note(T("noAmt"), true);
             } else {
                 var fk = pf(st.v.fkg || "0") || FOOD_KG[CD("food")] || fitrSrc().kg, fp = pf(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
-                if (!pf(st.v.fkg || "0") && !(px && px.fitr)) note(T("fitrStale"), true);
+                if (!pf(st.v.fkg || "0") && fitrStaleWarning()) note(fitrStaleText(), true);
                 line(T("totKg"), esc(LT(fo, 1, 2)) + " " + dg(Math.round(f.persons * fk * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
                 if (fp) line(T("amt"), mc(f.persons * fk * fp)); else note(T("noAmt"), true);
                 note(T("foodNote"), true);
